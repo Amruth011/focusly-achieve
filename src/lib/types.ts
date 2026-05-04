@@ -1,0 +1,49 @@
+export type Priority = "low" | "medium" | "high";
+export type TaskStatus = "todo" | "in-progress" | "done";
+
+export interface Task {
+  id: string;
+  title: string;
+  note?: string;
+  priority: Priority;
+  dueDate?: string;
+  status: TaskStatus;
+  projectId?: string;
+  createdAt: number;
+}
+
+export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  color: 1 | 2 | 3 | 4 | 5 | 6;
+  pinned: boolean;
+  createdAt: number;
+}
+
+export type ProjectStatus = "active" | "paused" | "done";
+export interface Project {
+  id: string;
+  title: string;
+  description: string;
+  status: ProjectStatus;
+  createdAt: number;
+}
+
+export interface WishItem {
+  id: string;
+  name: string;
+  category: string;
+  link?: string;
+  priority: boolean; // starred
+  acquired: boolean;
+  createdAt: number;
+}
+
+export interface KeyNote {
+  id: string;
+  title: string;
+  text: string;
+  color: 1 | 2 | 3 | 4 | 5 | 6;
+  createdAt: number;
+}
