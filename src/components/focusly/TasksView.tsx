@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Task, Priority, TaskStatus } from "@/lib/types";
 import { uid } from "@/lib/storage";
@@ -23,37 +23,35 @@ const priorityClass: Record<Priority, string> = {
   high: "bg-priority-high text-priority-high-fg",
 };
 
-interface Props { open: boolean; onOpenChange: (o: boolean) => void; }
-
-export function TasksView({ open, onOpenChange }: Props) {
+export function TasksView({ newTick }: { newTick: number }) {
   const { tasks, setTasks } = useStore();
   const [filter, setFilter] = useState<"all" | Priority>("all");
-  const [editing, setEditing] = useState<Task | null>(null);
-  const [draftTitle, setDraftTitle] = useState("");
-  const [draftNote, setDraftNote] = useState("");
-  const [draftPriority, setDraftPriority] = useState<Priority>("medium");
-  const [draftDue, setDraftDue] = useState("");
-  const [draftStatus, setDraftStatus] = useState<TaskStatus>("todo");
+  const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [dTitle, setDTitle] = useState("");
+  const [dNote, setDNote] = useState("");
+  const [dPriority, setDPriority] = useState<Priority>("medium");
+  const [dDue, setDDue] = useState("");
+  const [dStatus, setDStatus] = useState<TaskStatus>("todo");
   const [dragId, setDragId] = useState<string | null>(null);
 
   const openNew = () => {
-    setEditing({ id: "", title: "", priority: "medium", status: "todo", createdAt: 0 });
-    setDraftTitle(""); setDraftNote(""); setDraftPriority("medium"); setDraftDue(""); setDraftStatus("todo");
-    onOpenChange(true);
+    setEditId(null);
+    setDTitle(""); setDNote(""); setDPriority("medium"); setDDue(""); setDStatus("todo");
+    setOpen(true);
   };
 
-  // Sync external "open" trigger -> new task
-  useMemo(() => { if (open && !editing) openNew(); /* eslint-disable-next-line */ }, [open]);
+  useEffect(() => { if (newTick > 0) openNew(); }, [newTick]);
 
   const save = () => {
-    const title = draftTitle.trim();
+    const title = dTitle.trim();
     if (!title) return;
-    if (editing && editing.id) {
-      setTasks(tasks.map(t => t.id === editing.id ? { ...t, title, note: draftNote.trim() || undefined, priority: draftPriority, dueDate: draftDue || undefined, status: draftStatus } : t));
+    if (editId) {
+      setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus } : t));
     } else {
-      setTasks([{ id: uid(), title, note: draftNote.trim() || undefined, priority: draftPriority, dueDate: draftDue || undefined, status: draftStatus, createdAt: Date.now() }, ...tasks]);
+      setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, createdAt: Date.now() }, ...tasks]);
     }
-    onOpenChange(false); setEditing(null);
+    setOpen(false);
   };
 
   const remove = (id: string) => setTasks(tasks.filter(t => t.id !== id));
@@ -68,14 +66,14 @@ export function TasksView({ open, onOpenChange }: Props) {
   };
 
   const editTask = (t: Task) => {
-    setEditing(t);
-    setDraftTitle(t.title); setDraftNote(t.note || ""); setDraftPriority(t.priority); setDraftDue(t.dueDate || ""); setDraftStatus(t.status);
-    onOpenChange(true);
+    setEditId(t.id);
+    setDTitle(t.title); setDNote(t.note || ""); setDPriority(t.priority); setDDue(t.dueDate || ""); setDStatus(t.status);
+    setOpen(true);
   };
 
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center gap-2 mb-5">
+      <div className="flex items-center gap-2 mb-5 flex-wrap">
         <span className="text-sm text-muted-foreground">Filter:</span>
         {(["all", "low", "medium", "high"] as const).map(f => (
           <button key={f} onClick={() => setFilter(f)} className={cn("text-xs px-3 py-1.5 rounded-xl transition-soft capitalize", filter === f ? "bg-primary text-primary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground")}>{f}</button>
@@ -101,23 +99,13 @@ export function TasksView({ open, onOpenChange }: Props) {
                     className="group bg-card rounded-xl p-3 border border-border hover:shadow-sm transition-soft cursor-pointer"
                   >
                     <div className="flex items-start gap-2">
-                      <input
-                        type="checkbox"
-                        checked={t.status === "done"}
-                        onClick={e => e.stopPropagation()}
-                        onChange={() => toggleDone(t)}
-                        className="mt-1 accent-primary"
-                      />
+                      <input type="checkbox" checked={t.status === "done"} onClick={e => e.stopPropagation()} onChange={() => toggleDone(t)} className="mt-1 accent-primary" />
                       <div className="flex-1 min-w-0">
                         <p className={cn("text-sm font-medium transition-all duration-300", t.status === "done" && "line-through text-muted-foreground")}>{t.title}</p>
                         {t.note && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.note}</p>}
-                        <div className="flex items-center gap-2 mt-2">
+                        <div className="flex items-center gap-2 mt-2 flex-wrap">
                           <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-medium capitalize", priorityClass[t.priority])}>{t.priority}</span>
-                          {t.dueDate && (
-                            <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />{t.dueDate}
-                            </span>
-                          )}
+                          {t.dueDate && (<span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" />{t.dueDate}</span>)}
                         </div>
                       </div>
                       <button onClick={e => { e.stopPropagation(); remove(t.id); }} className="opacity-0 group-hover:opacity-100 transition-soft text-muted-foreground hover:text-destructive">
@@ -136,34 +124,26 @@ export function TasksView({ open, onOpenChange }: Props) {
 
       {tasks.length === 0 && <EmptyState message="No tasks yet. Click + New to start." />}
 
-      <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setEditing(null); }}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="rounded-2xl">
-          <DialogHeader><DialogTitle className="font-serif">{editing?.id ? "Edit task" : "New task"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">{editId ? "Edit task" : "New task"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Task title" value={draftTitle} onChange={e => setDraftTitle(e.target.value)} className="rounded-xl" />
-            <Textarea placeholder="Optional note" value={draftNote} onChange={e => setDraftNote(e.target.value)} className="rounded-xl" />
+            <Input placeholder="Task title" value={dTitle} onChange={e => setDTitle(e.target.value)} className="rounded-xl" autoFocus />
+            <Textarea placeholder="Optional note" value={dNote} onChange={e => setDNote(e.target.value)} className="rounded-xl" />
             <div className="grid grid-cols-2 gap-2">
-              <Select value={draftPriority} onValueChange={(v: Priority) => setDraftPriority(v)}>
+              <Select value={dPriority} onValueChange={(v: Priority) => setDPriority(v)}>
                 <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                </SelectContent>
+                <SelectContent><SelectItem value="low">Low</SelectItem><SelectItem value="medium">Medium</SelectItem><SelectItem value="high">High</SelectItem></SelectContent>
               </Select>
-              <Select value={draftStatus} onValueChange={(v: TaskStatus) => setDraftStatus(v)}>
+              <Select value={dStatus} onValueChange={(v: TaskStatus) => setDStatus(v)}>
                 <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todo">Todo</SelectItem>
-                  <SelectItem value="in-progress">In progress</SelectItem>
-                  <SelectItem value="done">Done</SelectItem>
-                </SelectContent>
+                <SelectContent><SelectItem value="todo">Todo</SelectItem><SelectItem value="in-progress">In progress</SelectItem><SelectItem value="done">Done</SelectItem></SelectContent>
               </Select>
             </div>
-            <Input type="date" value={draftDue} onChange={e => setDraftDue(e.target.value)} className="rounded-xl" />
+            <Input type="date" value={dDue} onChange={e => setDDue(e.target.value)} className="rounded-xl" />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl">Cancel</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">Cancel</Button>
             <Button onClick={save} className="rounded-xl">Save</Button>
           </DialogFooter>
         </DialogContent>
