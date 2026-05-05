@@ -13,7 +13,7 @@ export function Sidebar({ active, onChange }: Props) {
       {/* Desktop sidebar */}
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-[220px] flex-col bg-sidebar border-r border-sidebar-border p-5 z-30">
         <div className="flex items-center gap-2 mb-10 px-2">
-          <div className="w-9 h-9 rounded-2xl bg-primary flex items-center justify-center">
+          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-soft">
             <Sparkles className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
