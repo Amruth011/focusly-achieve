@@ -103,4 +103,21 @@
   .transition-soft { transition: all 200ms ease; }
   .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; }
+  .glass {
+    background: hsl(var(--card) / 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .gradient-hero {
+    background:
+      radial-gradient(60% 80% at 20% 0%, hsl(var(--primary) / 0.18), transparent 60%),
+      radial-gradient(50% 70% at 100% 10%, hsl(var(--secondary) / 0.18), transparent 60%);
+  }
+  .shadow-soft { box-shadow: 0 6px 24px -12px hsl(var(--foreground) / 0.18); }
+  .ring-focus { box-shadow: 0 0 0 3px hsl(var(--ring) / 0.25); }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  ::selection { background: hsl(var(--primary) / 0.25); }
 }

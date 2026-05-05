@@ -12,6 +12,7 @@ import { WishlistView } from "@/components/focusly/WishlistView";
 import { KeyNotesView } from "@/components/focusly/KeyNotesView";
 import { GlobalSearch } from "@/components/focusly/GlobalSearch";
 import { QuoteBanner } from "@/components/focusly/QuoteBanner";
+import { StatsBar } from "@/components/focusly/StatsBar";
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -43,6 +44,7 @@ const Index = () => {
         <main className="md:pl-[220px] pb-24 md:pb-8">
           <div className="max-w-7xl mx-auto px-5 md:px-10 pt-8">
             <TopBar title={sectionTitles[section]} onNew={handleNew} onSearch={() => setSearchOpen(true)} />
+            <StatsBar />
             <QuoteBanner />
             <div key={section} className="animate-fade-in">
               {section === "tasks" && <TasksView newTick={ticks.tasks} />}

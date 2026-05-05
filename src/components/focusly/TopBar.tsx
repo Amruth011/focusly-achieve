@@ -18,9 +18,17 @@ export function TopBar({ title, onNew, onSearch }: Props) {
   const name = (user?.user_metadata as any)?.full_name || (user?.user_metadata as any)?.name || user?.email || "Account";
   const avatar = (user?.user_metadata as any)?.avatar_url as string | undefined;
   const initial = (name as string).charAt(0).toUpperCase();
+  const firstName = (name as string).split(" ")[0];
+  const hour = new Date().getHours();
+  const greet = hour < 5 ? "Still up" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : hour < 21 ? "Good evening" : "Good night";
+  const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return (
-    <header className="flex items-center justify-between gap-3 mb-8">
-      <h2 className="font-serif text-3xl md:text-4xl text-foreground">{title}</h2>
+    <header className="flex items-end justify-between gap-3 mb-8 flex-wrap">
+      <div className="min-w-0">
+        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground/80 mb-1">{today}</p>
+        <h2 className="font-serif text-3xl md:text-4xl text-foreground">{title}</h2>
+        <p className="text-sm text-muted-foreground mt-1">{greet}, <span className="text-foreground/80">{firstName}</span> — let's make it count.</p>
+      </div>
       <div className="flex items-center gap-2">
         <button
           onClick={onSearch}
