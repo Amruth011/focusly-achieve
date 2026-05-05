@@ -80,11 +80,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         console.error("Load failed", error);
       }
 
-      let t = (data?.tasks as Task[] | undefined) ?? [];
-      let n = (data?.notes as Note[] | undefined) ?? [];
-      let p = (data?.projects as Project[] | undefined) ?? [];
-      let w = (data?.wishes as WishItem[] | undefined) ?? [];
-      let k = (data?.key_notes as KeyNote[] | undefined) ?? [];
+      let t: Task[] = (data?.tasks as unknown as Task[]) ?? [];
+      let n: Note[] = (data?.notes as unknown as Note[]) ?? [];
+      let p: Project[] = (data?.projects as unknown as Project[]) ?? [];
+      let w: WishItem[] = (data?.wishes as unknown as WishItem[]) ?? [];
+      let k: KeyNote[] = (data?.key_notes as unknown as KeyNote[]) ?? [];
 
       const empty = !t.length && !n.length && !p.length && !w.length && !k.length;
       if (empty) {
