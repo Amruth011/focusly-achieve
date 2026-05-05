@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { StoreProvider } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { SectionId, sectionTitles } from "@/lib/sections";
 import { Sidebar } from "@/components/focusly/Sidebar";
 import { TopBar } from "@/components/focusly/TopBar";
@@ -12,13 +14,27 @@ import { GlobalSearch } from "@/components/focusly/GlobalSearch";
 import { QuoteBanner } from "@/components/focusly/QuoteBanner";
 
 const Index = () => {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const [section, setSection] = useState<SectionId>("tasks");
   const [searchOpen, setSearchOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
     tasks: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
   });
 
+  useEffect(() => {
+    if (!loading && !user) navigate("/auth", { replace: true });
+  }, [user, loading, navigate]);
+
   const handleNew = () => setTicks(t => ({ ...t, [section]: t[section] + 1 }));
+
+  if (loading || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-muted-foreground font-serif text-xl">Loading…</div>
+      </div>
+    );
+  }
 
   return (
     <StoreProvider>
