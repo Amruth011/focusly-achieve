@@ -1,6 +1,10 @@
 import { sections, SectionId } from "@/lib/sections";
 import { cn } from "@/lib/utils";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Moon, Sun, Download, Keyboard } from "lucide-react";
+import { useTheme } from "@/lib/theme";
+import { useStore } from "@/lib/store";
+import { exportTasksCsv, exportNotesTxt } from "@/lib/exportData";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Props {
   active: SectionId;
@@ -8,6 +12,11 @@ interface Props {
 }
 
 export function Sidebar({ active, onChange }: Props) {
+  const { theme, toggle } = useTheme();
+  const { tasks, notes } = useStore();
+
+  const exportAll = () => { exportTasksCsv(tasks); exportNotesTxt(notes); };
+
   return (
     <>
       {/* Desktop sidebar */}
@@ -30,9 +39,9 @@ export function Sidebar({ active, onChange }: Props) {
                 key={s.id}
                 onClick={() => onChange(s.id)}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-soft",
+                  "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium duration-150 ease-in-out transition-all",
                   isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    ? "bg-[hsl(var(--nav-active-bg))] text-[hsl(var(--nav-active-fg))]"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
                 )}
               >
@@ -42,8 +51,42 @@ export function Sidebar({ active, onChange }: Props) {
             );
           })}
         </nav>
-        <div className="mt-auto text-[11px] text-muted-foreground px-2">
-          Tip: ⌘K to search anything
+        <div className="mt-auto space-y-2">
+          <div className="flex items-center gap-1 px-1">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button onClick={toggle} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Toggle theme">
+                  {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">{theme === "dark" ? "Light mode" : "Dark mode"}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button onClick={exportAll} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Export data">
+                  <Download className="w-4 h-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">Export tasks & notes</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Shortcuts">
+                  <Keyboard className="w-4 h-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="text-xs">
+                <div className="space-y-1">
+                  <div><kbd className="font-mono">⌘K</kbd> Search</div>
+                  <div><kbd className="font-mono">N</kbd> New task</div>
+                  <div><kbd className="font-mono">Esc</kbd> Close modal</div>
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          <div className="text-[11px] text-muted-foreground px-2">
+            ⌘K search · N new · Esc close
+          </div>
         </div>
       </aside>
 
@@ -57,7 +100,7 @@ export function Sidebar({ active, onChange }: Props) {
               key={s.id}
               onClick={() => onChange(s.id)}
               className={cn(
-                "flex flex-col items-center gap-0.5 flex-1 py-1.5 rounded-xl transition-soft",
+                "flex flex-col items-center gap-0.5 flex-1 py-1.5 rounded-xl transition-all duration-150",
                 isActive ? "text-primary" : "text-muted-foreground"
               )}
             >
