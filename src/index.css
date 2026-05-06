@@ -61,28 +61,69 @@
     --sidebar-accent-foreground: 138 24% 30%;
     --sidebar-border: 60 10% 88%;
     --sidebar-ring: 138 24% 59%;
+
+    /* Sidebar active pill */
+    --nav-active-bg: 138 30% 92%;
+    --nav-active-fg: 145 41% 30%;
+
+    /* Task urgency */
+    --overdue: 358 75% 76%;
+    --overdue-fg: 358 55% 35%;
+    --today: 38 85% 70%;
+    --today-fg: 30 60% 30%;
   }
 
   .dark {
-    --background: 60 4% 10%;
-    --foreground: 60 10% 92%;
-    --card: 60 4% 13%;
-    --card-foreground: 60 10% 92%;
-    --popover: 60 4% 13%;
-    --popover-foreground: 60 10% 92%;
-    --primary: 138 24% 59%;
+    --background: 60 6% 9%;            /* #1C1C1A */
+    --foreground: 45 16% 89%;          /* #E8E6DF */
+    --card: 60 6% 13%;                 /* #2A2A28 */
+    --card-foreground: 45 16% 89%;
+    --popover: 60 6% 13%;
+    --popover-foreground: 45 16% 89%;
+    --primary: 138 22% 48%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 345 47% 67%;
+    --secondary: 345 38% 56%;
     --secondary-foreground: 0 0% 100%;
     --muted: 60 4% 18%;
-    --muted-foreground: 60 10% 65%;
-    --accent: 138 20% 22%;
-    --accent-foreground: 138 30% 80%;
-    --destructive: 0 60% 50%;
+    --muted-foreground: 45 8% 65%;
+    --accent: 138 18% 22%;
+    --accent-foreground: 138 28% 78%;
+    --destructive: 0 55% 50%;
     --destructive-foreground: 0 0% 100%;
     --border: 60 4% 22%;
     --input: 60 4% 22%;
-    --ring: 138 24% 59%;
+    --ring: 138 22% 48%;
+
+    --priority-low: 200 35% 35%;
+    --priority-low-fg: 200 50% 88%;
+    --priority-medium: 40 50% 35%;
+    --priority-medium-fg: 40 80% 88%;
+    --priority-high: 350 45% 40%;
+    --priority-high-fg: 350 70% 90%;
+
+    --swatch-1: 50 35% 30%;
+    --swatch-2: 138 20% 28%;
+    --swatch-3: 345 25% 32%;
+    --swatch-4: 220 25% 32%;
+    --swatch-5: 280 18% 32%;
+    --swatch-6: 25 30% 30%;
+
+    --sidebar-background: 60 6% 11%;
+    --sidebar-foreground: 45 16% 89%;
+    --sidebar-primary: 138 22% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 138 18% 22%;
+    --sidebar-accent-foreground: 138 28% 78%;
+    --sidebar-border: 60 4% 18%;
+    --sidebar-ring: 138 22% 48%;
+
+    --nav-active-bg: 138 22% 22%;
+    --nav-active-fg: 138 35% 80%;
+
+    --overdue: 358 50% 45%;
+    --overdue-fg: 358 80% 90%;
+    --today: 38 55% 45%;
+    --today-fg: 38 80% 90%;
   }
 }
 
