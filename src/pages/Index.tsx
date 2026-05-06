@@ -13,21 +13,42 @@ import { KeyNotesView } from "@/components/focusly/KeyNotesView";
 import { GlobalSearch } from "@/components/focusly/GlobalSearch";
 import { QuoteBanner } from "@/components/focusly/QuoteBanner";
 import { StatsBar } from "@/components/focusly/StatsBar";
+import { HomeView } from "@/components/focusly/HomeView";
 
 const Index = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [section, setSection] = useState<SectionId>("tasks");
+  const [section, setSection] = useState<SectionId>("home");
   const [searchOpen, setSearchOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
-    tasks: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
+    home: 0, tasks: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
   });
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth", { replace: true });
   }, [user, loading, navigate]);
 
-  const handleNew = () => setTicks(t => ({ ...t, [section]: t[section] + 1 }));
+  // Global "N" shortcut: new item in current section (skip when typing or on home)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "n" && e.key !== "N") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const target: SectionId = section === "home" ? "tasks" : section;
+      if (section === "home") setSection("tasks");
+      e.preventDefault();
+      setTicks(x => ({ ...x, [target]: x[target] + 1 }));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [section]);
+
+  const handleNew = () => {
+    const target: SectionId = section === "home" ? "tasks" : section;
+    if (section === "home") setSection("tasks");
+    setTicks(t => ({ ...t, [target]: t[target] + 1 }));
+  };
 
   if (loading || !user) {
     return (
@@ -44,9 +65,10 @@ const Index = () => {
         <main className="md:pl-[220px] pb-24 md:pb-8">
           <div className="max-w-7xl mx-auto px-5 md:px-10 pt-8">
             <TopBar title={sectionTitles[section]} onNew={handleNew} onSearch={() => setSearchOpen(true)} />
-            <StatsBar />
-            <QuoteBanner />
+            {section !== "home" && <StatsBar />}
+            {section !== "home" && <QuoteBanner />}
             <div key={section} className="animate-fade-in">
+              {section === "home" && <HomeView onJump={setSection} />}
               {section === "tasks" && <TasksView newTick={ticks.tasks} />}
               {section === "notes" && <NotesView newTick={ticks.notes} />}
               {section === "projects" && <ProjectsView newTick={ticks.projects} />}
