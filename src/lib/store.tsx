@@ -62,11 +62,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const hydrated = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load from cloud on user change
+  // Purge any legacy localStorage data once — it is not tied to an account
+  // and would otherwise leak between users on the same browser.
   useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
+    try {
+      Object.values(LEGACY_KEYS).forEach((k) => localStorage.removeItem(k));
+    } catch {}
+  }, []);
+
+  // Load from cloud on user change. Reset state immediately so a previous
+  // user's data is never visible to a newly signed-in account.
+  useEffect(() => {
     hydrated.current = false;
+    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]);
+
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
     setLoading(true);
     (async () => {
       const { data, error } = await supabase
@@ -76,39 +91,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
       if (cancelled) return;
 
-      if (error) {
-        console.error("Load failed", error);
-      }
+      if (error) console.error("Load failed", error);
 
-      let t: Task[] = (data?.tasks as unknown as Task[]) ?? [];
-      let n: Note[] = (data?.notes as unknown as Note[]) ?? [];
-      let p: Project[] = (data?.projects as unknown as Project[]) ?? [];
-      let w: WishItem[] = (data?.wishes as unknown as WishItem[]) ?? [];
-      let k: KeyNote[] = (data?.key_notes as unknown as KeyNote[]) ?? [];
-
-      const empty = !t.length && !n.length && !p.length && !w.length && !k.length;
-      if (empty) {
-        // Try migrating legacy localStorage data first; otherwise seed.
-        const lt = readLegacy<Task[]>(LEGACY_KEYS.tasks);
-        const ln = readLegacy<Note[]>(LEGACY_KEYS.notes);
-        const lp = readLegacy<Project[]>(LEGACY_KEYS.projects);
-        const lw = readLegacy<WishItem[]>(LEGACY_KEYS.wishes);
-        const lk = readLegacy<KeyNote[]>(LEGACY_KEYS.keyNotes);
-        const hasLegacy = !!(lt?.length || ln?.length || lp?.length || lw?.length || lk?.length);
-        if (hasLegacy) {
-          t = lt ?? []; n = ln ?? []; p = lp ?? []; w = lw ?? []; k = lk ?? [];
-        } else {
-          t = seedTasks(); n = seedNotes(); p = seedProjects(); w = seedWishes(); k = seedKey();
-        }
-      }
+      const t: Task[] = (data?.tasks as unknown as Task[]) ?? [];
+      const n: Note[] = (data?.notes as unknown as Note[]) ?? [];
+      const p: Project[] = (data?.projects as unknown as Project[]) ?? [];
+      const w: WishItem[] = (data?.wishes as unknown as WishItem[]) ?? [];
+      const k: KeyNote[] = (data?.key_notes as unknown as KeyNote[]) ?? [];
 
       setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k);
       setLoading(false);
-      // mark hydrated next tick so save effect doesn't fire on initial set
       setTimeout(() => { hydrated.current = true; }, 0);
     })();
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user?.id]);
 
   // Debounced save to cloud
   useEffect(() => {
