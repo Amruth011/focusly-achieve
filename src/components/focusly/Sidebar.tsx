@@ -26,7 +26,7 @@ export function Sidebar({ active, onChange }: Props) {
             <Sparkles className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="font-serif text-xl leading-none">Focusly</h1>
+            <h1 className="font-serif text-xl leading-none">Focusly — Your calm space</h1>
             <p className="text-[11px] text-muted-foreground mt-0.5">your calm space</p>
           </div>
         </div>

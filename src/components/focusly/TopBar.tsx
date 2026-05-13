@@ -32,13 +32,14 @@ export function TopBar({ title, onNew, onSearch }: Props) {
       <div className="flex items-center gap-2">
         <button
           onClick={onSearch}
+          aria-label="Search tasks, notes and projects"
           className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-card border border-border text-sm text-muted-foreground hover:text-foreground transition-soft"
         >
           <Search className="w-4 h-4" />
           <span>Search…</span>
           <kbd className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-muted">⌘K</kbd>
         </button>
-        <button onClick={onSearch} className="sm:hidden p-2 rounded-xl bg-card border border-border">
+        <button onClick={onSearch} aria-label="Search" className="sm:hidden p-2 rounded-xl bg-card border border-border">
           <Search className="w-4 h-4" />
         </button>
         <Button onClick={onNew} className="rounded-xl gap-1.5">
@@ -47,7 +48,7 @@ export function TopBar({ title, onNew, onSearch }: Props) {
         {user && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="rounded-full ring-1 ring-border hover:ring-primary/40 transition-soft">
+              <button aria-label="Open account menu" className="rounded-full ring-1 ring-border hover:ring-primary/40 transition-soft">
                 <Avatar className="h-9 w-9">
                   {avatar && <AvatarImage src={avatar} alt={name} />}
                   <AvatarFallback>{initial}</AvatarFallback>
