@@ -1,0 +1,14 @@
+# Focusly
+
+> Focusly is a calm, private productivity space for tasks, notes, projects, wishlists, and key notes — synced to your Google account.
+
+Focusly helps individuals organize their day with a soft, minimal interface. All data is stored privately per Google account; signing in with a different email shows an empty workspace until you add your own items.
+
+## Pages
+
+- [Home](/): Dashboard with greeting, pending and overdue tasks, active projects, and recent notes.
+- [Sign in](/auth): Sign in with Google to access your private workspace across devices.
+
+## Optional
+
+- [Not found](/404): 404 page for unknown routes.

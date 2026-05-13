@@ -10,7 +10,31 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const prevTitle = document.title;
     document.title = "Sign in · Focusly";
+
+    const setMeta = (selector: string, attr: string, name: string, content: string) => {
+      let el = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute(attr, name);
+        document.head.appendChild(el);
+      }
+      const prev = el.getAttribute("content");
+      el.setAttribute("content", content);
+      return { el, prev };
+    };
+
+    const desc = setMeta('meta[name="description"]', "name", "description", "Sign in to Focusly with Google to access your private tasks, notes, projects, and wishlist across all your devices.");
+    const ogTitle = setMeta('meta[property="og:title"]', "property", "og:title", "Sign in · Focusly");
+    const ogDesc = setMeta('meta[property="og:description"]', "property", "og:description", "Sign in with Google to open your private Focusly workspace.");
+
+    return () => {
+      document.title = prevTitle;
+      if (desc.prev !== null) desc.el.setAttribute("content", desc.prev);
+      if (ogTitle.prev !== null) ogTitle.el.setAttribute("content", ogTitle.prev);
+      if (ogDesc.prev !== null) ogDesc.el.setAttribute("content", ogDesc.prev);
+    };
   }, []);
 
   useEffect(() => {
@@ -32,7 +56,7 @@ const Auth = () => {
   return (
     <main className="min-h-screen flex items-center justify-center bg-background px-6">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-sm text-center">
-        <h1 className="font-serif text-4xl mb-2">Focusly</h1>
+        <h1 className="font-serif text-4xl mb-2">Focusly — Your calm space for productivity</h1>
         <p className="text-muted-foreground mb-8">
           Sign in to keep your tasks, notes, and ideas safe across all your devices.
         </p>
