@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Task, Priority, TaskStatus, Subtask } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { Calendar, Trash2, GripVertical, Plus, X } from "lucide-react";
+import { Calendar, Trash2, GripVertical, Plus, X, Tag } from "lucide-react";
+import { celebrate } from "@/lib/confetti";
 import { EmptyState } from "./EmptyState";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ const urgencyOf = (t: Task): Urgency => {
 export function TasksView({ newTick }: { newTick: number }) {
   const { tasks, setTasks } = useStore();
   const [filter, setFilter] = useState<"all" | Priority>("all");
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [dTitle, setDTitle] = useState("");
@@ -45,11 +47,20 @@ export function TasksView({ newTick }: { newTick: number }) {
   const [dStatus, setDStatus] = useState<TaskStatus>("todo");
   const [dSubs, setDSubs] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState("");
+  const [dTags, setDTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
+
+  const allTags = useMemo(() => {
+    const s = new Set<string>();
+    tasks.forEach(t => t.tags?.forEach(x => s.add(x)));
+    return Array.from(s).sort();
+  }, [tasks]);
 
   const openNew = () => {
     setEditId(null);
-    setDTitle(""); setDNote(""); setDPriority("medium"); setDDue(""); setDStatus("todo"); setDSubs([]); setNewSub("");
+    setDTitle(""); setDNote(""); setDPriority("medium"); setDDue(""); setDStatus("todo");
+    setDSubs([]); setNewSub(""); setDTags([]); setNewTag("");
     setOpen(true);
   };
 
@@ -59,28 +70,41 @@ export function TasksView({ newTick }: { newTick: number }) {
     const title = dTitle.trim();
     if (!title) return;
     if (editId) {
-      setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs } : t));
+      setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined } : t));
     } else {
-      setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, createdAt: Date.now() }, ...tasks]);
+      setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, createdAt: Date.now() }, ...tasks]);
     }
     setOpen(false);
   };
 
   const remove = (id: string) => setTasks(tasks.filter(t => t.id !== id));
-  const toggleDone = (t: Task) => setTasks(tasks.map(x => x.id === t.id ? { ...x, status: x.status === "done" ? "todo" : "done" } : x));
+  const toggleDone = (t: Task, ev?: React.MouseEvent) => {
+    const nowDone = t.status !== "done";
+    setTasks(tasks.map(x => x.id === t.id ? { ...x, status: nowDone ? "done" : "todo", completedAt: nowDone ? Date.now() : undefined } : x));
+    if (nowDone) {
+      const r = (ev?.currentTarget as HTMLElement | undefined)?.getBoundingClientRect();
+      celebrate(r ? r.left + r.width / 2 : undefined, r ? r.top + r.height / 2 : undefined);
+    }
+  };
 
-  const filtered = filter === "all" ? tasks : tasks.filter(t => t.priority === filter);
+  const filtered = tasks
+    .filter(t => filter === "all" || t.priority === filter)
+    .filter(t => !tagFilter || t.tags?.includes(tagFilter));
 
   const onDrop = (status: TaskStatus) => {
     if (!dragId) return;
-    setTasks(tasks.map(t => t.id === dragId ? { ...t, status } : t));
+    const t = tasks.find(x => x.id === dragId);
+    const becameDone = t && t.status !== "done" && status === "done";
+    setTasks(tasks.map(t => t.id === dragId ? { ...t, status, completedAt: status === "done" ? Date.now() : undefined } : t));
     setDragId(null);
+    if (becameDone) celebrate();
   };
 
   const editTask = (t: Task) => {
     setEditId(t.id);
     setDTitle(t.title); setDNote(t.note || ""); setDPriority(t.priority); setDDue(t.dueDate || ""); setDStatus(t.status);
     setDSubs(t.subtasks ? [...t.subtasks] : []); setNewSub("");
+    setDTags(t.tags ? [...t.tags] : []); setNewTag("");
     setOpen(true);
   };
 
@@ -92,6 +116,13 @@ export function TasksView({ newTick }: { newTick: number }) {
   };
   const toggleSub = (id: string) => setDSubs(dSubs.map(s => s.id === id ? { ...s, done: !s.done } : s));
   const removeSub = (id: string) => setDSubs(dSubs.filter(s => s.id !== id));
+
+  const addTag = () => {
+    const v = newTag.trim().toLowerCase().replace(/[^a-z0-9-_ ]/g, "").replace(/\s+/g, "-").slice(0, 20);
+    if (!v || dTags.includes(v)) { setNewTag(""); return; }
+    setDTags([...dTags, v]); setNewTag("");
+  };
+  const removeTag = (t: string) => setDTags(dTags.filter(x => x !== t));
 
   return (
     <div className="animate-fade-in">
