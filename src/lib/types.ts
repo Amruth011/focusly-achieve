@@ -17,6 +17,8 @@ export interface Task {
   projectId?: string;
   createdAt: number;
   subtasks?: Subtask[];
+  tags?: string[];
+  completedAt?: number;
 }
 
 export interface Note {

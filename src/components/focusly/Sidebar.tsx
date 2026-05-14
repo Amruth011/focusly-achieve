@@ -1,10 +1,12 @@
+import { useRef } from "react";
 import { sections, SectionId } from "@/lib/sections";
 import { cn } from "@/lib/utils";
-import { Sparkles, Moon, Sun, Download, Keyboard } from "lucide-react";
+import { Sparkles, Moon, Sun, Download, Upload, Keyboard } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { useStore } from "@/lib/store";
-import { exportTasksCsv, exportNotesTxt } from "@/lib/exportData";
+import { exportBackupJson, parseBackupJson } from "@/lib/exportData";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { toast } from "@/hooks/use-toast";
 
 interface Props {
   active: SectionId;
@@ -13,9 +15,23 @@ interface Props {
 
 export function Sidebar({ active, onChange }: Props) {
   const { theme, toggle } = useTheme();
-  const { tasks, notes } = useStore();
+  const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes } = useStore();
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const exportAll = () => { exportTasksCsv(tasks); exportNotesTxt(notes); };
+  const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes });
+
+  const onImportClick = () => fileRef.current?.click();
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const text = await f.text();
+    const data = parseBackupJson(text);
+    e.target.value = "";
+    if (!data) { toast({ title: "Import failed", description: "That doesn't look like a Focusly backup." }); return; }
+    if (!confirm("Replace your current data with this backup? This cannot be undone.")) return;
+    setTasks(data.tasks || []); setNotes(data.notes || []); setProjects(data.projects || []);
+    setWishes(data.wishes || []); setKeyNotes(data.keyNotes || []);
+    toast({ title: "Backup restored", description: `${data.tasks?.length || 0} tasks, ${data.notes?.length || 0} notes loaded.` });
+  };
 
   return (
     <>
@@ -63,12 +79,21 @@ export function Sidebar({ active, onChange }: Props) {
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={exportAll} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Export data">
+                <button onClick={exportAll} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Export backup">
                   <Download className="w-4 h-4" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="top">Export tasks & notes</TooltipContent>
+              <TooltipContent side="top">Export full backup (.json)</TooltipContent>
             </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button onClick={onImportClick} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Import backup">
+                  <Upload className="w-4 h-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">Restore from backup</TooltipContent>
+            </Tooltip>
+            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
             <Tooltip>
               <TooltipTrigger asChild>
                 <button className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Shortcuts">
