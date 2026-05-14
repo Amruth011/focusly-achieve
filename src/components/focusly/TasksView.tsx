@@ -126,12 +126,21 @@ export function TasksView({ newTick }: { newTick: number }) {
 
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center gap-2 mb-5 flex-wrap">
+      <div className="flex items-center gap-2 mb-3 flex-wrap">
         <span className="text-sm text-muted-foreground">Filter:</span>
         {(["all", "low", "medium", "high"] as const).map(f => (
           <button key={f} onClick={() => setFilter(f)} className={cn("text-xs px-3 py-1.5 rounded-xl transition-soft capitalize", filter === f ? "bg-primary text-primary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground")}>{f}</button>
         ))}
       </div>
+      {allTags.length > 0 && (
+        <div className="flex items-center gap-2 mb-5 flex-wrap">
+          <span className="text-sm text-muted-foreground flex items-center gap-1"><Tag className="w-3.5 h-3.5" />Tags:</span>
+          <button onClick={() => setTagFilter(null)} className={cn("text-xs px-3 py-1.5 rounded-xl transition-soft", !tagFilter ? "bg-foreground text-background" : "bg-card border border-border text-muted-foreground hover:text-foreground")}>all</button>
+          {allTags.map(t => (
+            <button key={t} onClick={() => setTagFilter(tagFilter === t ? null : t)} className={cn("text-xs px-3 py-1.5 rounded-xl transition-soft", tagFilter === t ? "bg-foreground text-background" : "bg-card border border-border text-muted-foreground hover:text-foreground")}>#{t}</button>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {columns.map(col => {
@@ -157,7 +166,7 @@ export function TasksView({ newTick }: { newTick: number }) {
                       className="group bg-card rounded-xl p-3 border border-border hover:shadow-sm transition-soft cursor-pointer"
                     >
                       <div className="flex items-start gap-2">
-                        <input type="checkbox" checked={t.status === "done"} onClick={e => e.stopPropagation()} onChange={() => toggleDone(t)} className="mt-1 accent-primary" />
+                        <input type="checkbox" checked={t.status === "done"} onClick={e => e.stopPropagation()} onChange={(e) => toggleDone(t, e as any)} className="mt-1 accent-primary" />
                         <div className="flex-1 min-w-0">
                           <p className={cn("text-sm font-medium transition-all duration-300", t.status === "done" && "line-through text-muted-foreground")}>{t.title}</p>
                           {t.note && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.note}</p>}
@@ -173,6 +182,9 @@ export function TasksView({ newTick }: { newTick: number }) {
                               <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-accent text-accent-foreground">{subsDone}/{subs.length} done</span>
                             )}
                             {t.dueDate && (<span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" />{t.dueDate}</span>)}
+                            {t.tags?.map(tg => (
+                              <span key={tg} className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md">#{tg}</span>
+                            ))}
                           </div>
                         </div>
                         <button onClick={e => { e.stopPropagation(); remove(t.id); }} className="opacity-0 group-hover:opacity-100 transition-soft text-muted-foreground hover:text-destructive">
@@ -229,6 +241,26 @@ export function TasksView({ newTick }: { newTick: number }) {
               <div className="flex gap-2">
                 <Input value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addSub(); } }} placeholder="Add a checklist item…" className="rounded-xl h-9" />
                 <Button onClick={addSub} variant="outline" className="rounded-xl h-9"><Plus className="w-4 h-4" /></Button>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">Cancel</Button>
+            <Button onClick={save} className="rounded-xl">Save</Button>
+            <div className="rounded-xl border border-border p-3">
+              <p className="text-sm font-medium mb-2 flex items-center gap-1.5"><Tag className="w-3.5 h-3.5" />Tags</p>
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {dTags.map(tg => (
+                  <span key={tg} className="text-[11px] bg-accent text-accent-foreground px-2 py-0.5 rounded-md flex items-center gap-1">
+                    #{tg}
+                    <button onClick={() => removeTag(tg)} className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
+                  </span>
+                ))}
+                {dTags.length === 0 && <span className="text-[11px] text-muted-foreground">No tags yet.</span>}
+              </div>
+              <div className="flex gap-2">
+                <Input value={newTag} onChange={e => setNewTag(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }} placeholder="add a tag, e.g. work" className="rounded-xl h-9" />
+                <Button onClick={addTag} variant="outline" className="rounded-xl h-9"><Plus className="w-4 h-4" /></Button>
               </div>
             </div>
           </div>
