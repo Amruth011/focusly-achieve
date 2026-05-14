@@ -243,10 +243,7 @@ export function TasksView({ newTick }: { newTick: number }) {
                 <Button onClick={addSub} variant="outline" className="rounded-xl h-9"><Plus className="w-4 h-4" /></Button>
               </div>
             </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">Cancel</Button>
-            <Button onClick={save} className="rounded-xl">Save</Button>
+
             <div className="rounded-xl border border-border p-3">
               <p className="text-sm font-medium mb-2 flex items-center gap-1.5"><Tag className="w-3.5 h-3.5" />Tags</p>
               <div className="flex flex-wrap gap-1.5 mb-2">
