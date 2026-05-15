@@ -15,10 +15,10 @@ interface Props {
 
 export function Sidebar({ active, onChange }: Props) {
   const { theme, toggle } = useTheme();
-  const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes } = useStore();
+  const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes });
+  const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes, dailyLogs });
 
   const onImportClick = () => fileRef.current?.click();
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -29,8 +29,8 @@ export function Sidebar({ active, onChange }: Props) {
     if (!data) { toast({ title: "Import failed", description: "That doesn't look like a Focusly backup." }); return; }
     if (!confirm("Replace your current data with this backup? This cannot be undone.")) return;
     setTasks(data.tasks || []); setNotes(data.notes || []); setProjects(data.projects || []);
-    setWishes(data.wishes || []); setKeyNotes(data.keyNotes || []);
-    toast({ title: "Backup restored", description: `${data.tasks?.length || 0} tasks, ${data.notes?.length || 0} notes loaded.` });
+    setWishes(data.wishes || []); setKeyNotes(data.keyNotes || []); setDailyLogs(data.dailyLogs || []);
+    toast({ title: "Backup restored", description: `${data.tasks?.length || 0} tasks, ${data.notes?.length || 0} notes, ${data.dailyLogs?.length || 0} log entries loaded.` });
   };
 
   return (
