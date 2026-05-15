@@ -43,6 +43,7 @@ export type Database = {
       }
       user_data: {
         Row: {
+          daily_logs: Json
           key_notes: Json
           notes: Json
           projects: Json
@@ -52,6 +53,7 @@ export type Database = {
           wishes: Json
         }
         Insert: {
+          daily_logs?: Json
           key_notes?: Json
           notes?: Json
           projects?: Json
@@ -61,6 +63,7 @@ export type Database = {
           wishes?: Json
         }
         Update: {
+          daily_logs?: Json
           key_notes?: Json
           notes?: Json
           projects?: Json
