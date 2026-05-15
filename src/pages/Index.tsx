@@ -15,6 +15,7 @@ import { QuoteBanner } from "@/components/focusly/QuoteBanner";
 import { StatsBar } from "@/components/focusly/StatsBar";
 import { HomeView } from "@/components/focusly/HomeView";
 import { FocusView } from "@/components/focusly/FocusView";
+import { DailyLogView } from "@/components/focusly/DailyLogView";
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -22,7 +23,7 @@ const Index = () => {
   const [section, setSection] = useState<SectionId>("home");
   const [searchOpen, setSearchOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
-    home: 0, tasks: 0, focus: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
+    home: 0, tasks: 0, focus: 0, daily: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
   });
 
   useEffect(() => {
@@ -72,6 +73,7 @@ const Index = () => {
               {section === "home" && <HomeView onJump={setSection} />}
               {section === "tasks" && <TasksView newTick={ticks.tasks} />}
               {section === "focus" && <FocusView />}
+              {section === "daily" && <DailyLogView newTick={ticks.daily} />}
               {section === "notes" && <NotesView newTick={ticks.notes} />}
               {section === "projects" && <ProjectsView newTick={ticks.projects} />}
               {section === "wishlist" && <WishlistView newTick={ticks.wishlist} />}
