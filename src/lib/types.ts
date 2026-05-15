@@ -49,6 +49,19 @@ export interface WishItem {
   createdAt: number;
 }
 
+export type DailyLogCategory = "daily" | "status" | "log" | "longterm";
+
+export interface DailyLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  category: DailyLogCategory;
+  title: string;
+  body: string;
+  tags?: string[];
+  mood?: 1 | 2 | 3 | 4 | 5;
+  createdAt: number;
+}
+
 export interface KeyNote {
   id: string;
   title: string;
