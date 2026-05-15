@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode, useEffect, useRef, useState } from "react";
 import { uid } from "./storage";
-import { Task, Note, Project, WishItem, KeyNote } from "./types";
+import { Task, Note, Project, WishItem, KeyNote, DailyLog } from "./types";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 
@@ -10,6 +10,7 @@ interface Store {
   projects: Project[]; setProjects: (p: Project[]) => void;
   wishes: WishItem[]; setWishes: (w: WishItem[]) => void;
   keyNotes: KeyNote[]; setKeyNotes: (k: KeyNote[]) => void;
+  dailyLogs: DailyLog[]; setDailyLogs: (d: DailyLog[]) => void;
   loading: boolean;
 }
 
@@ -58,6 +59,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [wishes, setWishes] = useState<WishItem[]>([]);
   const [keyNotes, setKeyNotes] = useState<KeyNote[]>([]);
+  const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
   const [loading, setLoading] = useState(true);
   const hydrated = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,7 +76,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // user's data is never visible to a newly signed-in account.
   useEffect(() => {
     hydrated.current = false;
-    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]);
+    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]);
 
     if (!user) {
       setLoading(false);
@@ -86,7 +88,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       const { data, error } = await supabase
         .from("user_data")
-        .select("tasks, notes, projects, wishes, key_notes")
+        .select("tasks, notes, projects, wishes, key_notes, daily_logs")
         .eq("user_id", user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -98,8 +100,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const p: Project[] = (data?.projects as unknown as Project[]) ?? [];
       const w: WishItem[] = (data?.wishes as unknown as WishItem[]) ?? [];
       const k: KeyNote[] = (data?.key_notes as unknown as KeyNote[]) ?? [];
+      const dl: DailyLog[] = ((data as any)?.daily_logs as unknown as DailyLog[]) ?? [];
 
-      setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k);
+      setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl);
       setLoading(false);
       setTimeout(() => { hydrated.current = true; }, 0);
     })();
@@ -120,15 +123,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           projects: projects as any,
           wishes: wishes as any,
           key_notes: keyNotes as any,
+          daily_logs: dailyLogs as any,
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
       if (error) console.error("Save failed", error);
     }, 500);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [tasks, notes, projects, wishes, keyNotes, user]);
+  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, user]);
 
   return (
-    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, loading }}>
+    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, loading }}>
       {children}
     </Ctx.Provider>
   );
