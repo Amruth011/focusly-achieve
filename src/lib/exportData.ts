@@ -1,4 +1,4 @@
-import { Task, Note, Project, WishItem, KeyNote, DailyLog } from "./types";
+import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker } from "./types";
 
 function download(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -38,6 +38,7 @@ export interface BackupShape {
   wishes: WishItem[];
   keyNotes: KeyNote[];
   dailyLogs?: DailyLog[];
+  trackers?: Tracker[];
 }
 
 export function exportBackupJson(data: Omit<BackupShape, "app" | "version" | "exportedAt">) {

@@ -1,12 +1,13 @@
-import { Home, CheckSquare, StickyNote, FolderKanban, Heart, Pin, Timer, BookOpen, LucideIcon } from "lucide-react";
+import { Home, CheckSquare, StickyNote, FolderKanban, Heart, Pin, Timer, BookOpen, Target, LucideIcon } from "lucide-react";
 
-export type SectionId = "home" | "tasks" | "focus" | "daily" | "notes" | "projects" | "wishlist" | "keynotes";
+export type SectionId = "home" | "tasks" | "focus" | "daily" | "trackers" | "notes" | "projects" | "wishlist" | "keynotes";
 
 export const sections: { id: SectionId; label: string; icon: LucideIcon }[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "tasks", label: "Tasks", icon: CheckSquare },
   { id: "focus", label: "Focus", icon: Timer },
   { id: "daily", label: "Daily Log", icon: BookOpen },
+  { id: "trackers", label: "Trackers", icon: Target },
   { id: "notes", label: "Notes", icon: StickyNote },
   { id: "projects", label: "Projects", icon: FolderKanban },
   { id: "wishlist", label: "Wishlist", icon: Heart },
@@ -18,6 +19,7 @@ export const sectionTitles: Record<SectionId, string> = {
   tasks: "Tasks",
   focus: "Focus",
   daily: "Daily Log",
+  trackers: "Trackers",
   notes: "Notes",
   projects: "Projects",
   wishlist: "Wishlist",

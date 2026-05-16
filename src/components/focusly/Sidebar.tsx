@@ -15,10 +15,10 @@ interface Props {
 
 export function Sidebar({ active, onChange }: Props) {
   const { theme, toggle } = useTheme();
-  const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs } = useStore();
+  const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes, dailyLogs });
+  const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers });
 
   const onImportClick = () => fileRef.current?.click();
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -30,7 +30,8 @@ export function Sidebar({ active, onChange }: Props) {
     if (!confirm("Replace your current data with this backup? This cannot be undone.")) return;
     setTasks(data.tasks || []); setNotes(data.notes || []); setProjects(data.projects || []);
     setWishes(data.wishes || []); setKeyNotes(data.keyNotes || []); setDailyLogs(data.dailyLogs || []);
-    toast({ title: "Backup restored", description: `${data.tasks?.length || 0} tasks, ${data.notes?.length || 0} notes, ${data.dailyLogs?.length || 0} log entries loaded.` });
+    setTrackers(data.trackers || []);
+    toast({ title: "Backup restored", description: `${data.tasks?.length || 0} tasks, ${data.notes?.length || 0} notes, ${data.dailyLogs?.length || 0} logs, ${data.trackers?.length || 0} trackers loaded.` });
   };
 
   return (
