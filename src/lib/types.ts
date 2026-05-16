@@ -62,6 +62,31 @@ export interface DailyLog {
   createdAt: number;
 }
 
+export type TrackerKind = "count" | "binary";
+export type BinaryStatus = "none" | "partial" | "done";
+
+export interface TrackerEntry {
+  // For count: number actually achieved that day
+  value?: number;
+  // For binary: progress state
+  status?: BinaryStatus;
+  // Optional short note
+  note?: string;
+}
+
+export interface Tracker {
+  id: string;
+  name: string;
+  kind: TrackerKind;
+  target?: number; // for "count" kind, e.g. 5 jobs/day
+  unit?: string;   // e.g. "jobs", "pages"
+  emoji?: string;
+  color: 1 | 2 | 3 | 4 | 5 | 6;
+  createdAt: number;
+  // date string YYYY-MM-DD -> entry
+  entries: Record<string, TrackerEntry>;
+}
+
 export interface KeyNote {
   id: string;
   title: string;
