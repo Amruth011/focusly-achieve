@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode, useEffect, useRef, useState } from "react";
 import { uid } from "./storage";
-import { Task, Note, Project, WishItem, KeyNote, DailyLog } from "./types";
+import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker } from "./types";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 
@@ -11,6 +11,7 @@ interface Store {
   wishes: WishItem[]; setWishes: (w: WishItem[]) => void;
   keyNotes: KeyNote[]; setKeyNotes: (k: KeyNote[]) => void;
   dailyLogs: DailyLog[]; setDailyLogs: (d: DailyLog[]) => void;
+  trackers: Tracker[]; setTrackers: (t: Tracker[]) => void;
   loading: boolean;
 }
 
@@ -60,23 +61,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [wishes, setWishes] = useState<WishItem[]>([]);
   const [keyNotes, setKeyNotes] = useState<KeyNote[]>([]);
   const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
+  const [trackers, setTrackers] = useState<Tracker[]>([]);
   const [loading, setLoading] = useState(true);
   const hydrated = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Purge any legacy localStorage data once — it is not tied to an account
-  // and would otherwise leak between users on the same browser.
   useEffect(() => {
     try {
       Object.values(LEGACY_KEYS).forEach((k) => localStorage.removeItem(k));
     } catch {}
   }, []);
 
-  // Load from cloud on user change. Reset state immediately so a previous
-  // user's data is never visible to a newly signed-in account.
   useEffect(() => {
     hydrated.current = false;
-    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]);
+    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]); setTrackers([]);
 
     if (!user) {
       setLoading(false);
@@ -88,7 +86,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       const { data, error } = await supabase
         .from("user_data")
-        .select("tasks, notes, projects, wishes, key_notes, daily_logs")
+        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers")
         .eq("user_id", user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -101,15 +99,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const w: WishItem[] = (data?.wishes as unknown as WishItem[]) ?? [];
       const k: KeyNote[] = (data?.key_notes as unknown as KeyNote[]) ?? [];
       const dl: DailyLog[] = ((data as any)?.daily_logs as unknown as DailyLog[]) ?? [];
+      const tr: Tracker[] = ((data as any)?.trackers as unknown as Tracker[]) ?? [];
 
-      setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl);
+      setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl); setTrackers(tr);
       setLoading(false);
       setTimeout(() => { hydrated.current = true; }, 0);
     })();
     return () => { cancelled = true; };
   }, [user?.id]);
 
-  // Debounced save to cloud
   useEffect(() => {
     if (!user || !hydrated.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -124,15 +122,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           wishes: wishes as any,
           key_notes: keyNotes as any,
           daily_logs: dailyLogs as any,
+          trackers: trackers as any,
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
       if (error) console.error("Save failed", error);
     }, 500);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, user]);
+  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, user]);
 
   return (
-    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, loading }}>
+    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, loading }}>
       {children}
     </Ctx.Provider>
   );
