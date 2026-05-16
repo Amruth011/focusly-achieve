@@ -48,6 +48,7 @@ export type Database = {
           notes: Json
           projects: Json
           tasks: Json
+          trackers: Json
           updated_at: string
           user_id: string
           wishes: Json
@@ -58,6 +59,7 @@ export type Database = {
           notes?: Json
           projects?: Json
           tasks?: Json
+          trackers?: Json
           updated_at?: string
           user_id: string
           wishes?: Json
@@ -68,6 +70,7 @@ export type Database = {
           notes?: Json
           projects?: Json
           tasks?: Json
+          trackers?: Json
           updated_at?: string
           user_id?: string
           wishes?: Json
