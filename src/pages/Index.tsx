@@ -77,6 +77,7 @@ const Index = () => {
               {section === "focus" && <FocusView />}
               {section === "daily" && <DailyLogView newTick={ticks.daily} />}
               {section === "trackers" && <TrackersView newTick={ticks.trackers} />}
+              {section === "schedule" && <DailyTrackerView newTick={ticks.schedule} />}
               {section === "notes" && <NotesView newTick={ticks.notes} />}
               {section === "projects" && <ProjectsView newTick={ticks.projects} />}
               {section === "wishlist" && <WishlistView newTick={ticks.wishlist} />}
