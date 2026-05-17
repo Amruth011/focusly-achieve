@@ -3,9 +3,10 @@ import { useStore } from "@/lib/store";
 import { Task, Priority, TaskStatus, Subtask } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { Calendar, Trash2, GripVertical, Plus, X, Tag } from "lucide-react";
+import { Calendar, Trash2, GripVertical, Plus, X, Tag, Check } from "lucide-react";
 import { celebrate } from "@/lib/confetti";
 import { EmptyState } from "./EmptyState";
+import { useSwipe } from "@/lib/useSwipe";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +23,12 @@ const priorityClass: Record<Priority, string> = {
   low: "bg-priority-low text-priority-low-fg",
   medium: "bg-priority-medium text-priority-medium-fg",
   high: "bg-priority-high text-priority-high-fg",
+};
+
+const priorityDot: Record<Priority, string> = {
+  low: "bg-priority-low-fg",
+  medium: "bg-priority-medium-fg",
+  high: "bg-priority-high-fg",
 };
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
