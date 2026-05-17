@@ -159,49 +159,16 @@ export function TasksView({ newTick }: { newTick: number }) {
                 <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{items.length}</span>
               </div>
               <div className="flex flex-col gap-2.5">
-                {items.map(t => {
-                  const u = urgencyOf(t);
-                  const subs = t.subtasks || [];
-                  const subsDone = subs.filter(s => s.done).length;
-                  return (
-                    <div
-                      key={t.id}
-                      draggable
-                      onDragStart={() => setDragId(t.id)}
-                      onClick={() => editTask(t)}
-                      style={u === "overdue" ? { borderLeft: "3px solid hsl(var(--overdue))" } : undefined}
-                      className="group bg-card rounded-xl p-3 border border-border hover:shadow-sm transition-soft cursor-pointer"
-                    >
-                      <div className="flex items-start gap-2">
-                        <input type="checkbox" checked={t.status === "done"} onClick={e => e.stopPropagation()} onChange={(e) => toggleDone(t, e as any)} className="mt-1 accent-primary" />
-                        <div className="flex-1 min-w-0">
-                          <p className={cn("text-sm font-medium transition-all duration-300", t.status === "done" && "line-through text-muted-foreground")}>{t.title}</p>
-                          {t.note && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.note}</p>}
-                          <div className="flex items-center gap-2 mt-2 flex-wrap">
-                            <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-medium capitalize", priorityClass[t.priority])}>{t.priority}</span>
-                            {u === "overdue" && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "hsl(var(--overdue) / 0.35)", color: "hsl(var(--overdue-fg))" }}>Overdue</span>
-                            )}
-                            {u === "today" && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "hsl(var(--today) / 0.35)", color: "hsl(var(--today-fg))" }}>Today</span>
-                            )}
-                            {subs.length > 0 && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-accent text-accent-foreground">{subsDone}/{subs.length} done</span>
-                            )}
-                            {t.dueDate && (<span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" />{t.dueDate}</span>)}
-                            {t.tags?.map(tg => (
-                              <span key={tg} className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md">#{tg}</span>
-                            ))}
-                          </div>
-                        </div>
-                        <button onClick={e => { e.stopPropagation(); remove(t.id); }} className="opacity-0 group-hover:opacity-100 transition-soft text-muted-foreground hover:text-destructive">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                        <GripVertical className="w-3.5 h-3.5 text-muted-foreground/40" />
-                      </div>
-                    </div>
-                  );
-                })}
+                {items.map(t => (
+                  <TaskCard
+                    key={t.id}
+                    task={t}
+                    onOpen={() => editTask(t)}
+                    onToggleDone={(ev) => toggleDone(t, ev)}
+                    onDelete={() => remove(t.id)}
+                    onDragStart={() => setDragId(t.id)}
+                  />
+                ))}
                 {items.length === 0 && <p className="text-xs text-muted-foreground/60 text-center py-6">Drop tasks here</p>}
               </div>
             </div>
@@ -209,7 +176,7 @@ export function TasksView({ newTick }: { newTick: number }) {
         })}
       </div>
 
-      {tasks.length === 0 && <EmptyState message="No tasks yet. Click + New to start." />}
+      {tasks.length === 0 && <EmptyState variant="tasks" />}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="rounded-2xl max-w-lg">
