@@ -17,6 +17,7 @@ import { HomeView } from "@/components/focusly/HomeView";
 import { FocusView } from "@/components/focusly/FocusView";
 import { DailyLogView } from "@/components/focusly/DailyLogView";
 import { TrackersView } from "@/components/focusly/TrackersView";
+import { DailyTrackerView } from "@/components/focusly/DailyTrackerView";
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -24,7 +25,7 @@ const Index = () => {
   const [section, setSection] = useState<SectionId>("home");
   const [searchOpen, setSearchOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
-    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
+    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
   });
 
   useEffect(() => {
