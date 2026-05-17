@@ -115,7 +115,7 @@ export function ProjectsView({ newTick }: { newTick: number }) {
 
   return (
     <div className="animate-fade-in">
-      {projects.length === 0 ? <EmptyState message="No projects yet. Create your first one." /> : (
+      {projects.length === 0 ? <EmptyState variant="projects" /> : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {projects.map(p => (
             <div key={p.id} onClick={() => setActiveProject(p.id)} className="group bg-card rounded-2xl p-5 border border-border hover:shadow-md transition-soft cursor-pointer">
