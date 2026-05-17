@@ -1,16 +1,42 @@
-interface Props { message?: string; }
-export function EmptyState({ message = "Nothing here yet — add your first one." }: Props) {
+import { CheckSquare, StickyNote, FolderKanban, Heart, Pin, BookOpen, Target, CalendarClock, LucideIcon, Sparkles } from "lucide-react";
+
+type Variant = "tasks" | "notes" | "projects" | "wishlist" | "keynotes" | "daily" | "trackers" | "schedule" | "generic";
+
+interface Props {
+  message?: string;
+  variant?: Variant;
+  hint?: string;
+}
+
+const PRESETS: Record<Variant, { icon: LucideIcon; title: string; hint: string; tint: string }> = {
+  tasks:     { icon: CheckSquare,  title: "A clear mind starts here.",     hint: "Press N or tap + to add your first task.",     tint: "hsl(var(--note-3))" },
+  notes:     { icon: StickyNote,   title: "Capture a thought.",            hint: "Tiny ideas grow into big ones — start writing.", tint: "hsl(var(--note-2))" },
+  projects:  { icon: FolderKanban, title: "Build something meaningful.",   hint: "Group related tasks under a project.",          tint: "hsl(var(--note-4))" },
+  wishlist:  { icon: Heart,        title: "Dream a little.",               hint: "Save what you'd love to have someday.",         tint: "hsl(var(--note-5))" },
+  keynotes:  { icon: Pin,          title: "Pin what matters.",             hint: "Keep one truth close — visible every day.",     tint: "hsl(var(--note-6))" },
+  daily:     { icon: BookOpen,     title: "How was today?",                hint: "Add a quick log to track your days.",           tint: "hsl(var(--note-1))" },
+  trackers:  { icon: Target,       title: "Show up for yourself.",         hint: "Set a small daily target — and stack streaks.", tint: "hsl(var(--note-3))" },
+  schedule:  { icon: CalendarClock,title: "Design your day.",              hint: "Tap a time slot to add your first item.",       tint: "hsl(var(--note-4))" },
+  generic:   { icon: Sparkles,     title: "Nothing here yet.",             hint: "Add your first one.",                            tint: "hsl(var(--note-2))" },
+};
+
+export function EmptyState({ message, variant = "generic", hint }: Props) {
+  const preset = PRESETS[variant];
+  const Icon = preset.icon;
+  const title = message ?? preset.title;
+  const sub = hint ?? preset.hint;
+
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in">
-      <svg viewBox="0 0 200 160" className="w-48 h-36 mb-4 opacity-90">
-        <ellipse cx="100" cy="140" rx="70" ry="8" fill="hsl(var(--muted))" />
-        <path d="M50 110 Q50 60 100 60 Q150 60 150 110 Z" fill="hsl(var(--accent))" />
-        <circle cx="100" cy="55" r="22" fill="hsl(var(--secondary))" opacity="0.4" />
-        <circle cx="85" cy="95" r="3" fill="hsl(var(--foreground))" />
-        <circle cx="115" cy="95" r="3" fill="hsl(var(--foreground))" />
-        <path d="M88 105 Q100 112 112 105" stroke="hsl(var(--foreground))" strokeWidth="2" fill="none" strokeLinecap="round" />
-      </svg>
-      <p className="text-muted-foreground text-sm">{message}</p>
+    <div className="flex flex-col items-center justify-center py-16 text-center animate-fade-in">
+      <div
+        className="relative w-24 h-24 mb-5 rounded-3xl flex items-center justify-center shadow-soft"
+        style={{ background: `linear-gradient(135deg, ${preset.tint}, hsl(var(--accent) / 0.6))` }}
+      >
+        <Icon className="w-10 h-10 text-foreground/70" strokeWidth={1.5} />
+        <Sparkles className="absolute -top-1.5 -right-1.5 w-4 h-4 text-foreground/40 animate-pulse" />
+      </div>
+      <p className="font-serif text-lg text-foreground/90">{title}</p>
+      <p className="text-sm text-muted-foreground mt-1 max-w-xs">{sub}</p>
     </div>
   );
 }

@@ -3,9 +3,10 @@ import { useStore } from "@/lib/store";
 import { Task, Priority, TaskStatus, Subtask } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { Calendar, Trash2, GripVertical, Plus, X, Tag } from "lucide-react";
+import { Calendar, Trash2, GripVertical, Plus, X, Tag, Check } from "lucide-react";
 import { celebrate } from "@/lib/confetti";
 import { EmptyState } from "./EmptyState";
+import { useSwipe } from "@/lib/useSwipe";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +23,12 @@ const priorityClass: Record<Priority, string> = {
   low: "bg-priority-low text-priority-low-fg",
   medium: "bg-priority-medium text-priority-medium-fg",
   high: "bg-priority-high text-priority-high-fg",
+};
+
+const priorityDot: Record<Priority, string> = {
+  low: "bg-priority-low-fg",
+  medium: "bg-priority-medium-fg",
+  high: "bg-priority-high-fg",
 };
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -152,49 +159,16 @@ export function TasksView({ newTick }: { newTick: number }) {
                 <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{items.length}</span>
               </div>
               <div className="flex flex-col gap-2.5">
-                {items.map(t => {
-                  const u = urgencyOf(t);
-                  const subs = t.subtasks || [];
-                  const subsDone = subs.filter(s => s.done).length;
-                  return (
-                    <div
-                      key={t.id}
-                      draggable
-                      onDragStart={() => setDragId(t.id)}
-                      onClick={() => editTask(t)}
-                      style={u === "overdue" ? { borderLeft: "3px solid hsl(var(--overdue))" } : undefined}
-                      className="group bg-card rounded-xl p-3 border border-border hover:shadow-sm transition-soft cursor-pointer"
-                    >
-                      <div className="flex items-start gap-2">
-                        <input type="checkbox" checked={t.status === "done"} onClick={e => e.stopPropagation()} onChange={(e) => toggleDone(t, e as any)} className="mt-1 accent-primary" />
-                        <div className="flex-1 min-w-0">
-                          <p className={cn("text-sm font-medium transition-all duration-300", t.status === "done" && "line-through text-muted-foreground")}>{t.title}</p>
-                          {t.note && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.note}</p>}
-                          <div className="flex items-center gap-2 mt-2 flex-wrap">
-                            <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-medium capitalize", priorityClass[t.priority])}>{t.priority}</span>
-                            {u === "overdue" && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "hsl(var(--overdue) / 0.35)", color: "hsl(var(--overdue-fg))" }}>Overdue</span>
-                            )}
-                            {u === "today" && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "hsl(var(--today) / 0.35)", color: "hsl(var(--today-fg))" }}>Today</span>
-                            )}
-                            {subs.length > 0 && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-accent text-accent-foreground">{subsDone}/{subs.length} done</span>
-                            )}
-                            {t.dueDate && (<span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" />{t.dueDate}</span>)}
-                            {t.tags?.map(tg => (
-                              <span key={tg} className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md">#{tg}</span>
-                            ))}
-                          </div>
-                        </div>
-                        <button onClick={e => { e.stopPropagation(); remove(t.id); }} className="opacity-0 group-hover:opacity-100 transition-soft text-muted-foreground hover:text-destructive">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                        <GripVertical className="w-3.5 h-3.5 text-muted-foreground/40" />
-                      </div>
-                    </div>
-                  );
-                })}
+                {items.map(t => (
+                  <TaskCard
+                    key={t.id}
+                    task={t}
+                    onOpen={() => editTask(t)}
+                    onToggleDone={(ev) => toggleDone(t, ev)}
+                    onDelete={() => remove(t.id)}
+                    onDragStart={() => setDragId(t.id)}
+                  />
+                ))}
                 {items.length === 0 && <p className="text-xs text-muted-foreground/60 text-center py-6">Drop tasks here</p>}
               </div>
             </div>
@@ -202,7 +176,7 @@ export function TasksView({ newTick }: { newTick: number }) {
         })}
       </div>
 
-      {tasks.length === 0 && <EmptyState message="No tasks yet. Click + New to start." />}
+      {tasks.length === 0 && <EmptyState variant="tasks" />}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="rounded-2xl max-w-lg">
@@ -267,6 +241,115 @@ export function TasksView({ newTick }: { newTick: number }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/* ───────── Task card with swipe + completion animation ───────── */
+
+function TaskCard({
+  task, onOpen, onToggleDone, onDelete, onDragStart,
+}: {
+  task: Task;
+  onOpen: () => void;
+  onToggleDone: (ev?: React.MouseEvent) => void;
+  onDelete: () => void;
+  onDragStart: () => void;
+}) {
+  const u = urgencyOf(task);
+  const subs = task.subtasks || [];
+  const subsDone = subs.filter(s => s.done).length;
+  const isDone = task.status === "done";
+
+  const { handlers, offset } = useSwipe({
+    onSwipeLeft: () => { if (confirm("Delete this task?")) onDelete(); },
+    onSwipeRight: () => { if (!isDone) onToggleDone(); },
+  });
+
+  // Visual hint overlays based on offset
+  const showDelete = offset < -8;
+  const showComplete = offset > 8 && !isDone;
+
+  return (
+    <div className="relative" {...handlers}>
+      {/* Swipe action backgrounds */}
+      {showComplete && (
+        <div className="absolute inset-0 rounded-xl flex items-center justify-start pl-4 bg-priority-low/40 text-priority-low-fg pointer-events-none">
+          <Check className="w-4 h-4 mr-1.5" /><span className="text-xs font-medium">Complete</span>
+        </div>
+      )}
+      {showDelete && (
+        <div className="absolute inset-0 rounded-xl flex items-center justify-end pr-4 bg-destructive/20 text-destructive pointer-events-none">
+          <span className="text-xs font-medium mr-1.5">Delete</span><Trash2 className="w-4 h-4" />
+        </div>
+      )}
+
+      <div
+        draggable
+        onDragStart={onDragStart}
+        onClick={onOpen}
+        style={{
+          borderLeft: u === "overdue" ? "3px solid hsl(var(--overdue))" : undefined,
+          transform: `translateX(${offset}px)`,
+          transition: offset === 0 ? "transform 200ms ease-out" : "none",
+        }}
+        className={cn(
+          "group bg-card rounded-xl p-3 border border-border hover:shadow-sm transition-soft cursor-pointer relative",
+          isDone && "opacity-70",
+        )}
+      >
+        <div className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            checked={isDone}
+            onClick={e => e.stopPropagation()}
+            onChange={(e) => onToggleDone(e as any)}
+            className="mt-1 accent-primary"
+          />
+          <div className="flex-1 min-w-0">
+            <p className={cn(
+              "text-sm font-medium relative inline-block transition-all duration-500",
+              isDone && "text-muted-foreground",
+            )}>
+              {task.title}
+              {/* animated strikethrough line */}
+              <span
+                aria-hidden
+                className="absolute left-0 top-1/2 h-[1.5px] bg-current origin-left transition-transform duration-500 ease-out"
+                style={{ width: "100%", transform: `scaleX(${isDone ? 1 : 0})` }}
+              />
+            </p>
+            {task.note && <p className={cn("text-xs text-muted-foreground mt-1 line-clamp-2 transition-opacity duration-500", isDone && "opacity-60")}>{task.note}</p>}
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-medium capitalize inline-flex items-center gap-1.5", priorityClass[task.priority])}>
+                <span className={cn("w-1.5 h-1.5 rounded-full", priorityDot[task.priority])} />
+                {task.priority}
+              </span>
+              {u === "overdue" && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "hsl(var(--overdue) / 0.35)", color: "hsl(var(--overdue-fg))" }}>Overdue</span>
+              )}
+              {u === "today" && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "hsl(var(--today) / 0.35)", color: "hsl(var(--today-fg))" }}>Today</span>
+              )}
+              {subs.length > 0 && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-accent text-accent-foreground">{subsDone}/{subs.length} done</span>
+              )}
+              {task.dueDate && (<span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" />{task.dueDate}</span>)}
+              {task.tags?.map(tg => (
+                <span key={tg} className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md">#{tg}</span>
+              ))}
+            </div>
+          </div>
+          <button
+            onClick={e => { e.stopPropagation(); onDelete(); }}
+            className="opacity-0 group-hover:opacity-100 transition-soft text-muted-foreground hover:text-destructive"
+            aria-label="Delete task"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+          <GripVertical className="w-3.5 h-3.5 text-muted-foreground/40" />
+        </div>
+      </div>
     </div>
   );
 }

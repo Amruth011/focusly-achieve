@@ -53,7 +53,7 @@ export function NotesView({ newTick }: { newTick: number }) {
         <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search notes…" className="pl-9 rounded-xl" />
       </div>
 
-      {sorted.length === 0 ? <EmptyState message="No notes yet. Capture a thought." /> : (
+      {sorted.length === 0 ? <EmptyState variant="notes" /> : (
         <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 [column-fill:_balance]">
           {sorted.map(n => (
             <div key={n.id} onClick={() => edit(n)} className={cn("group break-inside-avoid mb-4 rounded-2xl p-4 cursor-pointer hover:shadow-md transition-soft", swatchBg[n.color - 1])}>
