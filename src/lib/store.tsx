@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode, useEffect, useRef, useState } from "react";
 import { uid } from "./storage";
-import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker } from "./types";
+import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, ScheduleStore } from "./types";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 
