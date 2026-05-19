@@ -12,8 +12,10 @@ interface Store {
   keyNotes: KeyNote[]; setKeyNotes: (k: KeyNote[]) => void;
   dailyLogs: DailyLog[]; setDailyLogs: (d: DailyLog[]) => void;
   trackers: Tracker[]; setTrackers: (t: Tracker[]) => void;
+  schedule: ScheduleStore; setSchedule: (s: ScheduleStore | ((p: ScheduleStore) => ScheduleStore)) => void;
   loading: boolean;
 }
+
 
 const Ctx = createContext<Store | null>(null);
 
