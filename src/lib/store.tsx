@@ -129,19 +129,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           key_notes: keyNotes as any,
           daily_logs: dailyLogs as any,
           trackers: trackers as any,
+          schedule: schedule as any,
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
       if (error) console.error("Save failed", error);
     }, 500);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, user]);
+  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, schedule, user]);
 
   return (
-    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, loading }}>
+    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, loading }}>
       {children}
     </Ctx.Provider>
   );
 }
+
 
 export function useStore() {
   const ctx = useContext(Ctx);
