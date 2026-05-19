@@ -64,6 +64,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [keyNotes, setKeyNotes] = useState<KeyNote[]>([]);
   const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
   const [trackers, setTrackers] = useState<Tracker[]>([]);
+  const [schedule, setSchedule] = useState<ScheduleStore>({ days: {}, recurring: [], templates: [] });
+
   const [loading, setLoading] = useState(true);
   const hydrated = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
