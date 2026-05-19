@@ -1,0 +1,1 @@
+ALTER TABLE public.user_data ADD COLUMN IF NOT EXISTS schedule jsonb NOT NULL DEFAULT '{"days":{},"recurring":[],"templates":[]}'::jsonb;
