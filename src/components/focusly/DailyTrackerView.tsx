@@ -5,45 +5,21 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, Plus, Repeat, Pencil, Trash2, LayoutTemplate, Save, FileDown } from "lucide-react";
+import {
+  ChevronLeft, ChevronRight, Plus, Repeat, Pencil, Trash2, LayoutTemplate,
+  Save, FileDown, GripVertical, BookOpen, Utensils, Moon, Briefcase, Dumbbell,
+  Coffee, Users, Sparkles, CalendarPlus, CopyPlus,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { uid } from "@/lib/storage";
 import { toast } from "@/hooks/use-toast";
+import { useStore } from "@/lib/store";
+import {
+  ScheduleItem, ScheduleCategory as Category, ScheduleRepeat as Repeat2,
+  ScheduleTemplate as Template,
+} from "@/lib/types";
 
 interface Props { newTick: number }
-
-type Category = "work" | "study" | "personal" | "health" | "other";
-type Repeat = "none" | "daily" | "weekly" | "custom";
-
-interface ScheduleItem {
-  id: string;
-  title: string;
-  startTime: string; // HH:MM
-  endTime: string;
-  category: Category;
-  color: 1 | 2 | 3 | 4 | 5 | 6;
-  repeat: Repeat;
-  customDays?: number[]; // 0-6 (Sun..Sat)
-  notes?: string;
-  // for recurring items: anchor + skip dates
-  anchorDate?: string; // YYYY-MM-DD it was created
-  pausedDates?: string[];
-}
-
-interface Template {
-  id: string;
-  name: string;
-  items: Omit<ScheduleItem, "id" | "pausedDates">[];
-}
-
-interface Store {
-  days: Record<string, ScheduleItem[]>;     // one-time items keyed by date
-  recurring: ScheduleItem[];                // items with repeat != none
-  templates: Template[];
-}
-
-const STORAGE_KEY = "focusly_daily_tracker";
-const TPL_KEY = "focusly_tracker_templates";
 
 const CATEGORY_COLOR: Record<Category, 1 | 2 | 3 | 4 | 5 | 6> = {
   work: 1, study: 4, personal: 3, health: 2, other: 5,
@@ -52,11 +28,11 @@ const CATEGORY_LABEL: Record<Category, string> = {
   work: "Work", study: "Study", personal: "Personal", health: "Health", other: "Other",
 };
 
-/* ---------- helpers ---------- */
 const pad = (n: number) => String(n).padStart(2, "0");
 const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const shift = (d: Date, delta: number) => { const x = new Date(d); x.setDate(x.getDate() + delta); return x; };
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const fmtMin = (mins: number) => `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
 const fmtTime = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
   const ap = h >= 12 ? "PM" : "AM";
@@ -70,27 +46,25 @@ const SLOTS: string[] = (() => {
   return out;
 })();
 
-function loadStore(): Store {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const tpl = localStorage.getItem(TPL_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    const templates = tpl ? JSON.parse(tpl) : (parsed.templates ?? []);
-    return {
-      days: parsed.days ?? {},
-      recurring: parsed.recurring ?? [],
-      templates: templates ?? [],
-    };
-  } catch {
-    return { days: {}, recurring: [], templates: [] };
-  }
+/* ---------- presets for drag ---------- */
+interface Preset {
+  key: string;
+  title: string;
+  durationMin: number;
+  category: Category;
+  icon: React.ComponentType<{ className?: string }>;
+  defaultStart?: string;
 }
-function saveStore(s: Store) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ days: s.days, recurring: s.recurring }));
-    localStorage.setItem(TPL_KEY, JSON.stringify(s.templates));
-  } catch {}
-}
+const PRESETS: Preset[] = [
+  { key: "sleep",   title: "Sleep",        durationMin: 480, category: "health",   icon: Moon,      defaultStart: "22:00" },
+  { key: "wake",    title: "Wake & ready", durationMin: 60,  category: "personal", icon: Sparkles,  defaultStart: "06:00" },
+  { key: "study",   title: "Study",        durationMin: 120, category: "study",    icon: BookOpen,  defaultStart: "07:00" },
+  { key: "work",    title: "Deep work",    durationMin: 180, category: "work",     icon: Briefcase, defaultStart: "09:00" },
+  { key: "meeting", title: "Meeting",      durationMin: 60,  category: "work",     icon: Users,     defaultStart: "11:00" },
+  { key: "lunch",   title: "Lunch",        durationMin: 60,  category: "personal", icon: Utensils,  defaultStart: "13:00" },
+  { key: "break",   title: "Break",        durationMin: 30,  category: "personal", icon: Coffee,    defaultStart: "16:00" },
+  { key: "workout", title: "Workout",      durationMin: 60,  category: "health",   icon: Dumbbell,  defaultStart: "18:00" },
+];
 
 function itemAppliesOn(item: ScheduleItem, date: Date): boolean {
   if (item.repeat === "none") return false;
@@ -107,33 +81,30 @@ function itemAppliesOn(item: ScheduleItem, date: Date): boolean {
   return false;
 }
 
-function itemsForDate(store: Store, date: Date): ScheduleItem[] {
-  const dk = dateKey(date);
-  const oneOff = store.days[dk] ?? [];
-  const rec = store.recurring.filter(i => itemAppliesOn(i, date));
-  return [...oneOff, ...rec].sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
-}
-
-/* ---------- view ---------- */
-
 export function DailyTrackerView({ newTick }: Props) {
-  const [store, setStore] = useState<Store>(() => loadStore());
+  const { schedule: store, setSchedule: setStore } = useStore();
   const [cursor, setCursor] = useState<Date>(new Date());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleItem | null>(null);
   const [defaultSlot, setDefaultSlot] = useState<string | null>(null);
   const [tplOpen, setTplOpen] = useState(false);
+  const [dropSlot, setDropSlot] = useState<string | null>(null);
+  const [moveItem, setMoveItem] = useState<ScheduleItem | null>(null);
   const firstRender = useRef(true);
 
-  useEffect(() => { saveStore(store); }, [store]);
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     if (newTick > 0) { setEditing(null); setDefaultSlot(null); setDialogOpen(true); }
   }, [newTick]);
 
-  const items = useMemo(() => itemsForDate(store, cursor), [store, cursor]);
   const dk = dateKey(cursor);
   const isToday = dk === dateKey(new Date());
+
+  const items = useMemo(() => {
+    const oneOff = store.days[dk] ?? [];
+    const rec = store.recurring.filter(i => itemAppliesOn(i, cursor));
+    return [...oneOff, ...rec].sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
+  }, [store, cursor, dk]);
 
   /* day summary */
   const summary = useMemo(() => {
@@ -166,11 +137,9 @@ export function DailyTrackerView({ newTick }: Props) {
       anchorDate: data.repeat !== "none" ? (data.anchorDate ?? dk) : undefined,
     };
     setStore(s => {
-      // determine where original was stored (if editing)
       const days = { ...s.days };
       let recurring = [...s.recurring];
       if (data.id) {
-        // remove old occurrence
         Object.keys(days).forEach(k => { days[k] = days[k].filter(i => i.id !== data.id); });
         recurring = recurring.filter(i => i.id !== data.id);
       }
@@ -199,6 +168,70 @@ export function DailyTrackerView({ newTick }: Props) {
     });
   };
 
+  /* move an existing item to a slot (changes start; keeps duration). For recurring, edits in place. */
+  const moveItemToSlot = (item: ScheduleItem, slot: string) => {
+    const duration = toMin(item.endTime) - toMin(item.startTime);
+    const startM = toMin(slot);
+    const endM = Math.min(23 * 60 + 59, startM + Math.max(15, duration));
+    setStore(s => {
+      const days = { ...s.days };
+      let recurring = [...s.recurring];
+      if (item.repeat === "none") {
+        days[dk] = (days[dk] ?? []).map(i => i.id === item.id
+          ? { ...i, startTime: slot, endTime: fmtMin(endM) } : i);
+      } else {
+        recurring = recurring.map(i => i.id === item.id
+          ? { ...i, startTime: slot, endTime: fmtMin(endM) } : i);
+      }
+      return { ...s, days, recurring };
+    });
+  };
+
+  /* drop preset onto slot */
+  const dropPresetOnSlot = (presetKey: string, slot: string) => {
+    const preset = PRESETS.find(p => p.key === presetKey);
+    if (!preset) return;
+    const startM = toMin(slot);
+    const endM = Math.min(23 * 60 + 59, startM + preset.durationMin);
+    const item: ScheduleItem = {
+      id: uid(),
+      title: preset.title,
+      startTime: slot,
+      endTime: fmtMin(endM),
+      category: preset.category,
+      color: CATEGORY_COLOR[preset.category],
+      repeat: "none",
+    };
+    setStore(s => {
+      const days = { ...s.days };
+      days[dk] = [...(days[dk] ?? []), item];
+      return { ...s, days };
+    });
+    toast({ title: `Added ${preset.title}`, description: `${fmtTime(item.startTime)} – ${fmtTime(item.endTime)}` });
+  };
+
+  /* push / copy an item to another date */
+  const pushItemToDate = (item: ScheduleItem, targetDate: string, mode: "move" | "copy") => {
+    setStore(s => {
+      const days = { ...s.days };
+      const copy: ScheduleItem = { ...item, id: uid(), repeat: "none", anchorDate: undefined, pausedDates: undefined };
+      days[targetDate] = [...(days[targetDate] ?? []), copy];
+      if (mode === "move") {
+        if (item.repeat === "none") {
+          days[dk] = (days[dk] ?? []).filter(i => i.id !== item.id);
+          return { ...s, days };
+        } else {
+          // skip today for recurring
+          const recurring = s.recurring.map(i => i.id === item.id
+            ? { ...i, pausedDates: [...(i.pausedDates ?? []), dk] } : i);
+          return { ...s, days, recurring };
+        }
+      }
+      return { ...s, days };
+    });
+    toast({ title: mode === "move" ? "Moved to date" : "Copied to date", description: targetDate });
+  };
+
   /* templates */
   const saveAsTemplate = () => {
     const name = prompt("Template name (e.g. Weekday Routine):");
@@ -209,7 +242,7 @@ export function DailyTrackerView({ newTick }: Props) {
       items: items.map(({ id, pausedDates, ...rest }) => rest),
     };
     setStore(s => ({ ...s, templates: [...s.templates, tpl] }));
-    toast({ title: "Template saved", description: `${tpl.items.length} item(s) saved as “${tpl.name}”.` });
+    toast({ title: "Template saved", description: `${tpl.items.length} item(s) saved as "${tpl.name}".` });
   };
 
   const loadTemplate = (tpl: Template) => {
@@ -238,7 +271,6 @@ export function DailyTrackerView({ newTick }: Props) {
   const itemsBySlot: Record<string, ScheduleItem[]> = {};
   for (const slot of SLOTS) itemsBySlot[slot] = [];
   items.forEach(i => {
-    // find nearest slot at or before startTime
     const start = toMin(i.startTime);
     let chosen = SLOTS[0];
     for (const s of SLOTS) { if (toMin(s) <= start) chosen = s; else break; }
@@ -271,11 +303,50 @@ export function DailyTrackerView({ newTick }: Props) {
             <LayoutTemplate className="w-4 h-4 mr-1" /> Templates
           </Button>
           <Button variant="outline" size="sm" className="rounded-xl" onClick={saveAsTemplate} disabled={items.length === 0}>
-            <Save className="w-4 h-4 mr-1" /> Save day as template
+            <Save className="w-4 h-4 mr-1" /> Save day
           </Button>
           <Button size="sm" className="rounded-xl" onClick={() => { setEditing(null); setDefaultSlot(null); setDialogOpen(true); }}>
             <Plus className="w-4 h-4 mr-1" /> Add item
           </Button>
+        </div>
+      </div>
+
+      {/* Presets — draggable chips */}
+      <div className="rounded-3xl border border-border p-4 bg-card">
+        <div className="flex items-center justify-between mb-2.5">
+          <div>
+            <div className="text-sm font-medium">Quick presets</div>
+            <div className="text-[11px] text-muted-foreground">Drag onto any time slot below. Items can span multiple hours (e.g. Sleep 10 PM – 6 AM).</div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {PRESETS.map(p => {
+            const Icon = p.icon;
+            const color = CATEGORY_COLOR[p.category];
+            return (
+              <button
+                key={p.key}
+                type="button"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("application/x-focusly-preset", p.key);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                onClick={() => dropPresetOnSlot(p.key, p.defaultStart ?? "09:00")}
+                className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-grab active:cursor-grabbing transition-all hover:shadow-soft hover:-translate-y-0.5"
+                style={{
+                  background: `hsl(var(--note-${color}) / 0.4)`,
+                  borderColor: `hsl(var(--note-${color}))`,
+                }}
+                title={`Drag to add ${p.title} (${Math.round(p.durationMin / 60 * 10) / 10}h)`}
+              >
+                <GripVertical className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                <Icon className="w-3.5 h-3.5" />
+                <span>{p.title}</span>
+                <span className="text-[10px] text-muted-foreground">{Math.round(p.durationMin / 60 * 10) / 10}h</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -305,22 +376,41 @@ export function DailyTrackerView({ newTick }: Props) {
 
       {/* Timeline */}
       <div className="rounded-3xl border border-border overflow-hidden bg-card">
-        {SLOTS.map((slot, idx) => {
+        {SLOTS.map((slot) => {
           const slotItems = itemsBySlot[slot];
           const hour = parseInt(slot.split(":")[0]);
           const isAM = hour < 12;
           const isHourMark = slot.endsWith(":00");
+          const isDropTarget = dropSlot === slot;
           return (
             <div key={slot}
               className={cn(
                 "flex items-stretch border-b border-border/40 last:border-b-0 transition-colors",
                 isAM ? "bg-background" : "bg-muted/30",
                 slotItems.length === 0 && "hover:bg-muted/40 cursor-pointer",
+                isDropTarget && "bg-primary/15 ring-1 ring-primary/40",
               )}
               style={{ minHeight: 48 }}
               onClick={() => {
                 if (slotItems.length === 0) {
                   setEditing(null); setDefaultSlot(slot); setDialogOpen(true);
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+                if (dropSlot !== slot) setDropSlot(slot);
+              }}
+              onDragLeave={() => { if (dropSlot === slot) setDropSlot(null); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDropSlot(null);
+                const presetKey = e.dataTransfer.getData("application/x-focusly-preset");
+                const itemId = e.dataTransfer.getData("application/x-focusly-item");
+                if (presetKey) dropPresetOnSlot(presetKey, slot);
+                else if (itemId) {
+                  const it = items.find(i => i.id === itemId);
+                  if (it) moveItemToSlot(it, slot);
                 }
               }}
             >
@@ -332,12 +422,15 @@ export function DailyTrackerView({ newTick }: Props) {
               </div>
               <div className="flex-1 p-1.5 flex flex-col gap-1.5">
                 {slotItems.length === 0 ? (
-                  <div className="text-[11px] text-muted-foreground/40 italic px-2 py-1.5 select-none">tap to add</div>
+                  <div className="text-[11px] text-muted-foreground/40 italic px-2 py-1.5 select-none">
+                    {isDropTarget ? "drop here" : "tap or drag here"}
+                  </div>
                 ) : slotItems.map(item => (
                   <ScheduleCard
                     key={item.id + dk}
                     item={item}
                     onEdit={() => { setEditing(item); setDefaultSlot(null); setDialogOpen(true); }}
+                    onMove={() => setMoveItem(item)}
                     onDelete={() => {
                       if (item.repeat !== "none") {
                         const choice = window.prompt("Delete this recurring item — type 'today' to skip just today, or 'all' to remove from all days.", "today");
@@ -371,6 +464,13 @@ export function DailyTrackerView({ newTick }: Props) {
         onLoad={loadTemplate}
         onDelete={deleteTemplate}
       />
+
+      <MoveDialog
+        item={moveItem}
+        onClose={() => setMoveItem(null)}
+        currentDk={dk}
+        onSubmit={(date, mode) => { if (moveItem) pushItemToDate(moveItem, date, mode); setMoveItem(null); }}
+      />
     </div>
   );
 }
@@ -386,15 +486,21 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ScheduleCard({ item, onEdit, onDelete }: { item: ScheduleItem; onEdit: () => void; onDelete: () => void }) {
+function ScheduleCard({ item, onEdit, onDelete, onMove }: { item: ScheduleItem; onEdit: () => void; onDelete: () => void; onMove: () => void }) {
   return (
     <div
-      className="group rounded-xl px-3 py-2 border flex items-center gap-2 animate-fade-in"
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData("application/x-focusly-item", item.id);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      className="group rounded-xl px-3 py-2 border flex items-center gap-2 animate-fade-in cursor-grab active:cursor-grabbing"
       style={{
         background: `hsl(var(--note-${item.color}) / 0.5)`,
         borderColor: `hsl(var(--note-${item.color}))`,
       }}
     >
+      <GripVertical className="w-3.5 h-3.5 opacity-40 shrink-0" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           <span className="text-sm font-medium truncate">{item.title}</span>
@@ -408,6 +514,10 @@ function ScheduleCard({ item, onEdit, onDelete }: { item: ScheduleItem; onEdit: 
         </div>
       </div>
       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity focus-within:opacity-100">
+        <button onClick={(e) => { e.stopPropagation(); onMove(); }}
+          className="p-1.5 rounded-lg hover:bg-background/60" aria-label="Move or copy to another day" title="Move or copy to another day">
+          <CalendarPlus className="w-3.5 h-3.5" />
+        </button>
         <button onClick={(e) => { e.stopPropagation(); onEdit(); }}
           className="p-1.5 rounded-lg hover:bg-background/60" aria-label="Edit">
           <Pencil className="w-3.5 h-3.5" />
@@ -434,7 +544,7 @@ function ItemDialog({
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
   const [category, setCategory] = useState<Category>("work");
-  const [repeat, setRepeat] = useState<Repeat>("none");
+  const [repeat, setRepeat] = useState<Repeat2>("none");
   const [customDays, setCustomDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [notes, setNotes] = useState("");
 
@@ -462,6 +572,11 @@ function ItemDialog({
     }
   }, [open, editing, defaultSlot]);
 
+  const setDuration = (mins: number) => {
+    const startM = toMin(startTime);
+    setEndTime(fmtMin(Math.min(23 * 60 + 59, startM + mins)));
+  };
+
   const submit = () => {
     if (!title.trim()) { toast({ title: "Title required" }); return; }
     if (toMin(endTime) <= toMin(startTime)) { toast({ title: "End time must be after start time" }); return; }
@@ -477,6 +592,7 @@ function ItemDialog({
   };
 
   const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
+  const durMin = Math.max(0, toMin(endTime) - toMin(startTime));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -502,6 +618,20 @@ function ItemDialog({
               <Input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} className="rounded-xl mt-1" />
             </div>
           </div>
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <Label className="text-xs">Quick duration</Label>
+              <span className="text-[11px] text-muted-foreground">{(durMin / 60).toFixed(1)}h block</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[30, 60, 90, 120, 180, 240, 300, 480].map(m => (
+                <button key={m} type="button" onClick={() => setDuration(m)}
+                  className="px-2.5 py-1 rounded-full border text-xs hover:bg-muted">
+                  {m < 60 ? `${m}m` : `${m / 60}h`}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Category</Label>
@@ -521,7 +651,7 @@ function ItemDialog({
             </div>
             <div>
               <Label>Repeat</Label>
-              <Select value={repeat} onValueChange={(v) => setRepeat(v as Repeat)}>
+              <Select value={repeat} onValueChange={(v) => setRepeat(v as Repeat2)}>
                 <SelectTrigger className="rounded-xl mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">One-time</SelectItem>
@@ -582,7 +712,7 @@ function TemplatesDialog({
         <div className="space-y-2 pt-2 max-h-[60vh] overflow-y-auto">
           {templates.length === 0 ? (
             <p className="text-sm text-muted-foreground py-6 text-center">
-              No templates yet. Build a day, then click “Save day as template”.
+              No templates yet. Build a day, then click "Save day".
             </p>
           ) : templates.map(t => (
             <div key={t.id} className="flex items-center gap-2 p-3 rounded-2xl border border-border">
@@ -599,6 +729,56 @@ function TemplatesDialog({
             </div>
           ))}
         </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MoveDialog({
+  item, currentDk, onClose, onSubmit,
+}: {
+  item: ScheduleItem | null;
+  currentDk: string;
+  onClose: () => void;
+  onSubmit: (targetDate: string, mode: "move" | "copy") => void;
+}) {
+  const [date, setDate] = useState(currentDk);
+  useEffect(() => {
+    if (item) {
+      const t = new Date(currentDk + "T00:00:00");
+      t.setDate(t.getDate() + 1);
+      setDate(dateKey(t));
+    }
+  }, [item, currentDk]);
+
+  const open = !!item;
+  return (
+    <Dialog open={open} onOpenChange={(b) => { if (!b) onClose(); }}>
+      <DialogContent className="rounded-3xl max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="font-serif">Move or copy to a day</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 pt-2">
+          <div className="text-sm text-muted-foreground">
+            {item?.title} · {item && `${fmtTime(item.startTime)} – ${fmtTime(item.endTime)}`}
+          </div>
+          <div>
+            <Label>Target date</Label>
+            <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="rounded-xl mt-1" />
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Tip: copy to keep this on today too, or move to push it forward (e.g. unfinished work).
+          </p>
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="ghost" onClick={onClose} className="rounded-xl">Cancel</Button>
+          <Button variant="outline" className="rounded-xl" onClick={() => onSubmit(date, "copy")}>
+            <CopyPlus className="w-4 h-4 mr-1" /> Copy
+          </Button>
+          <Button className="rounded-xl" onClick={() => onSubmit(date, "move")}>
+            <CalendarPlus className="w-4 h-4 mr-1" /> Move
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

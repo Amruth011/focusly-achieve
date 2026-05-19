@@ -94,3 +94,33 @@ export interface KeyNote {
   color: 1 | 2 | 3 | 4 | 5 | 6;
   createdAt: number;
 }
+
+export type ScheduleCategory = "work" | "study" | "personal" | "health" | "other";
+export type ScheduleRepeat = "none" | "daily" | "weekly" | "custom";
+
+export interface ScheduleItem {
+  id: string;
+  title: string;
+  startTime: string; // HH:MM (24h)
+  endTime: string;
+  category: ScheduleCategory;
+  color: 1 | 2 | 3 | 4 | 5 | 6;
+  repeat: ScheduleRepeat;
+  customDays?: number[];
+  notes?: string;
+  anchorDate?: string; // YYYY-MM-DD
+  pausedDates?: string[];
+}
+
+export interface ScheduleTemplate {
+  id: string;
+  name: string;
+  items: Omit<ScheduleItem, "id" | "pausedDates">[];
+}
+
+export interface ScheduleStore {
+  days: Record<string, ScheduleItem[]>;
+  recurring: ScheduleItem[];
+  templates: ScheduleTemplate[];
+}
+
