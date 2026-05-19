@@ -104,10 +104,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const k: KeyNote[] = (data?.key_notes as unknown as KeyNote[]) ?? [];
       const dl: DailyLog[] = ((data as any)?.daily_logs as unknown as DailyLog[]) ?? [];
       const tr: Tracker[] = ((data as any)?.trackers as unknown as Tracker[]) ?? [];
+      const sc: ScheduleStore = ((data as any)?.schedule as unknown as ScheduleStore) ?? { days: {}, recurring: [], templates: [] };
 
-      setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl); setTrackers(tr);
+      setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl); setTrackers(tr); setSchedule({ days: sc.days ?? {}, recurring: sc.recurring ?? [], templates: sc.templates ?? [] });
       setLoading(false);
       setTimeout(() => { hydrated.current = true; }, 0);
+
     })();
     return () => { cancelled = true; };
   }, [user?.id]);
