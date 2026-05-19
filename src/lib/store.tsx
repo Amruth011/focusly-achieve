@@ -90,7 +90,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       const { data, error } = await supabase
         .from("user_data")
-        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers")
+        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers, schedule")
         .eq("user_id", user.id)
         .maybeSingle();
       if (cancelled) return;
