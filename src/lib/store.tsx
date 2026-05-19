@@ -78,7 +78,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     hydrated.current = false;
-    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]); setTrackers([]);
+    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]); setTrackers([]); setSchedule({ days: {}, recurring: [], templates: [] });
 
     if (!user) {
       setLoading(false);
