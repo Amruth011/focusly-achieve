@@ -91,12 +91,47 @@ export function DailyTrackerView({ newTick }: Props) {
   const [tplOpen, setTplOpen] = useState(false);
   const [dropSlot, setDropSlot] = useState<string | null>(null);
   const [moveItem, setMoveItem] = useState<ScheduleItem | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const firstRender = useRef(true);
 
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     if (newTick > 0) { setEditing(null); setDefaultSlot(null); setDialogOpen(true); }
   }, [newTick]);
+
+  // Auto-scroll the window while dragging near the top/bottom edges so users
+  // can drop onto slots that are off-screen.
+  useEffect(() => {
+    let raf: number | null = null;
+    let vy = 0;
+    const tick = () => {
+      if (vy !== 0) {
+        window.scrollBy(0, vy);
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = null;
+      }
+    };
+    const onDragOver = (e: DragEvent) => {
+      const edge = 90;
+      const h = window.innerHeight;
+      const y = e.clientY;
+      if (y < edge) vy = -Math.ceil((edge - y) / 6);
+      else if (y > h - edge) vy = Math.ceil((y - (h - edge)) / 6);
+      else vy = 0;
+      if (vy !== 0 && raf === null) raf = requestAnimationFrame(tick);
+    };
+    const stop = () => { vy = 0; if (raf) { cancelAnimationFrame(raf); raf = null; } };
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragend", stop);
+    window.addEventListener("drop", stop);
+    return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragend", stop);
+      window.removeEventListener("drop", stop);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const dk = dateKey(cursor);
   const isToday = dk === dateKey(new Date());
