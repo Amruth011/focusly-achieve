@@ -18,6 +18,7 @@ import { FocusView } from "@/components/focusly/FocusView";
 import { DailyLogView } from "@/components/focusly/DailyLogView";
 import { TrackersView } from "@/components/focusly/TrackersView";
 import { DailyTrackerView } from "@/components/focusly/DailyTrackerView";
+import { FloatingAgent } from "@/components/focusly/FloatingAgent";
 
 const Index = () => {
   const { user, loading } = useAuth();
