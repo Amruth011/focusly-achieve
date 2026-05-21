@@ -899,3 +899,116 @@ function MoveDialog({
     </Dialog>
   );
 }
+
+function AiAssistantDialog({
+  open, onOpenChange, currentItems, dateLabel, onApply,
+}: {
+  open: boolean;
+  onOpenChange: (b: boolean) => void;
+  currentItems: ScheduleItem[];
+  dateLabel: string;
+  onApply: (actions: any[]) => void;
+}) {
+  const [prompt, setPrompt] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [preview, setPreview] = useState<{ actions: any[]; message: string } | null>(null);
+
+  useEffect(() => { if (!open) { setPrompt(""); setPreview(null); setLoading(false); } }, [open]);
+
+  const examples = [
+    "Add 9 pm to 11 pm to study AI engineering",
+    "Move lunch to 1:30 pm",
+    "Add daily workout 6 to 7 am",
+    "Delete the meeting",
+  ];
+
+  const ask = async () => {
+    if (!prompt.trim()) return;
+    setLoading(true);
+    setPreview(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("schedule-ai", {
+        body: {
+          prompt,
+          dateLabel,
+          currentItems: currentItems.map(i => ({
+            id: i.id, title: i.title, startTime: i.startTime, endTime: i.endTime,
+            category: i.category, repeat: i.repeat,
+          })),
+        },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      setPreview({ actions: (data as any).actions ?? [], message: (data as any).message ?? "" });
+    } catch (e: any) {
+      toast({ title: "AI request failed", description: e?.message ?? "Please try again." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="rounded-3xl max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-serif flex items-center gap-2">
+            <Wand2 className="w-4 h-4 text-primary" /> Schedule assistant
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 pt-2">
+          <p className="text-xs text-muted-foreground">
+            Tell me what to add, change, or remove — I'll update your day for you.
+          </p>
+          <Textarea
+            value={prompt}
+            onChange={e => setPrompt(e.target.value)}
+            rows={3}
+            placeholder="e.g. Add 9 pm to 11 pm to study AI engineering"
+            className="rounded-xl"
+            autoFocus
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(); }}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {examples.map(ex => (
+              <button key={ex} type="button" onClick={() => setPrompt(ex)}
+                className="px-2.5 py-1 rounded-full border text-[11px] text-muted-foreground hover:bg-muted">
+                {ex}
+              </button>
+            ))}
+          </div>
+          {preview && (
+            <div className="rounded-2xl border border-border bg-muted/40 p-3 space-y-2 max-h-60 overflow-y-auto">
+              {preview.message && <div className="text-xs text-muted-foreground">{preview.message}</div>}
+              {preview.actions.length === 0 ? (
+                <div className="text-xs italic">No changes proposed.</div>
+              ) : preview.actions.map((a, i) => (
+                <div key={i} className="text-xs flex items-start gap-2">
+                  <span className={cn(
+                    "px-1.5 py-0.5 rounded-md text-[10px] font-medium uppercase shrink-0",
+                    a.action === "add" && "bg-primary/15 text-primary",
+                    a.action === "update" && "bg-secondary/30",
+                    a.action === "delete" && "bg-destructive/15 text-destructive",
+                  )}>{a.action}</span>
+                  <span className="leading-snug">
+                    {a.title ?? a.id} {a.startTime && `· ${a.startTime}–${a.endTime}`} {a.category && `· ${a.category}`} {a.repeat && a.repeat !== "none" && `· ${a.repeat}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl">Close</Button>
+          {preview && preview.actions.length > 0 && (
+            <Button variant="outline" className="rounded-xl" onClick={() => onApply(preview.actions)}>
+              Apply {preview.actions.length}
+            </Button>
+          )}
+          <Button onClick={ask} disabled={loading || !prompt.trim()} className="rounded-xl">
+            {loading ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Thinking…</> : <><Wand2 className="w-4 h-4 mr-1" /> Ask AI</>}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
