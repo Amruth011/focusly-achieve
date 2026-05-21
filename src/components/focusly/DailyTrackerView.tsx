@@ -268,6 +268,75 @@ export function DailyTrackerView({ newTick }: Props) {
     toast({ title: mode === "move" ? "Moved to date" : "Copied to date", description: targetDate });
   };
 
+  /* AI assistant — apply structured actions returned by the edge function */
+  type AiAction =
+    | { action: "add"; title: string; startTime: string; endTime: string; category?: Category; repeat?: Repeat2; notes?: string }
+    | { action: "update"; id: string; title?: string; startTime?: string; endTime?: string; category?: Category; repeat?: Repeat2; notes?: string }
+    | { action: "delete"; id: string };
+
+  const applyAiActions = (actions: AiAction[]) => {
+    let added = 0, updated = 0, removed = 0;
+    setStore(s => {
+      const days = { ...s.days };
+      let recurring = [...s.recurring];
+      const dayList = [...(days[dk] ?? [])];
+      const findExisting = (id: string) => {
+        const di = dayList.findIndex(i => i.id === id);
+        if (di >= 0) return { kind: "day" as const, idx: di, item: dayList[di] };
+        const ri = recurring.findIndex(i => i.id === id);
+        if (ri >= 0) return { kind: "rec" as const, idx: ri, item: recurring[ri] };
+        return null;
+      };
+      for (const a of actions) {
+        if (a.action === "add") {
+          const cat = (a.category ?? "personal") as Category;
+          const rep = (a.repeat ?? "none") as Repeat2;
+          const item: ScheduleItem = {
+            id: uid(),
+            title: a.title,
+            startTime: a.startTime,
+            endTime: a.endTime,
+            category: cat,
+            color: CATEGORY_COLOR[cat],
+            repeat: rep,
+            notes: a.notes,
+            anchorDate: rep !== "none" ? dk : undefined,
+          };
+          if (rep === "none") dayList.push(item);
+          else recurring.push(item);
+          added++;
+        } else if (a.action === "update") {
+          const found = findExisting(a.id);
+          if (!found) continue;
+          const cat = (a.category ?? found.item.category) as Category;
+          const next: ScheduleItem = {
+            ...found.item,
+            title: a.title ?? found.item.title,
+            startTime: a.startTime ?? found.item.startTime,
+            endTime: a.endTime ?? found.item.endTime,
+            category: cat,
+            color: CATEGORY_COLOR[cat],
+            repeat: (a.repeat ?? found.item.repeat) as Repeat2,
+            notes: a.notes ?? found.item.notes,
+          };
+          if (found.kind === "day") dayList[found.idx] = next;
+          else recurring[found.idx] = next;
+          updated++;
+        } else if (a.action === "delete") {
+          const found = findExisting(a.id);
+          if (!found) continue;
+          if (found.kind === "day") dayList.splice(found.idx, 1);
+          else recurring.splice(found.idx, 1);
+          removed++;
+        }
+      }
+      days[dk] = dayList;
+      return { ...s, days, recurring };
+    });
+    toast({ title: "Schedule updated", description: `${added} added · ${updated} updated · ${removed} removed` });
+  };
+
+
   /* templates */
   const saveAsTemplate = () => {
     const name = prompt("Template name (e.g. Weekday Routine):");
