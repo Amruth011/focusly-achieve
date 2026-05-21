@@ -579,6 +579,14 @@ export function DailyTrackerView({ newTick }: Props) {
         currentDk={dk}
         onSubmit={(date, mode) => { if (moveItem) pushItemToDate(moveItem, date, mode); setMoveItem(null); }}
       />
+
+      <AiAssistantDialog
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        currentItems={items}
+        dateLabel={headerLabel}
+        onApply={(actions) => { applyAiActions(actions); setAiOpen(false); }}
+      />
     </div>
   );
 }
