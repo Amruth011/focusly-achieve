@@ -335,6 +335,9 @@ export function DailyTrackerView({ newTick }: Props) {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setAiOpen(true)}>
+            <Wand2 className="w-4 h-4 mr-1" /> AI assistant
+          </Button>
           <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setTplOpen(true)}>
             <LayoutTemplate className="w-4 h-4 mr-1" /> Templates
           </Button>
