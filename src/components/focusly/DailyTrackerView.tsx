@@ -8,12 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   ChevronLeft, ChevronRight, Plus, Repeat, Pencil, Trash2, LayoutTemplate,
   Save, FileDown, GripVertical, BookOpen, Utensils, Moon, Briefcase, Dumbbell,
-  Coffee, Users, Sparkles, CalendarPlus, CopyPlus,
+  Coffee, Users, Sparkles, CalendarPlus, CopyPlus, Wand2, Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { uid } from "@/lib/storage";
 import { toast } from "@/hooks/use-toast";
 import { useStore } from "@/lib/store";
+import { supabase } from "@/integrations/supabase/client";
 import {
   ScheduleItem, ScheduleCategory as Category, ScheduleRepeat as Repeat2,
   ScheduleTemplate as Template,
@@ -90,12 +91,47 @@ export function DailyTrackerView({ newTick }: Props) {
   const [tplOpen, setTplOpen] = useState(false);
   const [dropSlot, setDropSlot] = useState<string | null>(null);
   const [moveItem, setMoveItem] = useState<ScheduleItem | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const firstRender = useRef(true);
 
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     if (newTick > 0) { setEditing(null); setDefaultSlot(null); setDialogOpen(true); }
   }, [newTick]);
+
+  // Auto-scroll the window while dragging near the top/bottom edges so users
+  // can drop onto slots that are off-screen.
+  useEffect(() => {
+    let raf: number | null = null;
+    let vy = 0;
+    const tick = () => {
+      if (vy !== 0) {
+        window.scrollBy(0, vy);
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = null;
+      }
+    };
+    const onDragOver = (e: DragEvent) => {
+      const edge = 90;
+      const h = window.innerHeight;
+      const y = e.clientY;
+      if (y < edge) vy = -Math.ceil((edge - y) / 6);
+      else if (y > h - edge) vy = Math.ceil((y - (h - edge)) / 6);
+      else vy = 0;
+      if (vy !== 0 && raf === null) raf = requestAnimationFrame(tick);
+    };
+    const stop = () => { vy = 0; if (raf) { cancelAnimationFrame(raf); raf = null; } };
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragend", stop);
+    window.addEventListener("drop", stop);
+    return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragend", stop);
+      window.removeEventListener("drop", stop);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const dk = dateKey(cursor);
   const isToday = dk === dateKey(new Date());
@@ -232,6 +268,75 @@ export function DailyTrackerView({ newTick }: Props) {
     toast({ title: mode === "move" ? "Moved to date" : "Copied to date", description: targetDate });
   };
 
+  /* AI assistant — apply structured actions returned by the edge function */
+  type AiAction =
+    | { action: "add"; title: string; startTime: string; endTime: string; category?: Category; repeat?: Repeat2; notes?: string }
+    | { action: "update"; id: string; title?: string; startTime?: string; endTime?: string; category?: Category; repeat?: Repeat2; notes?: string }
+    | { action: "delete"; id: string };
+
+  const applyAiActions = (actions: AiAction[]) => {
+    let added = 0, updated = 0, removed = 0;
+    setStore(s => {
+      const days = { ...s.days };
+      let recurring = [...s.recurring];
+      const dayList = [...(days[dk] ?? [])];
+      const findExisting = (id: string) => {
+        const di = dayList.findIndex(i => i.id === id);
+        if (di >= 0) return { kind: "day" as const, idx: di, item: dayList[di] };
+        const ri = recurring.findIndex(i => i.id === id);
+        if (ri >= 0) return { kind: "rec" as const, idx: ri, item: recurring[ri] };
+        return null;
+      };
+      for (const a of actions) {
+        if (a.action === "add") {
+          const cat = (a.category ?? "personal") as Category;
+          const rep = (a.repeat ?? "none") as Repeat2;
+          const item: ScheduleItem = {
+            id: uid(),
+            title: a.title,
+            startTime: a.startTime,
+            endTime: a.endTime,
+            category: cat,
+            color: CATEGORY_COLOR[cat],
+            repeat: rep,
+            notes: a.notes,
+            anchorDate: rep !== "none" ? dk : undefined,
+          };
+          if (rep === "none") dayList.push(item);
+          else recurring.push(item);
+          added++;
+        } else if (a.action === "update") {
+          const found = findExisting(a.id);
+          if (!found) continue;
+          const cat = (a.category ?? found.item.category) as Category;
+          const next: ScheduleItem = {
+            ...found.item,
+            title: a.title ?? found.item.title,
+            startTime: a.startTime ?? found.item.startTime,
+            endTime: a.endTime ?? found.item.endTime,
+            category: cat,
+            color: CATEGORY_COLOR[cat],
+            repeat: (a.repeat ?? found.item.repeat) as Repeat2,
+            notes: a.notes ?? found.item.notes,
+          };
+          if (found.kind === "day") dayList[found.idx] = next;
+          else recurring[found.idx] = next;
+          updated++;
+        } else if (a.action === "delete") {
+          const found = findExisting(a.id);
+          if (!found) continue;
+          if (found.kind === "day") dayList.splice(found.idx, 1);
+          else recurring.splice(found.idx, 1);
+          removed++;
+        }
+      }
+      days[dk] = dayList;
+      return { ...s, days, recurring };
+    });
+    toast({ title: "Schedule updated", description: `${added} added · ${updated} updated · ${removed} removed` });
+  };
+
+
   /* templates */
   const saveAsTemplate = () => {
     const name = prompt("Template name (e.g. Weekday Routine):");
@@ -299,6 +404,9 @@ export function DailyTrackerView({ newTick }: Props) {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setAiOpen(true)}>
+            <Wand2 className="w-4 h-4 mr-1" /> AI assistant
+          </Button>
           <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setTplOpen(true)}>
             <LayoutTemplate className="w-4 h-4 mr-1" /> Templates
           </Button>
@@ -470,6 +578,14 @@ export function DailyTrackerView({ newTick }: Props) {
         onClose={() => setMoveItem(null)}
         currentDk={dk}
         onSubmit={(date, mode) => { if (moveItem) pushItemToDate(moveItem, date, mode); setMoveItem(null); }}
+      />
+
+      <AiAssistantDialog
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        currentItems={items}
+        dateLabel={headerLabel}
+        onApply={(actions) => { applyAiActions(actions); setAiOpen(false); }}
       />
     </div>
   );
@@ -777,6 +893,119 @@ function MoveDialog({
           </Button>
           <Button className="rounded-xl" onClick={() => onSubmit(date, "move")}>
             <CalendarPlus className="w-4 h-4 mr-1" /> Move
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AiAssistantDialog({
+  open, onOpenChange, currentItems, dateLabel, onApply,
+}: {
+  open: boolean;
+  onOpenChange: (b: boolean) => void;
+  currentItems: ScheduleItem[];
+  dateLabel: string;
+  onApply: (actions: any[]) => void;
+}) {
+  const [prompt, setPrompt] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [preview, setPreview] = useState<{ actions: any[]; message: string } | null>(null);
+
+  useEffect(() => { if (!open) { setPrompt(""); setPreview(null); setLoading(false); } }, [open]);
+
+  const examples = [
+    "Add 9 pm to 11 pm to study AI engineering",
+    "Move lunch to 1:30 pm",
+    "Add daily workout 6 to 7 am",
+    "Delete the meeting",
+  ];
+
+  const ask = async () => {
+    if (!prompt.trim()) return;
+    setLoading(true);
+    setPreview(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("schedule-ai", {
+        body: {
+          prompt,
+          dateLabel,
+          currentItems: currentItems.map(i => ({
+            id: i.id, title: i.title, startTime: i.startTime, endTime: i.endTime,
+            category: i.category, repeat: i.repeat,
+          })),
+        },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      setPreview({ actions: (data as any).actions ?? [], message: (data as any).message ?? "" });
+    } catch (e: any) {
+      toast({ title: "AI request failed", description: e?.message ?? "Please try again." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="rounded-3xl max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-serif flex items-center gap-2">
+            <Wand2 className="w-4 h-4 text-primary" /> Schedule assistant
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 pt-2">
+          <p className="text-xs text-muted-foreground">
+            Tell me what to add, change, or remove — I'll update your day for you.
+          </p>
+          <Textarea
+            value={prompt}
+            onChange={e => setPrompt(e.target.value)}
+            rows={3}
+            placeholder="e.g. Add 9 pm to 11 pm to study AI engineering"
+            className="rounded-xl"
+            autoFocus
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(); }}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {examples.map(ex => (
+              <button key={ex} type="button" onClick={() => setPrompt(ex)}
+                className="px-2.5 py-1 rounded-full border text-[11px] text-muted-foreground hover:bg-muted">
+                {ex}
+              </button>
+            ))}
+          </div>
+          {preview && (
+            <div className="rounded-2xl border border-border bg-muted/40 p-3 space-y-2 max-h-60 overflow-y-auto">
+              {preview.message && <div className="text-xs text-muted-foreground">{preview.message}</div>}
+              {preview.actions.length === 0 ? (
+                <div className="text-xs italic">No changes proposed.</div>
+              ) : preview.actions.map((a, i) => (
+                <div key={i} className="text-xs flex items-start gap-2">
+                  <span className={cn(
+                    "px-1.5 py-0.5 rounded-md text-[10px] font-medium uppercase shrink-0",
+                    a.action === "add" && "bg-primary/15 text-primary",
+                    a.action === "update" && "bg-secondary/30",
+                    a.action === "delete" && "bg-destructive/15 text-destructive",
+                  )}>{a.action}</span>
+                  <span className="leading-snug">
+                    {a.title ?? a.id} {a.startTime && `· ${a.startTime}–${a.endTime}`} {a.category && `· ${a.category}`} {a.repeat && a.repeat !== "none" && `· ${a.repeat}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl">Close</Button>
+          {preview && preview.actions.length > 0 && (
+            <Button variant="outline" className="rounded-xl" onClick={() => onApply(preview.actions)}>
+              Apply {preview.actions.length}
+            </Button>
+          )}
+          <Button onClick={ask} disabled={loading || !prompt.trim()} className="rounded-xl">
+            {loading ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Thinking…</> : <><Wand2 className="w-4 h-4 mr-1" /> Ask AI</>}
           </Button>
         </DialogFooter>
       </DialogContent>
