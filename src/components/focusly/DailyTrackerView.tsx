@@ -8,12 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   ChevronLeft, ChevronRight, Plus, Repeat, Pencil, Trash2, LayoutTemplate,
   Save, FileDown, GripVertical, BookOpen, Utensils, Moon, Briefcase, Dumbbell,
-  Coffee, Users, Sparkles, CalendarPlus, CopyPlus,
+  Coffee, Users, Sparkles, CalendarPlus, CopyPlus, Wand2, Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { uid } from "@/lib/storage";
 import { toast } from "@/hooks/use-toast";
 import { useStore } from "@/lib/store";
+import { supabase } from "@/integrations/supabase/client";
 import {
   ScheduleItem, ScheduleCategory as Category, ScheduleRepeat as Repeat2,
   ScheduleTemplate as Template,
