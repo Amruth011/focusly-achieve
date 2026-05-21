@@ -1,17 +1,8 @@
-// Schedule AI agent — translates a free-form user prompt into structured
-// add / update / delete actions for the Daily Tracker.
+// Focusly AI agent — translates natural language into structured actions
+// for tasks and the daily schedule.
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-
-interface ExistingItem {
-  id: string;
-  title: string;
-  startTime: string;
-  endTime: string;
-  category: string;
-  repeat: string;
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -20,35 +11,44 @@ Deno.serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { prompt, currentItems = [], dateLabel } = await req.json();
+    const { prompt, currentItems = [], currentTasks = [], dateLabel } = await req.json();
     if (typeof prompt !== "string" || !prompt.trim()) {
       return new Response(JSON.stringify({ error: "Prompt is required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const existing = (currentItems as ExistingItem[]).map(i =>
+    const existing = currentItems.map((i: any) =>
       `- [${i.id}] "${i.title}" ${i.startTime}-${i.endTime} (${i.category}, repeat:${i.repeat})`
     ).join("\n") || "(none)";
 
-    const system = `You are a scheduling agent for a daily planner. Convert the user's natural-language request into a list of actions.
+    const tasksList = currentTasks.map((t: any) =>
+      `- [${t.id}] "${t.title}" (${t.priority}, ${t.status})`
+    ).join("\n") || "(none)";
+
+    const system = `You are Focusly's AI agent. Convert the user's request into structured actions for their tasks and daily schedule.
 
 Each action is one of:
-- {"action":"add", "title":"...", "startTime":"HH:MM", "endTime":"HH:MM", "category":"work|study|personal|health|other", "repeat":"none|daily|weekly", "notes":"..."}
-- {"action":"update", "id":"<existing item id>", "title?":"...", "startTime?":"HH:MM", "endTime?":"HH:MM", "category?":"...", "repeat?":"..."}
-- {"action":"delete", "id":"<existing item id>"}
+- {"action":"add_schedule", "title":"...", "startTime":"HH:MM", "endTime":"HH:MM", "category":"work|study|personal|health|other", "repeat":"none|daily|weekly", "notes":"..."}
+- {"action":"update_schedule", "id":"<existing schedule id>", "title?":"...", "startTime?":"HH:MM", "endTime?":"HH:MM", "category?":"...", "repeat?":"..."}
+- {"action":"delete_schedule", "id":"<existing schedule id>"}
+- {"action":"add_task", "title":"...", "priority":"low|medium|high", "note?":"..."}
+- {"action":"delete_task", "id":"<existing task id>"}
+- {"action":"complete_task", "id":"<existing task id>"}
 
 Rules:
-- Times are 24h HH:MM. Resolve "9 pm" -> "21:00", "8 am" -> "08:00".
-- If the user says "X to Y", treat as start->end. If reversed (e.g. "9 pm to 8 am"), wrap by ending 23:59 (we can't span midnight; cap at 23:59).
-- Pick the best category. Default to "personal" if unsure.
-- repeat: use "daily" if user says daily/every day, "weekly" for weekly, otherwise "none".
-- Only emit update/delete when the user clearly refers to an existing item by name or time.
-- Title should be concise (e.g. "Study AI engineering").
+- Times are 24h HH:MM (e.g. "9 pm" -> "21:00"). Can't span midnight; cap at 23:59.
+- Default category: personal. Default priority: medium. Default repeat: none.
+- Only update/delete when user clearly refers to an existing item.
+- Keep titles concise.
 
 Current date: ${dateLabel ?? "today"}.
-Existing items today:
-${existing}`;
+
+Schedule items today:
+${existing}
+
+Tasks:
+${tasksList}`;
 
     const body = {
       model: "google/gemini-2.5-flash",
@@ -59,8 +59,8 @@ ${existing}`;
       tools: [{
         type: "function",
         function: {
-          name: "apply_schedule_actions",
-          description: "Apply a batch of add/update/delete actions to the user's daily schedule.",
+          name: "apply_actions",
+          description: "Apply a batch of actions to the user's tasks and schedule.",
           parameters: {
             type: "object",
             properties: {
@@ -69,25 +69,27 @@ ${existing}`;
                 items: {
                   type: "object",
                   properties: {
-                    action: { type: "string", enum: ["add", "update", "delete"] },
+                    action: { type: "string", enum: ["add_schedule","update_schedule","delete_schedule","add_task","delete_task","complete_task"] },
                     id: { type: "string" },
                     title: { type: "string" },
                     startTime: { type: "string" },
                     endTime: { type: "string" },
                     category: { type: "string", enum: ["work", "study", "personal", "health", "other"] },
                     repeat: { type: "string", enum: ["none", "daily", "weekly"] },
+                    priority: { type: "string", enum: ["low", "medium", "high"] },
                     notes: { type: "string" },
+                    note: { type: "string" },
                   },
                   required: ["action"],
                 },
               },
-              message: { type: "string", description: "Short confirmation to show the user." },
+              message: { type: "string", description: "Short friendly confirmation to show the user." },
             },
             required: ["actions", "message"],
           },
         },
       }],
-      tool_choice: { type: "function", function: { name: "apply_schedule_actions" } },
+      tool_choice: { type: "function", function: { name: "apply_actions" } },
     };
 
     const resp = await fetch(GATEWAY_URL, {
