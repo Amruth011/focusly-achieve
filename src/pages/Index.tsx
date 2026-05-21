@@ -87,6 +87,7 @@ const Index = () => {
           </div>
         </main>
         <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} onJump={setSection} />
+        <FloatingAgent />
       </div>
     </StoreProvider>
   );
