@@ -191,11 +191,15 @@ export function FloatingAgent() {
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
       const result = applyActions(actions);
-      const summary = actions.length === 0
-        ? (message || "No changes proposed.")
+      const totalApplied = result.added + result.updated + result.removed + result.taskOps;
+      const summary = totalApplied === 0
+        ? (actions.length > 0
+            ? `${message || "I tried, but couldn't apply that."} (no valid changes — try being more specific, e.g. "add tiffin break 6:00 to 7:00")`
+            : (message || "No changes proposed."))
         : `${message} ${result.added ? `· +${result.added} scheduled` : ""}${result.updated ? ` · ${result.updated} updated` : ""}${result.removed ? ` · ${result.removed} removed` : ""}${result.taskOps ? ` · ${result.taskOps} task ops` : ""}`.trim();
       setHistory(h => [...h, { role: "agent", text: summary }]);
-      if (actions.length > 0) toast({ title: "Agent applied changes", description: summary });
+      if (totalApplied > 0) toast({ title: "Agent applied changes", description: summary });
+
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
       setHistory(h => [...h, { role: "agent", text: `⚠️ ${msg}` }]);
