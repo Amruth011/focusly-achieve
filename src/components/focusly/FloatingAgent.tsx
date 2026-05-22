@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Wand2, Loader2, Send, X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,7 +7,11 @@ import { toast } from "@/hooks/use-toast";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
 import { uid } from "@/lib/storage";
-import { ScheduleItem, ScheduleCategory, ScheduleRepeat, Task, Priority } from "@/lib/types";
+import {
+  ScheduleItem, ScheduleCategory, ScheduleRepeat, Priority,
+  DailyLog, DailyLogCategory, BinaryStatus,
+} from "@/lib/types";
+import { SectionId } from "@/lib/sections";
 
 const CATEGORY_COLOR: Record<ScheduleCategory, 1 | 2 | 3 | 4 | 5 | 6> = {
   work: 1, study: 4, personal: 3, health: 2, other: 5,
@@ -16,20 +20,38 @@ const CATEGORY_COLOR: Record<ScheduleCategory, 1 | 2 | 3 | 4 | 5 | 6> = {
 const pad = (n: number) => String(n).padStart(2, "0");
 const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-type AiAction =
-  | { action: "add_schedule"; title: string; startTime: string; endTime: string; category?: ScheduleCategory; repeat?: ScheduleRepeat; notes?: string }
-  | { action: "update_schedule"; id: string; title?: string; startTime?: string; endTime?: string; category?: ScheduleCategory; repeat?: ScheduleRepeat; notes?: string }
-  | { action: "delete_schedule"; id: string }
-  | { action: "add_task"; title: string; priority?: Priority; note?: string }
-  | { action: "delete_task"; id: string }
-  | { action: "complete_task"; id: string };
+type AiAction = any;
 
-export function FloatingAgent() {
+// Slash command → SectionId scope
+const SLASH_TO_SECTION: Record<string, SectionId> = {
+  "/tasks": "tasks", "/task": "tasks",
+  "/notes": "notes", "/note": "notes",
+  "/projects": "projects", "/project": "projects",
+  "/daily": "daily", "/log": "daily", "/dailylog": "daily", "/daily-log": "daily",
+  "/tracker": "trackers", "/trackers": "trackers",
+  "/schedule": "schedule", "/dailytracker": "schedule", "/daily-tracker": "schedule",
+  "/goals": "wishlist", "/goal": "wishlist", "/wishlist": "wishlist",
+  "/keynotes": "keynotes", "/keynote": "keynotes", "/key-notes": "keynotes",
+  "/focus": "focus", "/home": "home",
+};
+
+const SECTION_LABEL: Record<SectionId, string> = {
+  home: "Home", tasks: "Tasks", focus: "Focus", daily: "Daily Log",
+  trackers: "Trackers", schedule: "Daily Tracker", notes: "Notes",
+  projects: "Projects", wishlist: "Goals", keynotes: "Key Notes",
+};
+
+interface Props {
+  currentSection?: SectionId;
+  onJump?: (s: SectionId) => void;
+}
+
+export function FloatingAgent({ currentSection, onJump }: Props) {
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<{ role: "user" | "agent"; text: string }[]>([]);
-  const { tasks, setTasks, schedule, setSchedule } = useStore();
+  const { tasks, setTasks, schedule, setSchedule, dailyLogs, setDailyLogs, trackers, setTrackers } = useStore();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -71,6 +93,9 @@ export function FloatingAgent() {
       task_add: "add_task", new_task: "add_task", addtask: "add_task",
       task_delete: "delete_task", remove_task: "delete_task", deletetask: "delete_task",
       task_complete: "complete_task", complete: "complete_task", done: "complete_task", completetask: "complete_task",
+      log_add: "add_log", new_log: "add_log", addlog: "add_log",
+      log_delete: "delete_log", removelog: "delete_log",
+      tracker_log: "log_tracker", trackerlog: "log_tracker", track: "log_tracker",
     };
     if (map[action]) action = map[action];
     const out: any = { ...a, action };
@@ -82,8 +107,7 @@ export function FloatingAgent() {
   const applyActions = (rawActions: any[]) => {
     const actions = (rawActions ?? []).map(normalizeAction).filter(Boolean) as AiAction[];
     console.log("[FocuslyAgent] normalized actions:", actions);
-    let added = 0, updated = 0, removed = 0, taskOps = 0;
-
+    let added = 0, updated = 0, removed = 0, taskOps = 0, logOps = 0, trackerOps = 0;
 
     // tasks
     let nextTasks = [...tasks];
@@ -108,8 +132,52 @@ export function FloatingAgent() {
     }
     if (taskOps > 0) setTasks(nextTasks);
 
+    // daily logs
+    let nextLogs = [...dailyLogs];
+    for (const a of actions) {
+      if (a.action === "add_log") {
+        if (!a.title) continue;
+        const cat = (["daily","status","log","longterm"].includes(a.category) ? a.category : "daily") as DailyLogCategory;
+        const log: DailyLog = {
+          id: uid(),
+          date: dk,
+          category: cat,
+          title: a.title,
+          body: a.body ?? "",
+          tags: a.tags,
+          mood: a.mood,
+          createdAt: Date.now(),
+        };
+        nextLogs = [log, ...nextLogs];
+        logOps++;
+      } else if (a.action === "delete_log") {
+        nextLogs = nextLogs.filter(l => l.id !== a.id);
+        logOps++;
+      }
+    }
+    if (logOps > 0) setDailyLogs(nextLogs);
+
+    // trackers
+    let nextTrackers = [...trackers];
+    for (const a of actions) {
+      if (a.action !== "log_tracker") continue;
+      const idx = nextTrackers.findIndex(t =>
+        (a.trackerId && t.id === a.trackerId) ||
+        (a.name && t.name.toLowerCase() === String(a.name).toLowerCase())
+      );
+      if (idx < 0) { console.warn("[FocuslyAgent] tracker not found", a); continue; }
+      const t = nextTrackers[idx];
+      const entry = { ...(t.entries?.[dk] ?? {}) };
+      if (t.kind === "count" && typeof a.value === "number") entry.value = a.value;
+      if (t.kind === "binary") entry.status = (["none","partial","done"].includes(a.status) ? a.status : "done") as BinaryStatus;
+      if (a.note) entry.note = a.note;
+      nextTrackers = nextTrackers.map((x, i) => i === idx ? { ...x, entries: { ...x.entries, [dk]: entry } } : x);
+      trackerOps++;
+    }
+    if (trackerOps > 0) setTrackers(nextTrackers);
+
     // schedule
-    const scheduleActions = actions.filter(a => a.action.endsWith("_schedule"));
+    const scheduleActions = actions.filter(a => typeof a.action === "string" && a.action.endsWith("_schedule"));
     if (scheduleActions.length > 0) {
       setSchedule(s => {
         const days = { ...s.days };
@@ -134,7 +202,6 @@ export function FloatingAgent() {
             };
             if (rep === "none") dayList.push(item); else recurring.push(item);
             added++;
-
           } else if (a.action === "update_schedule") {
             const f = find(a.id);
             if (!f) continue;
@@ -162,14 +229,37 @@ export function FloatingAgent() {
       });
     }
 
-    return { added, updated, removed, taskOps };
+    return { added, updated, removed, taskOps, logOps, trackerOps };
+  };
+
+  // Parse a leading slash command from the prompt → (scopedSection, restOfPrompt)
+  const parseSlash = (raw: string): { scope?: SectionId; rest: string } => {
+    const m = raw.match(/^\s*(\/[a-z-]+)\s*(.*)$/i);
+    if (!m) return { rest: raw };
+    const cmd = m[1].toLowerCase();
+    const scope = SLASH_TO_SECTION[cmd];
+    if (!scope) return { rest: raw };
+    return { scope, rest: m[2] };
   };
 
   const ask = async () => {
-    const text = prompt.trim();
-    if (!text) return;
-    setHistory(h => [...h, { role: "user", text }]);
+    const raw = prompt.trim();
+    if (!raw) return;
+    const { scope, rest } = parseSlash(raw);
+    const text = rest.trim();
+
+    setHistory(h => [...h, { role: "user", text: raw }]);
     setPrompt("");
+
+    // Slash with no body → just jump to that section
+    if (scope && !text) {
+      onJump?.(scope);
+      setHistory(h => [...h, { role: "agent", text: `Switched to ${SECTION_LABEL[scope]}. Tell me what to do here.` }]);
+      return;
+    }
+    if (scope) onJump?.(scope);
+
+    const activeSection = scope ?? currentSection;
     setLoading(true);
     try {
       const items = [
@@ -177,12 +267,17 @@ export function FloatingAgent() {
         ...schedule.recurring,
       ].map(i => ({ id: i.id, title: i.title, startTime: i.startTime, endTime: i.endTime, category: i.category, repeat: i.repeat }));
       const taskSummary = tasks.slice(0, 25).map(t => ({ id: t.id, title: t.title, priority: t.priority, status: t.status }));
+      const logsSummary = dailyLogs.slice(0, 15).map(l => ({ id: l.id, date: l.date, category: l.category, title: l.title }));
+      const trackersSummary = trackers.map(t => ({ id: t.id, name: t.name, kind: t.kind, target: t.target, unit: t.unit }));
 
       const { data, error } = await supabase.functions.invoke("schedule-ai", {
         body: {
-          prompt: text,
+          prompt: text || raw,
           currentItems: items,
           currentTasks: taskSummary,
+          currentLogs: logsSummary,
+          currentTrackers: trackersSummary,
+          currentSection: activeSection ? SECTION_LABEL[activeSection] : undefined,
           dateLabel: new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
         },
       });
@@ -191,15 +286,22 @@ export function FloatingAgent() {
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
       const result = applyActions(actions);
-      const totalApplied = result.added + result.updated + result.removed + result.taskOps;
+      const totalApplied = result.added + result.updated + result.removed + result.taskOps + result.logOps + result.trackerOps;
+      const parts = [
+        result.added && `+${result.added} scheduled`,
+        result.updated && `${result.updated} updated`,
+        result.removed && `${result.removed} removed`,
+        result.taskOps && `${result.taskOps} task ops`,
+        result.logOps && `${result.logOps} log ops`,
+        result.trackerOps && `${result.trackerOps} tracker ops`,
+      ].filter(Boolean).join(" · ");
       const summary = totalApplied === 0
         ? (actions.length > 0
-            ? `${message || "I tried, but couldn't apply that."} (no valid changes — try being more specific, e.g. "add tiffin break 6:00 to 7:00")`
+            ? `${message || "I tried, but couldn't apply that."} (no valid changes — try being more specific)`
             : (message || "No changes proposed."))
-        : `${message} ${result.added ? `· +${result.added} scheduled` : ""}${result.updated ? ` · ${result.updated} updated` : ""}${result.removed ? ` · ${result.removed} removed` : ""}${result.taskOps ? ` · ${result.taskOps} task ops` : ""}`.trim();
+        : `${message}${parts ? ` · ${parts}` : ""}`.trim();
       setHistory(h => [...h, { role: "agent", text: summary }]);
       if (totalApplied > 0) toast({ title: "Agent applied changes", description: summary });
-
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
       setHistory(h => [...h, { role: "agent", text: `⚠️ ${msg}` }]);
@@ -209,9 +311,28 @@ export function FloatingAgent() {
     }
   };
 
+  const suggestions = useMemo(() => {
+    switch (currentSection) {
+      case "tasks":
+        return ["/tasks add a high-priority task: Finish portfolio", "/tasks mark 'Plan the week' as done"];
+      case "daily":
+        return ["/daily log 'Felt focused today, shipped landing page'", "/daily add status: shipped v2"];
+      case "trackers":
+        return ["/tracker log 5 jobs applied", "/tracker mark 'Workout' done"];
+      case "schedule":
+        return ["/schedule add 9 pm to 11 pm study AI engineering", "/schedule daily workout 6 to 7 am"];
+      default:
+        return [
+          "Add 9 pm to 11 pm to study AI engineering",
+          "/tasks add a high-priority task: Finish portfolio",
+          "/daily log 'Felt focused today'",
+          "/tracker log 5 jobs applied",
+        ];
+    }
+  }, [currentSection]);
+
   return (
     <>
-      {/* Floating launcher */}
       {!open && (
         <button
           onClick={() => setOpen(true)}
@@ -227,7 +348,6 @@ export function FloatingAgent() {
         </button>
       )}
 
-      {/* Panel */}
       <div className={cn(
         "fixed z-50 bg-card border border-border rounded-3xl shadow-xl flex flex-col overflow-hidden transition-all",
         "bottom-24 md:bottom-6 right-5 w-[min(92vw,400px)] h-[min(70vh,560px)]",
@@ -240,7 +360,9 @@ export function FloatingAgent() {
             </div>
             <div>
               <div className="font-serif text-sm leading-tight">Focusly Agent</div>
-              <div className="text-[10px] text-muted-foreground">Add tasks, edit your schedule, get things done</div>
+              <div className="text-[10px] text-muted-foreground">
+                {currentSection ? `Scoped to ${SECTION_LABEL[currentSection]} · use /tasks /daily /tracker /schedule` : "Use /tasks /daily /tracker /schedule"}
+              </div>
             </div>
           </div>
           <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Close">
@@ -251,16 +373,9 @@ export function FloatingAgent() {
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {history.length === 0 ? (
             <div className="space-y-3 pt-2">
-              <p className="text-xs text-muted-foreground px-1">
-                Try things like:
-              </p>
+              <p className="text-xs text-muted-foreground px-1">Try things like:</p>
               <div className="space-y-1.5">
-                {[
-                  "Add 9 pm to 11 pm to study AI engineering",
-                  "Add a high-priority task: Finish portfolio",
-                  "Schedule daily workout 6 to 7 am",
-                  "Mark 'Plan the week' as done",
-                ].map(s => (
+                {suggestions.map(s => (
                   <button key={s} onClick={() => setPrompt(s)}
                     className="w-full text-left text-xs px-3 py-2 rounded-xl border border-border hover:bg-muted transition-colors">
                     {s}
@@ -287,7 +402,7 @@ export function FloatingAgent() {
           <Textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
-            placeholder="Tell me what to add or change…"
+            placeholder="Try /tasks, /daily, /tracker, /schedule…"
             rows={2}
             className="rounded-xl resize-none min-h-[42px]"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }}
