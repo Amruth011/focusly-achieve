@@ -124,6 +124,7 @@ export function FloatingAgent() {
         };
         for (const a of scheduleActions) {
           if (a.action === "add_schedule") {
+            if (!a.title || !a.startTime || !a.endTime) { console.warn("[FocuslyAgent] skip add_schedule, missing fields", a); continue; }
             const cat = (a.category ?? "personal") as ScheduleCategory;
             const rep = (a.repeat ?? "none") as ScheduleRepeat;
             const item: ScheduleItem = {
@@ -133,6 +134,7 @@ export function FloatingAgent() {
             };
             if (rep === "none") dayList.push(item); else recurring.push(item);
             added++;
+
           } else if (a.action === "update_schedule") {
             const f = find(a.id);
             if (!f) continue;
