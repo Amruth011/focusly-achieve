@@ -45,8 +45,45 @@ export function FloatingAgent() {
 
   const dk = dateKey(new Date());
 
-  const applyActions = (actions: AiAction[]) => {
+  const normalizeTime = (t?: string): string | undefined => {
+    if (!t) return t;
+    const s = String(t).trim().toLowerCase().replace(/\s+/g, "");
+    let m = s.match(/^(\d{1,2}):(\d{2})$/);
+    if (m) return `${pad(Math.min(23, parseInt(m[1])))}:${pad(Math.min(59, parseInt(m[2])))}`;
+    m = s.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)$/);
+    if (m) {
+      let h = parseInt(m[1]) % 12;
+      if (m[3] === "pm") h += 12;
+      return `${pad(h)}:${pad(parseInt(m[2] ?? "0"))}`;
+    }
+    m = s.match(/^(\d{1,2})$/);
+    if (m) return `${pad(Math.min(23, parseInt(m[1])))}:00`;
+    return t;
+  };
+
+  const normalizeAction = (a: any): AiAction | null => {
+    if (!a || typeof a !== "object") return null;
+    let action = String(a.action ?? a.type ?? "").toLowerCase();
+    const map: Record<string, string> = {
+      add: "add_schedule", create: "add_schedule", schedule: "add_schedule", insert: "add_schedule",
+      update: "update_schedule", edit: "update_schedule", modify: "update_schedule", change: "update_schedule",
+      delete: "delete_schedule", remove: "delete_schedule",
+      task_add: "add_task", new_task: "add_task", addtask: "add_task",
+      task_delete: "delete_task", remove_task: "delete_task", deletetask: "delete_task",
+      task_complete: "complete_task", complete: "complete_task", done: "complete_task", completetask: "complete_task",
+    };
+    if (map[action]) action = map[action];
+    const out: any = { ...a, action };
+    if (a.startTime || a.start || a.from) out.startTime = normalizeTime(a.startTime ?? a.start ?? a.from);
+    if (a.endTime || a.end || a.to) out.endTime = normalizeTime(a.endTime ?? a.end ?? a.to);
+    return out as AiAction;
+  };
+
+  const applyActions = (rawActions: any[]) => {
+    const actions = (rawActions ?? []).map(normalizeAction).filter(Boolean) as AiAction[];
+    console.log("[FocuslyAgent] normalized actions:", actions);
     let added = 0, updated = 0, removed = 0, taskOps = 0;
+
 
     // tasks
     let nextTasks = [...tasks];
