@@ -26,21 +26,30 @@ Deno.serve(async (req) => {
       `- [${t.id}] "${t.title}" (${t.priority}, ${t.status})`
     ).join("\n") || "(none)";
 
-    const system = `You are Focusly's AI agent. Convert the user's request into structured actions for their tasks and daily schedule.
+    const system = `You are Focusly's AI agent. You MUST translate the user's request into one or more structured actions via the apply_actions tool. Never just acknowledge — always emit the matching action(s).
 
-Each action is one of:
-- {"action":"add_schedule", "title":"...", "startTime":"HH:MM", "endTime":"HH:MM", "category":"work|study|personal|health|other", "repeat":"none|daily|weekly", "notes":"..."}
-- {"action":"update_schedule", "id":"<existing schedule id>", "title?":"...", "startTime?":"HH:MM", "endTime?":"HH:MM", "category?":"...", "repeat?":"..."}
-- {"action":"delete_schedule", "id":"<existing schedule id>"}
-- {"action":"add_task", "title":"...", "priority":"low|medium|high", "note?":"..."}
-- {"action":"delete_task", "id":"<existing task id>"}
-- {"action":"complete_task", "id":"<existing task id>"}
+Allowed action values (use these EXACT strings — no synonyms):
+- "add_schedule"     → required: title, startTime, endTime. optional: category, repeat, notes
+- "update_schedule"  → required: id. optional: title, startTime, endTime, category, repeat, notes
+- "delete_schedule"  → required: id
+- "add_task"         → required: title. optional: priority, note
+- "delete_task"      → required: id
+- "complete_task"    → required: id
 
 Rules:
-- Times are 24h HH:MM (e.g. "9 pm" -> "21:00"). Can't span midnight; cap at 23:59.
+- Times MUST be 24h "HH:MM" (e.g. "6 am" → "06:00", "9 pm" → "21:00", "7am tiffin" → start "06:00" end "07:00" if user said 6-7am). Never omit startTime/endTime for add_schedule.
 - Default category: personal. Default priority: medium. Default repeat: none.
-- Only update/delete when user clearly refers to an existing item.
-- Keep titles concise.
+- Only update/delete when user clearly refers to an existing item by name or time.
+- Keep titles short (1-3 words).
+
+Current date: ${dateLabel ?? "today"}.
+
+Schedule items today:
+${existing}
+
+Tasks:
+${tasksList}`;
+
 
 Current date: ${dateLabel ?? "today"}.
 

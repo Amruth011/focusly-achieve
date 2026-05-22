@@ -45,8 +45,45 @@ export function FloatingAgent() {
 
   const dk = dateKey(new Date());
 
-  const applyActions = (actions: AiAction[]) => {
+  const normalizeTime = (t?: string): string | undefined => {
+    if (!t) return t;
+    const s = String(t).trim().toLowerCase().replace(/\s+/g, "");
+    let m = s.match(/^(\d{1,2}):(\d{2})$/);
+    if (m) return `${pad(Math.min(23, parseInt(m[1])))}:${pad(Math.min(59, parseInt(m[2])))}`;
+    m = s.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)$/);
+    if (m) {
+      let h = parseInt(m[1]) % 12;
+      if (m[3] === "pm") h += 12;
+      return `${pad(h)}:${pad(parseInt(m[2] ?? "0"))}`;
+    }
+    m = s.match(/^(\d{1,2})$/);
+    if (m) return `${pad(Math.min(23, parseInt(m[1])))}:00`;
+    return t;
+  };
+
+  const normalizeAction = (a: any): AiAction | null => {
+    if (!a || typeof a !== "object") return null;
+    let action = String(a.action ?? a.type ?? "").toLowerCase();
+    const map: Record<string, string> = {
+      add: "add_schedule", create: "add_schedule", schedule: "add_schedule", insert: "add_schedule",
+      update: "update_schedule", edit: "update_schedule", modify: "update_schedule", change: "update_schedule",
+      delete: "delete_schedule", remove: "delete_schedule",
+      task_add: "add_task", new_task: "add_task", addtask: "add_task",
+      task_delete: "delete_task", remove_task: "delete_task", deletetask: "delete_task",
+      task_complete: "complete_task", complete: "complete_task", done: "complete_task", completetask: "complete_task",
+    };
+    if (map[action]) action = map[action];
+    const out: any = { ...a, action };
+    if (a.startTime || a.start || a.from) out.startTime = normalizeTime(a.startTime ?? a.start ?? a.from);
+    if (a.endTime || a.end || a.to) out.endTime = normalizeTime(a.endTime ?? a.end ?? a.to);
+    return out as AiAction;
+  };
+
+  const applyActions = (rawActions: any[]) => {
+    const actions = (rawActions ?? []).map(normalizeAction).filter(Boolean) as AiAction[];
+    console.log("[FocuslyAgent] normalized actions:", actions);
     let added = 0, updated = 0, removed = 0, taskOps = 0;
+
 
     // tasks
     let nextTasks = [...tasks];
@@ -87,6 +124,7 @@ export function FloatingAgent() {
         };
         for (const a of scheduleActions) {
           if (a.action === "add_schedule") {
+            if (!a.title || !a.startTime || !a.endTime) { console.warn("[FocuslyAgent] skip add_schedule, missing fields", a); continue; }
             const cat = (a.category ?? "personal") as ScheduleCategory;
             const rep = (a.repeat ?? "none") as ScheduleRepeat;
             const item: ScheduleItem = {
@@ -96,6 +134,7 @@ export function FloatingAgent() {
             };
             if (rep === "none") dayList.push(item); else recurring.push(item);
             added++;
+
           } else if (a.action === "update_schedule") {
             const f = find(a.id);
             if (!f) continue;
@@ -152,11 +191,15 @@ export function FloatingAgent() {
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
       const result = applyActions(actions);
-      const summary = actions.length === 0
-        ? (message || "No changes proposed.")
+      const totalApplied = result.added + result.updated + result.removed + result.taskOps;
+      const summary = totalApplied === 0
+        ? (actions.length > 0
+            ? `${message || "I tried, but couldn't apply that."} (no valid changes — try being more specific, e.g. "add tiffin break 6:00 to 7:00")`
+            : (message || "No changes proposed."))
         : `${message} ${result.added ? `· +${result.added} scheduled` : ""}${result.updated ? ` · ${result.updated} updated` : ""}${result.removed ? ` · ${result.removed} removed` : ""}${result.taskOps ? ` · ${result.taskOps} task ops` : ""}`.trim();
       setHistory(h => [...h, { role: "agent", text: summary }]);
-      if (actions.length > 0) toast({ title: "Agent applied changes", description: summary });
+      if (totalApplied > 0) toast({ title: "Agent applied changes", description: summary });
+
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
       setHistory(h => [...h, { role: "agent", text: `⚠️ ${msg}` }]);
