@@ -80,6 +80,16 @@ const Index = () => {
               {section === "daily" && <DailyLogView newTick={ticks.daily} />}
               {section === "trackers" && <TrackersView newTick={ticks.trackers} />}
               {section === "schedule" && <DailyTrackerView newTick={ticks.schedule} />}
+              {section === "tracker" && (
+                <Tabs defaultValue="habits" className="w-full">
+                  <TabsList className="rounded-2xl mb-4">
+                    <TabsTrigger value="habits" className="rounded-xl">Habits</TabsTrigger>
+                    <TabsTrigger value="daily" className="rounded-xl">Daily Tracker</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="habits"><TrackersView newTick={ticks.tracker} /></TabsContent>
+                  <TabsContent value="daily"><DailyTrackerView newTick={ticks.tracker} /></TabsContent>
+                </Tabs>
+              )}
               {section === "notes" && <NotesView newTick={ticks.notes} />}
               {section === "projects" && <ProjectsView newTick={ticks.projects} />}
               {section === "wishlist" && <WishlistView newTick={ticks.wishlist} />}
