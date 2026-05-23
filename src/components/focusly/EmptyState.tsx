@@ -13,7 +13,7 @@ const PRESETS: Record<Variant, { icon: LucideIcon; title: string; hint: string; 
   notes:     { icon: StickyNote,   title: "Capture a thought.",            hint: "Tiny ideas grow into big ones — start writing.", tint: "hsl(var(--note-2))" },
   projects:  { icon: FolderKanban, title: "Build something meaningful.",   hint: "Group related tasks under a project.",          tint: "hsl(var(--note-4))" },
   wishlist:  { icon: Heart,        title: "Dream a little.",               hint: "Save what you'd love to have someday.",         tint: "hsl(var(--note-5))" },
-  keynotes:  { icon: Pin,          title: "Pin what matters.",             hint: "Keep one truth close — visible every day.",     tint: "hsl(var(--note-6))" },
+  keynotes:  { icon: StickyNote,   title: "Pin your most important thought for today.", hint: "Tap + to capture what matters most.", tint: "hsl(var(--note-2))" },
   daily:     { icon: BookOpen,     title: "How was today?",                hint: "Add a quick log to track your days.",           tint: "hsl(var(--note-1))" },
   trackers:  { icon: Target,       title: "Show up for yourself.",         hint: "Set a small daily target — and stack streaks.", tint: "hsl(var(--note-3))" },
   schedule:  { icon: CalendarClock,title: "Design your day.",              hint: "Tap a time slot to add your first item.",       tint: "hsl(var(--note-4))" },

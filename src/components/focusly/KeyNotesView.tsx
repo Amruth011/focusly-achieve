@@ -41,7 +41,7 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
 
   return (
     <div className="animate-fade-in">
-      {keyNotes.length === 0 ? <EmptyState message="No reminders yet. Pin something important." /> : (
+      {keyNotes.length === 0 ? <EmptyState variant="keynotes" /> : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-2">
           {keyNotes.map((k, i) => (
             <div
@@ -68,7 +68,7 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="rounded-2xl">
-          <DialogHeader><DialogTitle className="font-serif">{editId ? "Edit reminder" : "New reminder"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">{editId ? "Edit pinned note" : "New pinned note"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Input placeholder="Title" value={dTitle} onChange={e => setDTitle(e.target.value)} className="rounded-xl text-lg font-serif" autoFocus />
             <Textarea placeholder="Short reminder…" value={dText} onChange={e => setDText(e.target.value)} className="rounded-xl" />
