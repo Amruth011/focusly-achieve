@@ -68,7 +68,7 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="rounded-2xl">
-          <DialogHeader><DialogTitle className="font-serif">{editId ? "Edit reminder" : "New reminder"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">{editId ? "Edit pinned note" : "New pinned note"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Input placeholder="Title" value={dTitle} onChange={e => setDTitle(e.target.value)} className="rounded-xl text-lg font-serif" autoFocus />
             <Textarea placeholder="Short reminder…" value={dText} onChange={e => setDText(e.target.value)} className="rounded-xl" />
