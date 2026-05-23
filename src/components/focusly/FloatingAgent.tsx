@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Wand2, Loader2, Send, X, Sparkles } from "lucide-react";
+import { Wand2, Loader2, Send, X, Sparkles, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import { uid } from "@/lib/storage";
 import {
   ScheduleItem, ScheduleCategory, ScheduleRepeat, Priority,
   DailyLog, DailyLogCategory, BinaryStatus,
+  Project, ProjectStatus, Note, WishItem, KeyNote,
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
 
@@ -22,7 +23,6 @@ const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
 
 type AiAction = any;
 
-// Slash command → SectionId scope
 const SLASH_TO_SECTION: Record<string, SectionId> = {
   "/tasks": "tasks", "/task": "tasks",
   "/notes": "notes", "/note": "notes",
@@ -41,17 +41,36 @@ const SECTION_LABEL: Record<SectionId, string> = {
   projects: "Projects", wishlist: "Goals", keynotes: "Key Notes",
 };
 
+// Which section to jump to for each action type
+const ACTION_TO_SECTION: Record<string, SectionId> = {
+  add_schedule: "schedule", update_schedule: "schedule", delete_schedule: "schedule",
+  add_task: "tasks", delete_task: "tasks", complete_task: "tasks",
+  add_log: "daily", delete_log: "daily",
+  log_tracker: "trackers",
+  add_project: "projects", delete_project: "projects",
+  add_note: "notes", delete_note: "notes",
+  add_goal: "wishlist", delete_goal: "wishlist",
+  add_keynote: "keynotes", delete_keynote: "keynotes",
+};
+
 interface Props {
   currentSection?: SectionId;
   onJump?: (s: SectionId) => void;
 }
 
+type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId };
+
 export function FloatingAgent({ currentSection, onJump }: Props) {
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
-  const [history, setHistory] = useState<{ role: "user" | "agent"; text: string }[]>([]);
-  const { tasks, setTasks, schedule, setSchedule, dailyLogs, setDailyLogs, trackers, setTrackers } = useStore();
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const {
+    tasks, setTasks, schedule, setSchedule,
+    dailyLogs, setDailyLogs, trackers, setTrackers,
+    projects, setProjects, notes, setNotes,
+    wishes, setWishes, keyNotes, setKeyNotes,
+  } = useStore();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -96,6 +115,14 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       log_add: "add_log", new_log: "add_log", addlog: "add_log",
       log_delete: "delete_log", removelog: "delete_log",
       tracker_log: "log_tracker", trackerlog: "log_tracker", track: "log_tracker",
+      project_add: "add_project", new_project: "add_project", addproject: "add_project",
+      project_delete: "delete_project", removeproject: "delete_project",
+      note_add: "add_note", addnote: "add_note",
+      note_delete: "delete_note", removenote: "delete_note",
+      wish_add: "add_goal", add_wish: "add_goal", goal_add: "add_goal", addgoal: "add_goal",
+      wish_delete: "delete_goal", delete_wish: "delete_goal", removegoal: "delete_goal",
+      keynote_add: "add_keynote", addkeynote: "add_keynote",
+      keynote_delete: "delete_keynote", removekeynote: "delete_keynote",
     };
     if (map[action]) action = map[action];
     const out: any = { ...a, action };
@@ -107,30 +134,85 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
   const applyActions = (rawActions: any[]) => {
     const actions = (rawActions ?? []).map(normalizeAction).filter(Boolean) as AiAction[];
     console.log("[FocuslyAgent] normalized actions:", actions);
-    let added = 0, updated = 0, removed = 0, taskOps = 0, logOps = 0, trackerOps = 0;
+    let added = 0, updated = 0, removed = 0, taskOps = 0, logOps = 0, trackerOps = 0,
+        projectOps = 0, noteOps = 0, goalOps = 0, keynoteOps = 0;
 
     // tasks
     let nextTasks = [...tasks];
     for (const a of actions) {
       if (a.action === "add_task") {
         nextTasks = [{
-          id: uid(),
-          title: a.title,
-          note: a.note,
+          id: uid(), title: a.title, note: a.note,
           priority: (a.priority ?? "medium") as Priority,
-          status: "todo",
-          createdAt: Date.now(),
-        }, ...nextTasks];
-        taskOps++;
+          status: "todo", createdAt: Date.now(),
+        }, ...nextTasks]; taskOps++;
       } else if (a.action === "delete_task") {
-        nextTasks = nextTasks.filter(t => t.id !== a.id);
-        taskOps++;
+        nextTasks = nextTasks.filter(t => t.id !== a.id); taskOps++;
       } else if (a.action === "complete_task") {
-        nextTasks = nextTasks.map(t => t.id === a.id ? { ...t, status: "done", completedAt: Date.now() } : t);
-        taskOps++;
+        nextTasks = nextTasks.map(t => t.id === a.id ? { ...t, status: "done", completedAt: Date.now() } : t); taskOps++;
       }
     }
     if (taskOps > 0) setTasks(nextTasks);
+
+    // projects
+    let nextProjects = [...projects];
+    for (const a of actions) {
+      if (a.action === "add_project") {
+        if (!a.title) continue;
+        const p: Project = {
+          id: uid(), title: a.title, description: a.description ?? "",
+          status: (["active","paused","done"].includes(a.status) ? a.status : "active") as ProjectStatus,
+          createdAt: Date.now(),
+        };
+        nextProjects = [p, ...nextProjects]; projectOps++;
+      } else if (a.action === "delete_project") {
+        nextProjects = nextProjects.filter(p => p.id !== a.id); projectOps++;
+      }
+    }
+    if (projectOps > 0) setProjects(nextProjects);
+
+    // notes
+    let nextNotes = [...notes];
+    for (const a of actions) {
+      if (a.action === "add_note") {
+        if (!a.title) continue;
+        const n: Note = { id: uid(), title: a.title, body: a.body ?? "", color: 2, pinned: false, createdAt: Date.now() };
+        nextNotes = [n, ...nextNotes]; noteOps++;
+      } else if (a.action === "delete_note") {
+        nextNotes = nextNotes.filter(n => n.id !== a.id); noteOps++;
+      }
+    }
+    if (noteOps > 0) setNotes(nextNotes);
+
+    // goals (wishes)
+    let nextWishes = [...wishes];
+    for (const a of actions) {
+      if (a.action === "add_goal") {
+        const name = a.name ?? a.title;
+        if (!name) continue;
+        const w: WishItem = {
+          id: uid(), name, category: a.category ?? "General",
+          link: a.link, priority: !!a.priority, acquired: false, createdAt: Date.now(),
+        };
+        nextWishes = [w, ...nextWishes]; goalOps++;
+      } else if (a.action === "delete_goal") {
+        nextWishes = nextWishes.filter(w => w.id !== a.id); goalOps++;
+      }
+    }
+    if (goalOps > 0) setWishes(nextWishes);
+
+    // key notes
+    let nextKeyNotes = [...keyNotes];
+    for (const a of actions) {
+      if (a.action === "add_keynote") {
+        if (!a.title) continue;
+        const k: KeyNote = { id: uid(), title: a.title, text: a.text ?? a.body ?? "", color: 1, createdAt: Date.now() };
+        nextKeyNotes = [k, ...nextKeyNotes]; keynoteOps++;
+      } else if (a.action === "delete_keynote") {
+        nextKeyNotes = nextKeyNotes.filter(k => k.id !== a.id); keynoteOps++;
+      }
+    }
+    if (keynoteOps > 0) setKeyNotes(nextKeyNotes);
 
     // daily logs
     let nextLogs = [...dailyLogs];
@@ -139,20 +221,12 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         if (!a.title) continue;
         const cat = (["daily","status","log","longterm"].includes(a.category) ? a.category : "daily") as DailyLogCategory;
         const log: DailyLog = {
-          id: uid(),
-          date: dk,
-          category: cat,
-          title: a.title,
-          body: a.body ?? "",
-          tags: a.tags,
-          mood: a.mood,
-          createdAt: Date.now(),
+          id: uid(), date: dk, category: cat, title: a.title, body: a.body ?? "",
+          tags: a.tags, mood: a.mood, createdAt: Date.now(),
         };
-        nextLogs = [log, ...nextLogs];
-        logOps++;
+        nextLogs = [log, ...nextLogs]; logOps++;
       } else if (a.action === "delete_log") {
-        nextLogs = nextLogs.filter(l => l.id !== a.id);
-        logOps++;
+        nextLogs = nextLogs.filter(l => l.id !== a.id); logOps++;
       }
     }
     if (logOps > 0) setDailyLogs(nextLogs);
@@ -165,7 +239,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         (a.trackerId && t.id === a.trackerId) ||
         (a.name && t.name.toLowerCase() === String(a.name).toLowerCase())
       );
-      if (idx < 0) { console.warn("[FocuslyAgent] tracker not found", a); continue; }
+      if (idx < 0) continue;
       const t = nextTrackers[idx];
       const entry = { ...(t.entries?.[dk] ?? {}) };
       if (t.kind === "count" && typeof a.value === "number") entry.value = a.value;
@@ -192,7 +266,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         };
         for (const a of scheduleActions) {
           if (a.action === "add_schedule") {
-            if (!a.title || !a.startTime || !a.endTime) { console.warn("[FocuslyAgent] skip add_schedule, missing fields", a); continue; }
+            if (!a.title || !a.startTime || !a.endTime) continue;
             const cat = (a.category ?? "personal") as ScheduleCategory;
             const rep = (a.repeat ?? "none") as ScheduleRepeat;
             const item: ScheduleItem = {
@@ -203,8 +277,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             if (rep === "none") dayList.push(item); else recurring.push(item);
             added++;
           } else if (a.action === "update_schedule") {
-            const f = find(a.id);
-            if (!f) continue;
+            const f = find(a.id); if (!f) continue;
             const cat = (a.category ?? f.item.category) as ScheduleCategory;
             const next: ScheduleItem = {
               ...f.item,
@@ -218,8 +291,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             if (f.kind === "day") dayList[f.idx] = next; else recurring[f.idx] = next;
             updated++;
           } else if (a.action === "delete_schedule") {
-            const f = find(a.id);
-            if (!f) continue;
+            const f = find(a.id); if (!f) continue;
             if (f.kind === "day") dayList.splice(f.idx, 1); else recurring.splice(f.idx, 1);
             removed++;
           }
@@ -229,10 +301,13 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       });
     }
 
-    return { added, updated, removed, taskOps, logOps, trackerOps };
+    // Determine primary section for jump button (first action's section)
+    const firstAppliedAction = actions.find(a => ACTION_TO_SECTION[a.action]);
+    const jumpTo = firstAppliedAction ? ACTION_TO_SECTION[firstAppliedAction.action] : undefined;
+
+    return { added, updated, removed, taskOps, logOps, trackerOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo };
   };
 
-  // Parse a leading slash command from the prompt → (scopedSection, restOfPrompt)
   const parseSlash = (raw: string): { scope?: SectionId; rest: string } => {
     const m = raw.match(/^\s*(\/[a-z-]+)\s*(.*)$/i);
     if (!m) return { rest: raw };
@@ -251,13 +326,11 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     setHistory(h => [...h, { role: "user", text: raw }]);
     setPrompt("");
 
-    // Slash with no body → just jump to that section
     if (scope && !text) {
       onJump?.(scope);
       setHistory(h => [...h, { role: "agent", text: `Switched to ${SECTION_LABEL[scope]}. Tell me what to do here.` }]);
       return;
     }
-    if (scope) onJump?.(scope);
 
     const activeSection = scope ?? currentSection;
     setLoading(true);
@@ -266,17 +339,18 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         ...(schedule.days[dk] ?? []),
         ...schedule.recurring,
       ].map(i => ({ id: i.id, title: i.title, startTime: i.startTime, endTime: i.endTime, category: i.category, repeat: i.repeat }));
-      const taskSummary = tasks.slice(0, 25).map(t => ({ id: t.id, title: t.title, priority: t.priority, status: t.status }));
-      const logsSummary = dailyLogs.slice(0, 15).map(l => ({ id: l.id, date: l.date, category: l.category, title: l.title }));
-      const trackersSummary = trackers.map(t => ({ id: t.id, name: t.name, kind: t.kind, target: t.target, unit: t.unit }));
 
       const { data, error } = await supabase.functions.invoke("schedule-ai", {
         body: {
           prompt: text || raw,
           currentItems: items,
-          currentTasks: taskSummary,
-          currentLogs: logsSummary,
-          currentTrackers: trackersSummary,
+          currentTasks: tasks.slice(0, 25).map(t => ({ id: t.id, title: t.title, priority: t.priority, status: t.status })),
+          currentLogs: dailyLogs.slice(0, 15).map(l => ({ id: l.id, date: l.date, category: l.category, title: l.title })),
+          currentTrackers: trackers.map(t => ({ id: t.id, name: t.name, kind: t.kind, target: t.target, unit: t.unit })),
+          currentProjects: projects.slice(0, 25).map(p => ({ id: p.id, title: p.title, status: p.status })),
+          currentNotes: notes.slice(0, 25).map(n => ({ id: n.id, title: n.title })),
+          currentWishes: wishes.slice(0, 25).map(w => ({ id: w.id, name: w.name, category: w.category })),
+          currentKeyNotes: keyNotes.slice(0, 25).map(k => ({ id: k.id, title: k.title })),
           currentSection: activeSection ? SECTION_LABEL[activeSection] : undefined,
           dateLabel: new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
         },
@@ -286,12 +360,17 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
       const result = applyActions(actions);
-      const totalApplied = result.added + result.updated + result.removed + result.taskOps + result.logOps + result.trackerOps;
+      const totalApplied = result.added + result.updated + result.removed + result.taskOps + result.logOps + result.trackerOps
+        + result.projectOps + result.noteOps + result.goalOps + result.keynoteOps;
       const parts = [
         result.added && `+${result.added} scheduled`,
         result.updated && `${result.updated} updated`,
         result.removed && `${result.removed} removed`,
         result.taskOps && `${result.taskOps} task ops`,
+        result.projectOps && `${result.projectOps} project ops`,
+        result.noteOps && `${result.noteOps} note ops`,
+        result.goalOps && `${result.goalOps} goal ops`,
+        result.keynoteOps && `${result.keynoteOps} key-note ops`,
         result.logOps && `${result.logOps} log ops`,
         result.trackerOps && `${result.trackerOps} tracker ops`,
       ].filter(Boolean).join(" · ");
@@ -300,7 +379,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             ? `${message || "I tried, but couldn't apply that."} (no valid changes — try being more specific)`
             : (message || "No changes proposed."))
         : `${message}${parts ? ` · ${parts}` : ""}`.trim();
-      setHistory(h => [...h, { role: "agent", text: summary }]);
+      setHistory(h => [...h, { role: "agent", text: summary, jumpTo: totalApplied > 0 ? result.jumpTo : undefined }]);
       if (totalApplied > 0) toast({ title: "Agent applied changes", description: summary });
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
@@ -313,20 +392,20 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
 
   const suggestions = useMemo(() => {
     switch (currentSection) {
-      case "tasks":
-        return ["/tasks add a high-priority task: Finish portfolio", "/tasks mark 'Plan the week' as done"];
-      case "daily":
-        return ["/daily log 'Felt focused today, shipped landing page'", "/daily add status: shipped v2"];
-      case "trackers":
-        return ["/tracker log 5 jobs applied", "/tracker mark 'Workout' done"];
-      case "schedule":
-        return ["/schedule add 9 pm to 11 pm study AI engineering", "/schedule daily workout 6 to 7 am"];
+      case "tasks": return ["/tasks add a high-priority task: Finish portfolio", "/tasks mark 'Plan the week' as done"];
+      case "daily": return ["/daily log 'Felt focused today, shipped landing page'", "/daily add status: shipped v2"];
+      case "trackers": return ["/tracker log 5 jobs applied", "/tracker mark 'Workout' done"];
+      case "schedule": return ["/schedule add 9 pm to 11 pm study AI engineering", "/schedule daily workout 6 to 7 am"];
+      case "projects": return ["/projects add new project Lumina", "/projects add project Portfolio v2 (active)"];
+      case "notes": return ["/notes add note 'Meeting recap'", "/notes add note Ideas with body 'brainstorm topics'"];
+      case "wishlist": return ["/goals add new goal: Run a marathon", "/goals add book 'The Creative Act'"];
+      case "keynotes": return ["/keynotes add 'Remember' text 'slow is smooth'", "/keynotes add 'Mantra' text 'ship daily'"];
       default:
         return [
           "Add 9 pm to 11 pm to study AI engineering",
           "/tasks add a high-priority task: Finish portfolio",
-          "/daily log 'Felt focused today'",
-          "/tracker log 5 jobs applied",
+          "/projects add new project Lumina",
+          "/goals add goal Run a marathon",
         ];
     }
   }, [currentSection]);
@@ -361,7 +440,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             <div>
               <div className="font-serif text-sm leading-tight">Focusly Agent</div>
               <div className="text-[10px] text-muted-foreground">
-                {currentSection ? `Scoped to ${SECTION_LABEL[currentSection]} · use /tasks /daily /tracker /schedule` : "Use /tasks /daily /tracker /schedule"}
+                {currentSection ? `Scoped to ${SECTION_LABEL[currentSection]} · /tasks /projects /notes /goals /schedule` : "/tasks /projects /notes /goals /schedule"}
               </div>
             </div>
           </div>
@@ -384,11 +463,20 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
               </div>
             </div>
           ) : history.map((m, i) => (
-            <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+            <div key={i} className={cn("flex flex-col gap-1.5", m.role === "user" ? "items-end" : "items-start")}>
               <div className={cn(
                 "max-w-[85%] text-sm px-3 py-2 rounded-2xl whitespace-pre-wrap leading-snug",
                 m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted",
               )}>{m.text}</div>
+              {m.role === "agent" && m.jumpTo && (
+                <button
+                  onClick={() => { onJump?.(m.jumpTo!); setOpen(false); }}
+                  className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                >
+                  View in {SECTION_LABEL[m.jumpTo]}
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
             </div>
           ))}
           {loading && (
@@ -402,7 +490,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           <Textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
-            placeholder="Try /tasks, /daily, /tracker, /schedule…"
+            placeholder="Try /tasks, /projects, /notes, /goals, /schedule…"
             rows={2}
             className="rounded-xl resize-none min-h-[42px]"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }}
