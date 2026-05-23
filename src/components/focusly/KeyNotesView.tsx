@@ -41,7 +41,7 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
 
   return (
     <div className="animate-fade-in">
-      {keyNotes.length === 0 ? <EmptyState message="No reminders yet. Pin something important." /> : (
+      {keyNotes.length === 0 ? <EmptyState variant="keynotes" /> : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-2">
           {keyNotes.map((k, i) => (
             <div

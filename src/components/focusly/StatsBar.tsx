@@ -1,25 +1,23 @@
 import { useStore } from "@/lib/store";
-import { CheckCircle2, ListTodo, Pin, FolderKanban, Heart } from "lucide-react";
+import { CheckCircle2, ListTodo, Pin, FolderKanban } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
 export function StatsBar() {
-  const { tasks, notes, projects, wishes, keyNotes } = useStore();
+  const { tasks, projects, keyNotes } = useStore();
   const done = tasks.filter(t => t.status === "done").length;
   const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
   const activeProjects = projects.filter(p => p.status === "active").length;
-  const wishOpen = wishes.filter(w => !w.acquired).length;
 
   const items = [
     { icon: ListTodo, label: "Open tasks", value: tasks.length - done, tint: "bg-priority-medium/40" },
     { icon: CheckCircle2, label: "Completed", value: done, tint: "bg-accent" },
     { icon: FolderKanban, label: "Active projects", value: activeProjects, tint: "bg-priority-low/40" },
-    { icon: Heart, label: "Wishlist", value: wishOpen, tint: "bg-priority-high/40" },
-    { icon: Pin, label: "Key notes", value: keyNotes.length, tint: "bg-secondary/25" },
+    { icon: Pin, label: "Pinned", value: keyNotes.length, tint: "bg-secondary/25" },
   ];
 
   return (
     <div className="mb-6 rounded-2xl border border-border glass shadow-soft p-4 md:p-5 gradient-hero">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {items.map((it, i) => {
           const Icon = it.icon;
           return (
