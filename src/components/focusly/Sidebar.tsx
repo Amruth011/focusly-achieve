@@ -1,11 +1,12 @@
-import { useRef } from "react";
-import { sections, SectionId } from "@/lib/sections";
+import { useRef, useState } from "react";
+import { sections, moreSections, SectionId } from "@/lib/sections";
 import { cn } from "@/lib/utils";
-import { Sparkles, Moon, Sun, Download, Upload, Keyboard } from "lucide-react";
+import { Sparkles, Moon, Sun, Download, Upload, Keyboard, ChevronDown } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { exportBackupJson, parseBackupJson } from "@/lib/exportData";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "@/hooks/use-toast";
 
 interface Props {
@@ -67,6 +68,34 @@ export function Sidebar({ active, onChange }: Props) {
               </button>
             );
           })}
+
+          <Collapsible defaultOpen={moreSections.some(m => m.id === active)} className="mt-2">
+            <CollapsibleTrigger className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs uppercase tracking-wider text-sidebar-foreground/50 hover:text-sidebar-foreground transition-all group">
+              <span>More</span>
+              <ChevronDown className="w-3.5 h-3.5 transition-transform group-data-[state=open]:rotate-180" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col gap-1 mt-1">
+              {moreSections.map((s) => {
+                const Icon = s.icon;
+                const isActive = active === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => onChange(s.id)}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium duration-150 ease-in-out transition-all",
+                      isActive
+                        ? "bg-[hsl(var(--nav-active-bg))] text-[hsl(var(--nav-active-fg))]"
+                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {s.label}
+                  </button>
+                );
+              })}
+            </CollapsibleContent>
+          </Collapsible>
         </nav>
         <div className="mt-auto space-y-2">
           <div className="flex items-center gap-1 px-1">
