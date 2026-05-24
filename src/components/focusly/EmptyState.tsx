@@ -1,4 +1,4 @@
-import { CheckSquare, StickyNote, FolderKanban, Heart, Pin, BookOpen, Target, CalendarClock, LucideIcon, Sparkles } from "lucide-react";
+import { CheckSquare, StickyNote, FolderKanban, Pin, BookOpen, Target, CalendarClock, LucideIcon, Sparkles } from "lucide-react";
 
 type Variant = "tasks" | "notes" | "projects" | "wishlist" | "keynotes" | "daily" | "trackers" | "schedule" | "generic";
 
