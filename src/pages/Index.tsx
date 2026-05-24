@@ -19,6 +19,7 @@ import { DailyLogView } from "@/components/focusly/DailyLogView";
 import { TrackersView } from "@/components/focusly/TrackersView";
 import { DailyTrackerView } from "@/components/focusly/DailyTrackerView";
 import { FloatingAgent } from "@/components/focusly/FloatingAgent";
+import { NotificationBell } from "@/components/focusly/NotificationBell";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 const Index = () => {
