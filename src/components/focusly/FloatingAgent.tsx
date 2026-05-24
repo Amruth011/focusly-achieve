@@ -38,7 +38,7 @@ const SLASH_TO_SECTION: Record<string, SectionId> = {
 const SECTION_LABEL: Record<SectionId, string> = {
   home: "Home", tasks: "Tasks", focus: "Focus", daily: "Daily Log",
   trackers: "Trackers", schedule: "Daily Tracker", tracker: "Tracker", notes: "Notes",
-  projects: "Projects", wishlist: "Wishlist", keynotes: "Pinned",
+  projects: "Projects", wishlist: "Goals", keynotes: "Pinned",
 };
 
 // Which section to jump to for each action type
@@ -191,8 +191,11 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         const name = a.name ?? a.title;
         if (!name) continue;
         const w: WishItem = {
-          id: uid(), name, category: a.category ?? "General",
+          id: uid(), name, category: a.category ?? "Personal",
           link: a.link, priority: !!a.priority, acquired: false, createdAt: Date.now(),
+          target: a.target,
+          deadline: a.deadline,
+          why: a.why ?? a.description,
         };
         nextWishes = [w, ...nextWishes]; goalOps++;
       } else if (a.action === "delete_goal") {
@@ -398,7 +401,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       case "schedule": return ["/schedule add 9 pm to 11 pm study AI engineering", "/schedule daily workout 6 to 7 am"];
       case "projects": return ["/projects add new project Lumina", "/projects add project Portfolio v2 (active)"];
       case "notes": return ["/notes add note 'Meeting recap'", "/notes add note Ideas with body 'brainstorm topics'"];
-      case "wishlist": return ["/goals add new goal: Run a marathon", "/goals add book 'The Creative Act'"];
+      case "wishlist": return ["/goals add 'Run a marathon' target 42km deadline 2026-10-01", "/goals add 'Read 12 books' deadline 2026-12-31"];
       case "keynotes": return ["/keynotes add 'Remember' text 'slow is smooth'", "/keynotes add 'Mantra' text 'ship daily'"];
       default:
         return [
@@ -440,7 +443,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             <div>
               <div className="font-serif text-sm leading-tight">Focusly Agent</div>
               <div className="text-[10px] text-muted-foreground">
-                {currentSection ? `Scoped to ${SECTION_LABEL[currentSection]} · /tasks /projects /notes /goals /schedule` : "/tasks /projects /notes /goals /schedule"}
+                {currentSection ? `On ${SECTION_LABEL[currentSection]} · works across Tasks, Focus, Tracker, Notes, Projects, Pinned, Daily Log, Goals` : "Tasks · Tracker · Notes · Projects · Pinned · Daily Log · Goals"}
               </div>
             </div>
           </div>

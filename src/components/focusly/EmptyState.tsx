@@ -1,4 +1,4 @@
-import { CheckSquare, StickyNote, FolderKanban, Heart, Pin, BookOpen, Target, CalendarClock, LucideIcon, Sparkles } from "lucide-react";
+import { CheckSquare, StickyNote, FolderKanban, Pin, BookOpen, Target, CalendarClock, LucideIcon, Sparkles } from "lucide-react";
 
 type Variant = "tasks" | "notes" | "projects" | "wishlist" | "keynotes" | "daily" | "trackers" | "schedule" | "generic";
 
@@ -12,7 +12,7 @@ const PRESETS: Record<Variant, { icon: LucideIcon; title: string; hint: string; 
   tasks:     { icon: CheckSquare,  title: "A clear mind starts here.",     hint: "Press N or tap + to add your first task.",     tint: "hsl(var(--note-3))" },
   notes:     { icon: StickyNote,   title: "Capture a thought.",            hint: "Tiny ideas grow into big ones — start writing.", tint: "hsl(var(--note-2))" },
   projects:  { icon: FolderKanban, title: "Build something meaningful.",   hint: "Group related tasks under a project.",          tint: "hsl(var(--note-4))" },
-  wishlist:  { icon: Heart,        title: "Dream a little.",               hint: "Save what you'd love to have someday.",         tint: "hsl(var(--note-5))" },
+  wishlist:  { icon: Target,       title: "Set a goal worth chasing.",     hint: "Define a target and a deadline — make it real.", tint: "hsl(var(--note-5))" },
   keynotes:  { icon: StickyNote,   title: "Pin your most important thought for today.", hint: "Tap + to capture what matters most.", tint: "hsl(var(--note-2))" },
   daily:     { icon: BookOpen,     title: "How was today?",                hint: "Add a quick log to track your days.",           tint: "hsl(var(--note-1))" },
   trackers:  { icon: Target,       title: "Show up for yourself.",         hint: "Set a small daily target — and stack streaks.", tint: "hsl(var(--note-3))" },
