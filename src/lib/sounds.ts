@@ -1,0 +1,86 @@
+// Lightweight Web Audio sound assets — no external files needed.
+// Mobile-friendly: tones are short, low volume, and require a user gesture
+// to first unlock the AudioContext on iOS Safari.
+
+let ctx: AudioContext | null = null;
+let unlocked = false;
+
+function getCtx(): AudioContext | null {
+  try {
+    if (!ctx) {
+      const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+/** Call once on a user gesture (click/tap) to unlock audio on iOS. */
+export function unlockAudio() {
+  const c = getCtx();
+  if (!c) return;
+  if (c.state === "suspended") c.resume().catch(() => {});
+  if (!unlocked) {
+    // Play a near-silent blip to fully unlock
+    try {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + 0.02);
+    } catch {}
+    unlocked = true;
+  }
+}
+
+type Tone = { freq: number; dur: number; type?: OscillatorType; delay?: number; vol?: number };
+
+function playSequence(tones: Tone[]) {
+  const c = getCtx();
+  if (!c) return;
+  if (c.state === "suspended") c.resume().catch(() => {});
+  const t0 = c.currentTime + 0.01;
+  tones.forEach((t) => {
+    const start = t0 + (t.delay ?? 0);
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = t.type ?? "sine";
+    o.frequency.value = t.freq;
+    o.connect(g); g.connect(c.destination);
+    const v = t.vol ?? 0.18;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(v, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0005, start + t.dur);
+    o.start(start);
+    o.stop(start + t.dur + 0.05);
+  });
+}
+
+/** Soft two-note chime — good for gentle reminders. */
+export const playChime = () =>
+  playSequence([
+    { freq: 880, dur: 0.45 },
+    { freq: 1320, dur: 0.55, delay: 0.18 },
+  ]);
+
+/** Brighter ding — task due. */
+export const playDing = () =>
+  playSequence([
+    { freq: 1046, dur: 0.5, type: "triangle" },
+    { freq: 1568, dur: 0.6, delay: 0.12, type: "triangle" },
+  ]);
+
+/** Urgent alert — overdue. */
+export const playAlert = () =>
+  playSequence([
+    { freq: 660, dur: 0.18, type: "square", vol: 0.12 },
+    { freq: 880, dur: 0.18, delay: 0.22, type: "square", vol: 0.12 },
+    { freq: 660, dur: 0.18, delay: 0.44, type: "square", vol: 0.12 },
+  ]);
+
+/** Tick for confirmation. */
+export const playTick = () =>
+  playSequence([{ freq: 1200, dur: 0.08, type: "triangle", vol: 0.1 }]);
