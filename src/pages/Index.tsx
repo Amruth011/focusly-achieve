@@ -19,6 +19,7 @@ import { DailyLogView } from "@/components/focusly/DailyLogView";
 import { TrackersView } from "@/components/focusly/TrackersView";
 import { DailyTrackerView } from "@/components/focusly/DailyTrackerView";
 import { FloatingAgent } from "@/components/focusly/FloatingAgent";
+import { NotificationBell } from "@/components/focusly/NotificationBell";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 const Index = () => {
@@ -70,7 +71,7 @@ const Index = () => {
         <Sidebar active={section} onChange={setSection} />
         <main className="md:pl-[220px] pb-24 md:pb-8">
           <div className="max-w-7xl mx-auto px-5 md:px-10 pt-8">
-            <TopBar title={sectionTitles[section]} onNew={handleNew} onSearch={() => setSearchOpen(true)} />
+            <TopBar title={sectionTitles[section]} onNew={handleNew} onSearch={() => setSearchOpen(true)} extra={<NotificationBell />} />
             {section !== "home" && <StatsBar />}
             {section !== "home" && <QuoteBanner />}
             <div key={section} className="animate-fade-in">

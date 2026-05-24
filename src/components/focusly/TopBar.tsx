@@ -11,9 +11,10 @@ interface Props {
   title: string;
   onNew: () => void;
   onSearch: () => void;
+  extra?: React.ReactNode;
 }
 
-export function TopBar({ title, onNew, onSearch }: Props) {
+export function TopBar({ title, onNew, onSearch, extra }: Props) {
   const { user, signOut } = useAuth();
   const name = (user?.user_metadata as any)?.full_name || (user?.user_metadata as any)?.name || user?.email || "Account";
   const avatar = (user?.user_metadata as any)?.avatar_url as string | undefined;
@@ -42,6 +43,7 @@ export function TopBar({ title, onNew, onSearch }: Props) {
         <button onClick={onSearch} aria-label="Search" className="sm:hidden p-2 rounded-xl bg-card border border-border">
           <Search className="w-4 h-4" />
         </button>
+        {extra}
         <Button onClick={onNew} className="rounded-xl gap-1.5">
           <Plus className="w-4 h-4" /> New
         </Button>
