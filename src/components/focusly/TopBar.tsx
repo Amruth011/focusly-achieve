@@ -43,6 +43,7 @@ export function TopBar({ title, onNew, onSearch, extra }: Props) {
         <button onClick={onSearch} aria-label="Search" className="sm:hidden p-2 rounded-xl bg-card border border-border">
           <Search className="w-4 h-4" />
         </button>
+        {extra}
         <Button onClick={onNew} className="rounded-xl gap-1.5">
           <Plus className="w-4 h-4" /> New
         </Button>
