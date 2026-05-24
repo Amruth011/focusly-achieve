@@ -47,6 +47,10 @@ export interface WishItem {
   priority: boolean; // starred
   acquired: boolean;
   createdAt: number;
+  // Goal-specific fields
+  target?: string;    // e.g. "Run 42km", "Read 12 books"
+  deadline?: string;  // YYYY-MM-DD
+  why?: string;       // motivation / destination
 }
 
 export type DailyLogCategory = "daily" | "status" | "log" | "longterm";
