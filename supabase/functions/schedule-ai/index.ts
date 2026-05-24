@@ -71,8 +71,8 @@ PROJECTS:
 NOTES:
 - "add_note"         → required: title. optional: body
 - "delete_note"      → required: id
-GOALS (a.k.a. wishlist):
-- "add_goal"         → required: name. optional: category, link, priority (boolean)
+GOALS (long-term aspirations with a target + deadline):
+- "add_goal"         → required: name. optional: target (string e.g. "42km", "12 books"), deadline (YYYY-MM-DD), why (motivation), category, link, priority (boolean)
 - "delete_goal"      → required: id
 KEY NOTES:
 - "add_keynote"      → required: title, text
@@ -159,6 +159,9 @@ ${trackersList}`;
                     status: { type: "string" },
                     notes: { type: "string" },
                     note: { type: "string" },
+                    target: { type: "string" },
+                    deadline: { type: "string" },
+                    why: { type: "string" },
                   },
                   required: ["action"],
                 },
