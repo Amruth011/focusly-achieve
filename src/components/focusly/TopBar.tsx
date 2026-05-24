@@ -11,9 +11,10 @@ interface Props {
   title: string;
   onNew: () => void;
   onSearch: () => void;
+  extra?: React.ReactNode;
 }
 
-export function TopBar({ title, onNew, onSearch }: Props) {
+export function TopBar({ title, onNew, onSearch, extra }: Props) {
   const { user, signOut } = useAuth();
   const name = (user?.user_metadata as any)?.full_name || (user?.user_metadata as any)?.name || user?.email || "Account";
   const avatar = (user?.user_metadata as any)?.avatar_url as string | undefined;
