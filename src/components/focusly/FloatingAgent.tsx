@@ -448,7 +448,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
               </div>
             </div>
           </div>
-          <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Close">
+          <button onClick={() => { playTick(); setOpen(false); }} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Close">
             <X className="w-4 h-4" />
           </button>
         </div>
