@@ -327,6 +327,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const { scope, rest } = parseSlash(raw);
     const text = rest.trim();
 
+    unlockAudio(); playWhoosh();
     setHistory(h => [...h, { role: "user", text: raw }]);
     setPrompt("");
 
