@@ -385,7 +385,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             : (message || "No changes proposed."))
         : `${message}${parts ? ` · ${parts}` : ""}`.trim();
       setHistory(h => [...h, { role: "agent", text: summary, jumpTo: totalApplied > 0 ? result.jumpTo : undefined }]);
-      if (totalApplied > 0) toast({ title: "Agent applied changes", description: summary });
+      if (totalApplied > 0) { playSuccess(); toast({ title: "Agent applied changes", description: summary }); }
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
       setHistory(h => [...h, { role: "agent", text: `⚠️ ${msg}` }]);
