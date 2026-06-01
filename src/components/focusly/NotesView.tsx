@@ -31,16 +31,19 @@ export function NotesView({ newTick }: { newTick: number }) {
     const title = dTitle.trim();
     const body = dBody.trim();
     if (!title && !body) return;
+    unlockAudio();
     if (editId) {
       setNotes(notes.map(n => n.id === editId ? { ...n, title, body, color: dColor } : n));
+      playTick();
     } else {
       setNotes([{ id: uid(), title, body, color: dColor, pinned: false, createdAt: Date.now() }, ...notes]);
+      playDing();
     }
     setOpen(false);
   };
 
-  const remove = (id: string) => setNotes(notes.filter(n => n.id !== id));
-  const togglePin = (id: string) => setNotes(notes.map(n => n.id === id ? { ...n, pinned: !n.pinned } : n));
+  const remove = (id: string) => { unlockAudio(); playSwipe(); setNotes(notes.filter(n => n.id !== id)); };
+  const togglePin = (id: string) => { unlockAudio(); playTick(); setNotes(notes.map(n => n.id === id ? { ...n, pinned: !n.pinned } : n)); };
 
   const edit = (n: Note) => { setEditId(n.id); setDTitle(n.title); setDBody(n.body); setDColor(n.color); setPreview(true); setOpen(true); };
 
