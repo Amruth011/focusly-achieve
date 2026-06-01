@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { playDing, playTick, unlockAudio } from "@/lib/sounds";
+import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 export function WishlistView({ newTick }: { newTick: number }) {
   const { wishes, setWishes } = useStore();
