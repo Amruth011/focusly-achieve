@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { playDing, playTick, unlockAudio } from "@/lib/sounds";
+import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 const statusBadge: Record<ProjectStatus, string> = {
   active: "bg-priority-low text-priority-low-fg",
@@ -46,6 +46,7 @@ export function ProjectsView({ newTick }: { newTick: number }) {
   };
 
   const remove = (id: string) => {
+    unlockAudio(); playSwipe();
     setProjects(projects.filter(p => p.id !== id));
     setTasks(tasks.filter(t => t.projectId !== id));
     if (activeProject === id) setActiveProject(null);

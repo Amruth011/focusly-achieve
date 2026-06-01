@@ -8,6 +8,11 @@ import { exportBackupJson, parseBackupJson } from "@/lib/exportData";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "@/hooks/use-toast";
+import { playPop, playTick, unlockAudio } from "@/lib/sounds";
+
+const navClick = (s: SectionId, onChange: (s: SectionId) => void) => {
+  unlockAudio(); playPop(); onChange(s);
+};
 
 interface Props {
   active: SectionId;
@@ -55,7 +60,7 @@ export function Sidebar({ active, onChange }: Props) {
             return (
               <button
                 key={s.id}
-                onClick={() => onChange(s.id)}
+                onClick={() => navClick(s.id, onChange)}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium duration-150 ease-in-out transition-all",
                   isActive
@@ -81,7 +86,7 @@ export function Sidebar({ active, onChange }: Props) {
                 return (
                   <button
                     key={s.id}
-                    onClick={() => onChange(s.id)}
+                    onClick={() => navClick(s.id, onChange)}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium duration-150 ease-in-out transition-all",
                       isActive
@@ -101,7 +106,7 @@ export function Sidebar({ active, onChange }: Props) {
           <div className="flex items-center gap-1 px-1">
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={toggle} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Toggle theme">
+                <button onClick={() => { unlockAudio(); playTick(); toggle(); }} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Toggle theme">
                   {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                 </button>
               </TooltipTrigger>
@@ -109,7 +114,7 @@ export function Sidebar({ active, onChange }: Props) {
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={exportAll} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Export backup">
+                <button onClick={() => { unlockAudio(); playTick(); exportAll(); }} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Export backup">
                   <Download className="w-4 h-4" />
                 </button>
               </TooltipTrigger>
@@ -117,7 +122,7 @@ export function Sidebar({ active, onChange }: Props) {
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={onImportClick} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Import backup">
+                <button onClick={() => { unlockAudio(); playTick(); onImportClick(); }} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Import backup">
                   <Upload className="w-4 h-4" />
                 </button>
               </TooltipTrigger>
@@ -153,7 +158,7 @@ export function Sidebar({ active, onChange }: Props) {
           return (
             <button
               key={s.id}
-              onClick={() => onChange(s.id)}
+              onClick={() => navClick(s.id, onChange)}
               className={cn(
                 "flex flex-col items-center gap-0.5 flex-1 py-1.5 rounded-xl transition-all duration-150",
                 isActive ? "text-primary" : "text-muted-foreground"

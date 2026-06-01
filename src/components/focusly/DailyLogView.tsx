@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { renderMarkdown } from "@/lib/markdown";
+import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 const CATS: { id: DailyLogCategory; label: string; chip: string }[] = [
   { id: "daily", label: "Daily update", chip: "bg-swatch-1" },
@@ -49,14 +50,17 @@ export function DailyLogView({ newTick }: { newTick: number }) {
     const body = dBody.trim();
     if (!title && !body) return;
     const tags = dTags.split(",").map(t => t.trim()).filter(Boolean);
+    unlockAudio();
     if (editId) {
       setDailyLogs(dailyLogs.map(d => d.id === editId ? { ...d, date: dDate, category: dCat, title, body, tags, mood: dMood } : d));
+      playTick();
     } else {
       setDailyLogs([{ id: uid(), date: dDate, category: dCat, title, body, tags, mood: dMood, createdAt: Date.now() }, ...dailyLogs]);
+      playDing();
     }
     setOpen(false);
   };
-  const remove = (id: string) => setDailyLogs(dailyLogs.filter(d => d.id !== id));
+  const remove = (id: string) => { unlockAudio(); playSwipe(); setDailyLogs(dailyLogs.filter(d => d.id !== id)); };
   const edit = (d: DailyLog) => {
     setEditId(d.id); setDDate(d.date); setDCat(d.category);
     setDTitle(d.title); setDBody(d.body); setDTags((d.tags || []).join(", "));

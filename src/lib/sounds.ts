@@ -84,3 +84,36 @@ export const playAlert = () =>
 /** Tick for confirmation. */
 export const playTick = () =>
   playSequence([{ freq: 1200, dur: 0.08, type: "triangle", vol: 0.1 }]);
+
+/** Soft pop — nav clicks, toggles, small UI taps. */
+export const playPop = () =>
+  playSequence([{ freq: 520, dur: 0.06, type: "sine", vol: 0.08 }]);
+
+/** Whoosh — sending a message / agent. */
+export const playWhoosh = () =>
+  playSequence([
+    { freq: 320, dur: 0.18, type: "sine", vol: 0.1 },
+    { freq: 780, dur: 0.22, delay: 0.05, type: "sine", vol: 0.1 },
+  ]);
+
+/** Swoosh — opening a panel / dialog. */
+export const playSwoosh = () =>
+  playSequence([
+    { freq: 220, dur: 0.22, type: "sine", vol: 0.08 },
+    { freq: 540, dur: 0.26, delay: 0.06, type: "sine", vol: 0.08 },
+  ]);
+
+/** Soft thud — deletes / removals. */
+export const playSwipe = () =>
+  playSequence([
+    { freq: 380, dur: 0.12, type: "sine", vol: 0.12 },
+    { freq: 180, dur: 0.16, delay: 0.05, type: "sine", vol: 0.12 },
+  ]);
+
+/** Triumphant success — multi-action completion. */
+export const playSuccess = () =>
+  playSequence([
+    { freq: 784, dur: 0.16, type: "triangle", vol: 0.14 },
+    { freq: 988, dur: 0.16, delay: 0.1, type: "triangle", vol: 0.14 },
+    { freq: 1318, dur: 0.32, delay: 0.2, type: "triangle", vol: 0.14 },
+  ]);

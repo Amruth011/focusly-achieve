@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { playDing, playTick, unlockAudio } from "@/lib/sounds";
+import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 export function WishlistView({ newTick }: { newTick: number }) {
   const { wishes, setWishes } = useStore();
@@ -50,7 +50,7 @@ export function WishlistView({ newTick }: { newTick: number }) {
     setOpen(false);
   };
 
-  const remove = (id: string) => setWishes(wishes.filter(w => w.id !== id));
+  const remove = (id: string) => { unlockAudio(); playSwipe(); setWishes(wishes.filter(w => w.id !== id)); };
   const toggleDone = (id: string) => {
     const w = wishes.find(x => x.id === id);
     if (w && !w.acquired) { unlockAudio(); playDing(); }

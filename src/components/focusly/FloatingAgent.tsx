@@ -13,6 +13,7 @@ import {
   Project, ProjectStatus, Note, WishItem, KeyNote,
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
+import { playWhoosh, playSwoosh, playSuccess, playTick, unlockAudio } from "@/lib/sounds";
 
 const CATEGORY_COLOR: Record<ScheduleCategory, 1 | 2 | 3 | 4 | 5 | 6> = {
   work: 1, study: 4, personal: 3, health: 2, other: 5,
@@ -326,6 +327,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const { scope, rest } = parseSlash(raw);
     const text = rest.trim();
 
+    unlockAudio(); playWhoosh();
     setHistory(h => [...h, { role: "user", text: raw }]);
     setPrompt("");
 
@@ -383,7 +385,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             : (message || "No changes proposed."))
         : `${message}${parts ? ` · ${parts}` : ""}`.trim();
       setHistory(h => [...h, { role: "agent", text: summary, jumpTo: totalApplied > 0 ? result.jumpTo : undefined }]);
-      if (totalApplied > 0) toast({ title: "Agent applied changes", description: summary });
+      if (totalApplied > 0) { playSuccess(); toast({ title: "Agent applied changes", description: summary }); }
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
       setHistory(h => [...h, { role: "agent", text: `⚠️ ${msg}` }]);
@@ -417,7 +419,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     <>
       {!open && (
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => { unlockAudio(); playSwoosh(); setOpen(true); }}
           className="fixed bottom-24 md:bottom-6 right-5 z-40 group flex items-center gap-2 pl-3 pr-4 py-3 rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-soft hover:shadow-lg transition-all hover:-translate-y-0.5"
           aria-label="Open AI agent"
           title="AI agent (⌘/)"
@@ -447,7 +449,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
               </div>
             </div>
           </div>
-          <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Close">
+          <button onClick={() => { playTick(); setOpen(false); }} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Close">
             <X className="w-4 h-4" />
           </button>
         </div>

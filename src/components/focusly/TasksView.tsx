@@ -5,7 +5,7 @@ import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { Calendar, Trash2, GripVertical, Plus, X, Tag, Check } from "lucide-react";
 import { celebrate } from "@/lib/confetti";
-import { playTick, playDing, unlockAudio } from "@/lib/sounds";
+import { playTick, playDing, playSwipe, unlockAudio } from "@/lib/sounds";
 import { EmptyState } from "./EmptyState";
 import { useSwipe } from "@/lib/useSwipe";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -88,7 +88,7 @@ export function TasksView({ newTick }: { newTick: number }) {
     setOpen(false);
   };
 
-  const remove = (id: string) => setTasks(tasks.filter(t => t.id !== id));
+  const remove = (id: string) => { unlockAudio(); playSwipe(); setTasks(tasks.filter(t => t.id !== id)); };
   const toggleDone = (t: Task, ev?: React.MouseEvent) => {
     const nowDone = t.status !== "done";
     setTasks(tasks.map(x => x.id === t.id ? { ...x, status: nowDone ? "done" : "todo", completedAt: nowDone ? Date.now() : undefined } : x));
