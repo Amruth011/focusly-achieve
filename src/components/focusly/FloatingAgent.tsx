@@ -418,7 +418,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     <>
       {!open && (
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => { unlockAudio(); playSwoosh(); setOpen(true); }}
           className="fixed bottom-24 md:bottom-6 right-5 z-40 group flex items-center gap-2 pl-3 pr-4 py-3 rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-soft hover:shadow-lg transition-all hover:-translate-y-0.5"
           aria-label="Open AI agent"
           title="AI agent (⌘/)"
