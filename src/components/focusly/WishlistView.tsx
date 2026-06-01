@@ -50,7 +50,7 @@ export function WishlistView({ newTick }: { newTick: number }) {
     setOpen(false);
   };
 
-  const remove = (id: string) => setWishes(wishes.filter(w => w.id !== id));
+  const remove = (id: string) => { unlockAudio(); playSwipe(); setWishes(wishes.filter(w => w.id !== id)); };
   const toggleDone = (id: string) => {
     const w = wishes.find(x => x.id === id);
     if (w && !w.acquired) { unlockAudio(); playDing(); }
