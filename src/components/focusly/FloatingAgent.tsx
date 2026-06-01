@@ -13,6 +13,7 @@ import {
   Project, ProjectStatus, Note, WishItem, KeyNote,
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
+import { playWhoosh, playSwoosh, playSuccess, playTick, unlockAudio } from "@/lib/sounds";
 
 const CATEGORY_COLOR: Record<ScheduleCategory, 1 | 2 | 3 | 4 | 5 | 6> = {
   work: 1, study: 4, personal: 3, health: 2, other: 5,
