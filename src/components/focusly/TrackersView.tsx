@@ -104,8 +104,10 @@ export function TrackersView({ newTick }: Props) {
 
   const submit = () => {
     if (!name.trim()) { toast({ title: "Name required" }); return; }
+    unlockAudio();
     if (editId) {
       setTrackers(trackers.map(t => t.id === editId ? { ...t, name: name.trim(), kind, target: kind === "count" ? target : undefined, unit: kind === "count" ? unit.trim() : undefined, emoji, color } : t));
+      playTick();
     } else {
       const t: Tracker = {
         id: uid(), name: name.trim(), kind,
@@ -114,12 +116,14 @@ export function TrackersView({ newTick }: Props) {
         emoji, color, createdAt: Date.now(), entries: {},
       };
       setTrackers([t, ...trackers]);
+      playDing();
     }
     setOpen(false); reset();
   };
 
   const removeTracker = (id: string) => {
     if (!confirm("Delete this tracker and all its history?")) return;
+    unlockAudio(); playSwipe();
     setTrackers(trackers.filter(t => t.id !== id));
   };
 
