@@ -88,7 +88,7 @@ export function TasksView({ newTick }: { newTick: number }) {
     setOpen(false);
   };
 
-  const remove = (id: string) => setTasks(tasks.filter(t => t.id !== id));
+  const remove = (id: string) => { unlockAudio(); playSwipe(); setTasks(tasks.filter(t => t.id !== id)); };
   const toggleDone = (t: Task, ev?: React.MouseEvent) => {
     const nowDone = t.status !== "done";
     setTasks(tasks.map(x => x.id === t.id ? { ...x, status: nowDone ? "done" : "todo", completedAt: nowDone ? Date.now() : undefined } : x));
