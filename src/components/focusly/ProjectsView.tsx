@@ -46,6 +46,7 @@ export function ProjectsView({ newTick }: { newTick: number }) {
   };
 
   const remove = (id: string) => {
+    unlockAudio(); playSwipe();
     setProjects(projects.filter(p => p.id !== id));
     setTasks(tasks.filter(t => t.projectId !== id));
     if (activeProject === id) setActiveProject(null);
