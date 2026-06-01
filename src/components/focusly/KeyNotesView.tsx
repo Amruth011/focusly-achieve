@@ -40,7 +40,7 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
     setOpen(false);
   };
 
-  const remove = (id: string) => setKeyNotes(keyNotes.filter(k => k.id !== id));
+  const remove = (id: string) => { unlockAudio(); playSwipe(); setKeyNotes(keyNotes.filter(k => k.id !== id)); };
   const edit = (k: KeyNote) => { setEditId(k.id); setDTitle(k.title); setDText(k.text); setDColor(k.color); setOpen(true); };
 
   return (
