@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { renderMarkdown } from "@/lib/markdown";
+import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 const CATS: { id: DailyLogCategory; label: string; chip: string }[] = [
   { id: "daily", label: "Daily update", chip: "bg-swatch-1" },
