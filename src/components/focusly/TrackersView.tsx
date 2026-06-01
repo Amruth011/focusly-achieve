@@ -12,6 +12,7 @@ import { Plus, Minus, Trash2, Target as TargetIcon, Pencil, Check, Circle, Circl
 import { cn } from "@/lib/utils";
 import { celebrate } from "@/lib/confetti";
 import { toast } from "@/hooks/use-toast";
+import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 interface Props { newTick: number }
 
