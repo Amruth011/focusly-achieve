@@ -5,6 +5,7 @@ import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { Calendar, Trash2, GripVertical, Plus, X, Tag, Check } from "lucide-react";
 import { celebrate } from "@/lib/confetti";
+import { playTick, playDing, unlockAudio } from "@/lib/sounds";
 import { EmptyState } from "./EmptyState";
 import { useSwipe } from "@/lib/useSwipe";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -76,10 +77,13 @@ export function TasksView({ newTick }: { newTick: number }) {
   const save = () => {
     const title = dTitle.trim();
     if (!title) return;
+    unlockAudio();
     if (editId) {
       setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined } : t));
+      playTick();
     } else {
       setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, createdAt: Date.now() }, ...tasks]);
+      playDing();
     }
     setOpen(false);
   };
@@ -89,6 +93,8 @@ export function TasksView({ newTick }: { newTick: number }) {
     const nowDone = t.status !== "done";
     setTasks(tasks.map(x => x.id === t.id ? { ...x, status: nowDone ? "done" : "todo", completedAt: nowDone ? Date.now() : undefined } : x));
     if (nowDone) {
+      unlockAudio();
+      playDing();
       const r = (ev?.currentTarget as HTMLElement | undefined)?.getBoundingClientRect();
       celebrate(r ? r.left + r.width / 2 : undefined, r ? r.top + r.height / 2 : undefined);
     }

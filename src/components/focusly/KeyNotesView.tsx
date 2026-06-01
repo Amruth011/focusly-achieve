@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { playDing, playTick, unlockAudio } from "@/lib/sounds";
 
 const swatchBg = ["bg-swatch-1", "bg-swatch-2", "bg-swatch-3", "bg-swatch-4", "bg-swatch-5", "bg-swatch-6"];
 const rotations = ["-rotate-1", "rotate-1", "-rotate-2", "rotate-2", "rotate-0", "-rotate-1"];
@@ -28,10 +29,13 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
     const title = dTitle.trim();
     const text = dText.trim();
     if (!title && !text) return;
+    unlockAudio();
     if (editId) {
       setKeyNotes(keyNotes.map(k => k.id === editId ? { ...k, title, text, color: dColor } : k));
+      playTick();
     } else {
       setKeyNotes([{ id: uid(), title, text, color: dColor, createdAt: Date.now() }, ...keyNotes]);
+      playDing();
     }
     setOpen(false);
   };

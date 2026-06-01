@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { playDing, playTick, unlockAudio } from "@/lib/sounds";
 
 const statusBadge: Record<ProjectStatus, string> = {
   active: "bg-priority-low text-priority-low-fg",
@@ -33,10 +34,13 @@ export function ProjectsView({ newTick }: { newTick: number }) {
   const save = () => {
     const title = dTitle.trim();
     if (!title) return;
+    unlockAudio();
     if (editId) {
       setProjects(projects.map(p => p.id === editId ? { ...p, title, description: dDesc.trim(), status: dStatus } : p));
+      playTick();
     } else {
       setProjects([{ id: uid(), title, description: dDesc.trim(), status: dStatus, createdAt: Date.now() }, ...projects]);
+      playDing();
     }
     setOpen(false);
   };
