@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { renderMarkdown } from "@/lib/markdown";
+import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 const swatchBg = ["bg-swatch-1", "bg-swatch-2", "bg-swatch-3", "bg-swatch-4", "bg-swatch-5", "bg-swatch-6"];
 
