@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { playDing, playTick, unlockAudio } from "@/lib/sounds";
 
 export function WishlistView({ newTick }: { newTick: number }) {
   const { wishes, setWishes } = useStore();
@@ -29,6 +30,7 @@ export function WishlistView({ newTick }: { newTick: number }) {
   const save = () => {
     const name = dName.trim();
     if (!name) return;
+    unlockAudio();
     const link = dLink.trim();
     const validLink = link && (link.startsWith("http://") || link.startsWith("https://")) ? link : (link ? `https://${link}` : undefined);
     const category = dCategory.trim() || "Personal";
@@ -40,14 +42,20 @@ export function WishlistView({ newTick }: { newTick: number }) {
     };
     if (editId) {
       setWishes(wishes.map(w => w.id === editId ? { ...w, ...patch } : w));
+      playTick();
     } else {
       setWishes([{ id: uid(), ...patch, acquired: false, createdAt: Date.now() }, ...wishes]);
+      playDing();
     }
     setOpen(false);
   };
 
   const remove = (id: string) => setWishes(wishes.filter(w => w.id !== id));
-  const toggleDone = (id: string) => setWishes(wishes.map(w => w.id === id ? { ...w, acquired: !w.acquired } : w));
+  const toggleDone = (id: string) => {
+    const w = wishes.find(x => x.id === id);
+    if (w && !w.acquired) { unlockAudio(); playDing(); }
+    setWishes(wishes.map(w => w.id === id ? { ...w, acquired: !w.acquired } : w));
+  };
   const toggleStar = (id: string) => setWishes(wishes.map(w => w.id === id ? { ...w, priority: !w.priority } : w));
   const edit = (w: WishItem) => {
     setEditId(w.id); setDName(w.name); setDCategory(w.category);
