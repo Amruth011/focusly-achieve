@@ -5,7 +5,7 @@ import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { Calendar, Trash2, GripVertical, Plus, X, Tag, Check } from "lucide-react";
 import { celebrate } from "@/lib/confetti";
-import { playTick, playDing, unlockAudio } from "@/lib/sounds";
+import { playTick, playDing, playSwipe, unlockAudio } from "@/lib/sounds";
 import { EmptyState } from "./EmptyState";
 import { useSwipe } from "@/lib/useSwipe";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
