@@ -128,6 +128,8 @@ export function TrackersView({ newTick }: Props) {
   };
 
   const setEntry = (id: string, dateKey: string, patch: TrackerEntry | null) => {
+    unlockAudio();
+    if (patch !== null) playTick();
     setTrackers(trackers.map(t => {
       if (t.id !== id) return t;
       const entries = { ...t.entries };
