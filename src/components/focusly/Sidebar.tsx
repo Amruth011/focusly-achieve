@@ -8,6 +8,11 @@ import { exportBackupJson, parseBackupJson } from "@/lib/exportData";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "@/hooks/use-toast";
+import { playPop, playTick, unlockAudio } from "@/lib/sounds";
+
+const navClick = (s: SectionId, onChange: (s: SectionId) => void) => {
+  unlockAudio(); playPop(); onChange(s);
+};
 
 interface Props {
   active: SectionId;
