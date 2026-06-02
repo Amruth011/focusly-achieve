@@ -4,6 +4,7 @@
 
 let ctx: AudioContext | null = null;
 let unlocked = false;
+let masterGain: GainNode | null = null;
 
 function getCtx(): AudioContext | null {
   try {
@@ -11,6 +12,9 @@ function getCtx(): AudioContext | null {
       const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 1.0;
+      masterGain.connect(ctx.destination);
     }
     return ctx;
   } catch {
@@ -24,16 +28,28 @@ export function unlockAudio() {
   if (!c) return;
   if (c.state === "suspended") c.resume().catch(() => {});
   if (!unlocked) {
-    // Play a near-silent blip to fully unlock
     try {
       const o = c.createOscillator();
       const g = c.createGain();
       g.gain.value = 0.0001;
-      o.connect(g); g.connect(c.destination);
+      o.connect(g); g.connect(masterGain || c.destination);
       o.start(); o.stop(c.currentTime + 0.02);
     } catch {}
     unlocked = true;
   }
+}
+
+// Auto-unlock on the very first user interaction anywhere in the app.
+if (typeof window !== "undefined") {
+  const handler = () => {
+    unlockAudio();
+    window.removeEventListener("pointerdown", handler);
+    window.removeEventListener("keydown", handler);
+    window.removeEventListener("touchstart", handler);
+  };
+  window.addEventListener("pointerdown", handler, { passive: true });
+  window.addEventListener("keydown", handler);
+  window.addEventListener("touchstart", handler, { passive: true });
 }
 
 type Tone = { freq: number; dur: number; type?: OscillatorType; delay?: number; vol?: number };
