@@ -58,6 +58,7 @@ function playSequence(tones: Tone[]) {
   const c = getCtx();
   if (!c) return;
   if (c.state === "suspended") c.resume().catch(() => {});
+  const dest = masterGain || c.destination;
   const t0 = c.currentTime + 0.01;
   tones.forEach((t) => {
     const start = t0 + (t.delay ?? 0);
@@ -65,10 +66,10 @@ function playSequence(tones: Tone[]) {
     const g = c.createGain();
     o.type = t.type ?? "sine";
     o.frequency.value = t.freq;
-    o.connect(g); g.connect(c.destination);
-    const v = t.vol ?? 0.18;
+    o.connect(g); g.connect(dest);
+    const v = (t.vol ?? 0.18) * 2.2;
     g.gain.setValueAtTime(0, start);
-    g.gain.linearRampToValueAtTime(v, start + 0.02);
+    g.gain.linearRampToValueAtTime(Math.min(v, 0.6), start + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0005, start + t.dur);
     o.start(start);
     o.stop(start + t.dur + 0.05);
