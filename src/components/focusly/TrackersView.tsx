@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Minus, Trash2, Target as TargetIcon, Pencil, Check, Circle, CircleDashed } from "lucide-react";
+import { Plus, Minus, Trash2, Target as TargetIcon, Pencil, Check, Circle, CircleDashed, GripVertical, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { celebrate } from "@/lib/confetti";
 import { toast } from "@/hooks/use-toast";
