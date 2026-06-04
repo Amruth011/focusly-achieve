@@ -5,11 +5,11 @@ export type SectionId = "home" | "tasks" | "focus" | "daily" | "trackers" | "sch
 export const sections: { id: SectionId; label: string; icon: LucideIcon }[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "tasks", label: "Tasks", icon: CheckSquare },
-  { id: "focus", label: "Focus", icon: Timer },
-  { id: "wishlist", label: "Goals", icon: GoalIcon },
   { id: "tracker", label: "Tracker", icon: Target },
   { id: "notes", label: "Notes", icon: StickyNote },
   { id: "projects", label: "Projects", icon: FolderKanban },
+  { id: "focus", label: "Focus", icon: Timer },
+  { id: "wishlist", label: "Goals", icon: GoalIcon },
   { id: "keynotes", label: "Pinned", icon: Pin },
 ];
 
