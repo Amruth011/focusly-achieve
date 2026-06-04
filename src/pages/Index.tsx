@@ -21,6 +21,8 @@ import { DailyTrackerView } from "@/components/focusly/DailyTrackerView";
 import { FloatingAgent } from "@/components/focusly/FloatingAgent";
 import { NotificationBell } from "@/components/focusly/NotificationBell";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Plus } from "lucide-react";
+import { playPop, unlockAudio } from "@/lib/sounds";
 
 const Index = () => {
   const { user, loading } = useAuth();
