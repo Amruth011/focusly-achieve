@@ -890,38 +890,65 @@ function ItemDialog({
 }
 
 function TemplatesDialog({
-  open, onOpenChange, templates, onLoad, onDelete,
+  open, onOpenChange, templates, builtIn, onLoad, onDelete,
 }: {
   open: boolean; onOpenChange: (b: boolean) => void;
   templates: Template[];
+  builtIn: { id: string; name: string; description: string; items: Omit<ScheduleItem, "id" | "pausedDates">[] }[];
   onLoad: (t: Template) => void;
   onDelete: (id: string) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-3xl max-w-md">
+      <DialogContent className="rounded-3xl max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-serif">Schedule templates</DialogTitle>
         </DialogHeader>
-        <div className="space-y-2 pt-2 max-h-[60vh] overflow-y-auto">
-          {templates.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-6 text-center">
-              No templates yet. Build a day, then click "Save day".
-            </p>
-          ) : templates.map(t => (
-            <div key={t.id} className="flex items-center gap-2 p-3 rounded-2xl border border-border">
-              <div className="flex-1 min-w-0">
-                <div className="font-medium truncate">{t.name}</div>
-                <div className="text-xs text-muted-foreground">{t.items.length} item{t.items.length === 1 ? "" : "s"}</div>
-              </div>
-              <Button size="sm" variant="outline" className="rounded-xl" onClick={() => onLoad(t)}>
-                <FileDown className="w-3.5 h-3.5 mr-1" /> Load
-              </Button>
-              <button onClick={() => onDelete(t.id)} className="p-2 rounded-xl hover:bg-muted" aria-label="Delete template">
-                <Trash2 className="w-4 h-4 text-muted-foreground" />
-              </button>
+        <div className="space-y-4 pt-2 max-h-[65vh] overflow-y-auto">
+          <div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Starter templates</div>
+            <div className="grid gap-2">
+              {builtIn.map(t => (
+                <div key={t.id} className="flex items-start gap-2 p-3 rounded-2xl border border-border bg-muted/30 hover:bg-muted/50 transition-colors">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium">{t.name}</div>
+                    <div className="text-xs text-muted-foreground">{t.description}</div>
+                    <div className="text-[11px] text-muted-foreground mt-1">{t.items.length} blocks</div>
+                  </div>
+                  <Button size="sm" variant="outline" className="rounded-xl shrink-0"
+                    onClick={() => onLoad({ id: t.id, name: t.name, items: t.items })}>
+                    <FileDown className="w-3.5 h-3.5 mr-1" /> Use
+                  </Button>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+
+          <div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Your templates</div>
+            {templates.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-4 text-center">
+                None yet. Build a day, then click "Save day".
+              </p>
+            ) : (
+              <div className="grid gap-2">
+                {templates.map(t => (
+                  <div key={t.id} className="flex items-center gap-2 p-3 rounded-2xl border border-border">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium truncate">{t.name}</div>
+                      <div className="text-xs text-muted-foreground">{t.items.length} item{t.items.length === 1 ? "" : "s"}</div>
+                    </div>
+                    <Button size="sm" variant="outline" className="rounded-xl" onClick={() => onLoad(t)}>
+                      <FileDown className="w-3.5 h-3.5 mr-1" /> Load
+                    </Button>
+                    <button onClick={() => onDelete(t.id)} className="p-2 rounded-xl hover:bg-muted" aria-label="Delete template">
+                      <Trash2 className="w-4 h-4 text-muted-foreground" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
