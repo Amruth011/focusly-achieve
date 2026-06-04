@@ -352,7 +352,10 @@ function TrackerCard({
             </div>
           </div>
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1 items-center">
+          <span className="p-2 rounded-xl cursor-grab active:cursor-grabbing text-muted-foreground hidden sm:inline-flex" title="Drag to reorder">
+            <GripVertical className="w-4 h-4" />
+          </span>
           <button onClick={onEdit} className="p-2 rounded-xl hover:bg-background/60 transition-colors" aria-label="Edit tracker">
             <Pencil className="w-4 h-4 text-muted-foreground" />
           </button>
