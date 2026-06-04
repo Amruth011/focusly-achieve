@@ -16,6 +16,18 @@ import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 interface Props { newTick: number }
 
+/* ---------- starter habit presets ---------- */
+const HABIT_PRESETS: Array<{ name: string; emoji: string; kind: TrackerKind; target?: number; unit?: string; color: 1|2|3|4|5|6 }> = [
+  { name: "Drink water", emoji: "💧", kind: "count", target: 8, unit: "glasses", color: 2 },
+  { name: "Read", emoji: "📖", kind: "count", target: 20, unit: "pages", color: 4 },
+  { name: "Workout", emoji: "🏋️", kind: "binary", color: 1 },
+  { name: "Meditate", emoji: "🧘", kind: "binary", color: 3 },
+  { name: "Steps", emoji: "🚶", kind: "count", target: 8000, unit: "steps", color: 5 },
+  { name: "Study", emoji: "📚", kind: "count", target: 2, unit: "hours", color: 6 },
+  { name: "Sleep early", emoji: "😴", kind: "binary", color: 3 },
+  { name: "No screens after 10pm", emoji: "📵", kind: "binary", color: 2 },
+];
+
 function todayKey(d = new Date()) {
   const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
