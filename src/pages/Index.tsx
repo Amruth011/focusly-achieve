@@ -100,6 +100,16 @@ const Index = () => {
             </div>
           </div>
         </main>
+        {section !== "home" && section !== "focus" && (
+          <button
+            onClick={() => { unlockAudio(); playPop(); handleNew(); }}
+            aria-label={`New in ${sectionTitles[section]}`}
+            title={`New in ${sectionTitles[section]} (N)`}
+            className="fixed bottom-44 md:bottom-24 right-5 z-40 w-14 h-14 rounded-full bg-foreground text-background shadow-soft hover:shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center"
+          >
+            <Plus className="w-6 h-6" />
+          </button>
+        )}
         <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} onJump={setSection} />
         <FloatingAgent currentSection={section} onJump={setSection} />
       </div>
