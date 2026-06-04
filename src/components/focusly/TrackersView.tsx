@@ -8,13 +8,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Minus, Trash2, Target as TargetIcon, Pencil, Check, Circle, CircleDashed } from "lucide-react";
+import { Plus, Minus, Trash2, Target as TargetIcon, Pencil, Check, Circle, CircleDashed, GripVertical, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { celebrate } from "@/lib/confetti";
 import { toast } from "@/hooks/use-toast";
 import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 interface Props { newTick: number }
+
+/* ---------- starter habit presets ---------- */
+const HABIT_PRESETS: Array<{ name: string; emoji: string; kind: TrackerKind; target?: number; unit?: string; color: 1|2|3|4|5|6 }> = [
+  { name: "Drink water", emoji: "💧", kind: "count", target: 8, unit: "glasses", color: 2 },
+  { name: "Read", emoji: "📖", kind: "count", target: 20, unit: "pages", color: 4 },
+  { name: "Workout", emoji: "🏋️", kind: "binary", color: 1 },
+  { name: "Meditate", emoji: "🧘", kind: "binary", color: 3 },
+  { name: "Steps", emoji: "🚶", kind: "count", target: 8000, unit: "steps", color: 5 },
+  { name: "Study", emoji: "📚", kind: "count", target: 2, unit: "hours", color: 6 },
+  { name: "Sleep early", emoji: "😴", kind: "binary", color: 3 },
+  { name: "No screens after 10pm", emoji: "📵", kind: "binary", color: 2 },
+];
 
 function todayKey(d = new Date()) {
   const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
@@ -144,14 +156,83 @@ export function TrackersView({ newTick }: Props) {
     }));
   };
 
+  const addPreset = (p: typeof HABIT_PRESETS[number]) => {
+    if (trackers.some(t => t.name.toLowerCase() === p.name.toLowerCase())) {
+      toast({ title: "Already added", description: `${p.name} is already in your habits.` });
+      return;
+    }
+    unlockAudio(); playDing();
+    const t: Tracker = {
+      id: uid(), name: p.name, kind: p.kind,
+      target: p.kind === "count" ? p.target : undefined,
+      unit: p.kind === "count" ? p.unit : undefined,
+      emoji: p.emoji, color: p.color, createdAt: Date.now(), entries: {},
+    };
+    setTrackers([t, ...trackers]);
+  };
+
+  // Drag & drop reorder
+  const [dragId, setDragId] = useState<string | null>(null);
+  const onCardDragStart = (id: string) => (e: React.DragEvent) => {
+    setDragId(id);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", id);
+  };
+  const onCardDragOver = (id: string) => (e: React.DragEvent) => {
+    if (!dragId || dragId === id) return;
+    e.preventDefault();
+  };
+  const onCardDrop = (id: string) => (e: React.DragEvent) => {
+    e.preventDefault();
+    if (!dragId || dragId === id) return;
+    const from = trackers.findIndex(t => t.id === dragId);
+    const to = trackers.findIndex(t => t.id === id);
+    if (from < 0 || to < 0) return;
+    const next = [...trackers];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setTrackers(next);
+    setDragId(null);
+    unlockAudio(); playTick();
+  };
+
+  const PresetStrip = () => {
+    const remaining = HABIT_PRESETS.filter(p => !trackers.some(t => t.name.toLowerCase() === p.name.toLowerCase()));
+    if (remaining.length === 0) return null;
+    return (
+      <div className="rounded-3xl border border-border p-4 bg-card">
+        <div className="flex items-center gap-2 mb-2">
+          <Sparkles className="w-4 h-4 text-muted-foreground" />
+          <div className="text-sm font-medium">Starter habits</div>
+          <div className="text-[11px] text-muted-foreground">Tap to add</div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {remaining.map(p => (
+            <button
+              key={p.name}
+              onClick={() => addPreset(p)}
+              className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-xl border border-border hover:bg-muted transition-colors"
+              style={{ background: `hsl(var(--note-${p.color}) / 0.25)` }}
+            >
+              <span>{p.emoji}</span>
+              <span>{p.name}</span>
+              <Plus className="w-3.5 h-3.5 text-muted-foreground" />
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   if (trackers.length === 0) {
     return (
-      <div>
-        <div className="flex justify-end mb-4">
+      <div className="space-y-5">
+        <div className="flex justify-end">
           <Button onClick={() => { reset(); setOpen(true); }} className="rounded-2xl">
             <Plus className="w-4 h-4 mr-1" /> New Tracker
           </Button>
         </div>
+        <PresetStrip />
         <EmptyState message="Create your first tracker — like 'Apply 5 jobs/day' or 'Daily study'." />
         <TrackerDialog
           open={open} onOpenChange={setOpen}
@@ -176,15 +257,26 @@ export function TrackersView({ newTick }: Props) {
         </Button>
       </div>
 
+      <PresetStrip />
+
       <div className="grid gap-4">
         {trackers.map(tr => (
-          <TrackerCard
+          <div
             key={tr.id}
-            tracker={tr}
-            onEdit={() => openEdit(tr)}
-            onDelete={() => removeTracker(tr.id)}
-            onSetEntry={(date, patch) => setEntry(tr.id, date, patch)}
-          />
+            draggable
+            onDragStart={onCardDragStart(tr.id)}
+            onDragOver={onCardDragOver(tr.id)}
+            onDrop={onCardDrop(tr.id)}
+            onDragEnd={() => setDragId(null)}
+            className={cn("transition-opacity", dragId === tr.id && "opacity-50")}
+          >
+            <TrackerCard
+              tracker={tr}
+              onEdit={() => openEdit(tr)}
+              onDelete={() => removeTracker(tr.id)}
+              onSetEntry={(date, patch) => setEntry(tr.id, date, patch)}
+            />
+          </div>
         ))}
       </div>
 
@@ -260,7 +352,10 @@ function TrackerCard({
             </div>
           </div>
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1 items-center">
+          <span className="p-2 rounded-xl cursor-grab active:cursor-grabbing text-muted-foreground hidden sm:inline-flex" title="Drag to reorder">
+            <GripVertical className="w-4 h-4" />
+          </span>
           <button onClick={onEdit} className="p-2 rounded-xl hover:bg-background/60 transition-colors" aria-label="Edit tracker">
             <Pencil className="w-4 h-4 text-muted-foreground" />
           </button>

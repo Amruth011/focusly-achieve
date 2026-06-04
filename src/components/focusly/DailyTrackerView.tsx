@@ -67,6 +67,83 @@ const PRESETS: Preset[] = [
   { key: "workout", title: "Workout",      durationMin: 60,  category: "health",   icon: Dumbbell,  defaultStart: "18:00" },
 ];
 
+/* ---------- built-in starter templates ---------- */
+const mkItem = (
+  title: string, startTime: string, endTime: string, category: Category, repeat: Repeat2 = "daily", notes?: string
+): Omit<ScheduleItem, "id" | "pausedDates"> => ({
+  title, startTime, endTime, category, color: CATEGORY_COLOR[category], repeat, notes,
+});
+const BUILT_IN_TEMPLATES: { id: string; name: string; description: string; items: Omit<ScheduleItem, "id" | "pausedDates">[] }[] = [
+  {
+    id: "tpl-weekday",
+    name: "Weekday Routine",
+    description: "Balanced 9–6 workday with focus blocks and a workout.",
+    items: [
+      mkItem("Wake & ready", "06:30", "07:30", "personal"),
+      mkItem("Deep work", "09:00", "12:00", "work"),
+      mkItem("Lunch", "12:30", "13:30", "personal"),
+      mkItem("Meetings", "14:00", "16:00", "work"),
+      mkItem("Workout", "18:00", "19:00", "health"),
+      mkItem("Sleep", "22:30", "06:30", "health"),
+    ],
+  },
+  {
+    id: "tpl-student",
+    name: "Student Day",
+    description: "Class + study blocks with breaks and review.",
+    items: [
+      mkItem("Wake & ready", "07:00", "08:00", "personal"),
+      mkItem("Class / lectures", "09:00", "12:00", "study"),
+      mkItem("Lunch", "12:30", "13:30", "personal"),
+      mkItem("Self study", "14:00", "17:00", "study"),
+      mkItem("Break", "17:00", "17:30", "personal"),
+      mkItem("Revision", "19:30", "21:00", "study"),
+      mkItem("Sleep", "23:00", "07:00", "health"),
+    ],
+  },
+  {
+    id: "tpl-deepwork",
+    name: "Deep Work Day",
+    description: "Long uninterrupted focus blocks for makers.",
+    items: [
+      mkItem("Morning routine", "06:30", "07:30", "personal"),
+      mkItem("Deep work #1", "08:00", "11:30", "work"),
+      mkItem("Lunch + walk", "11:30", "12:30", "personal"),
+      mkItem("Deep work #2", "13:00", "16:00", "work"),
+      mkItem("Workout", "17:00", "18:00", "health"),
+      mkItem("Reading", "21:00", "22:00", "personal"),
+      mkItem("Sleep", "22:30", "06:30", "health"),
+    ],
+  },
+  {
+    id: "tpl-weekend",
+    name: "Weekend Reset",
+    description: "Slow morning, errands, hobby time and rest.",
+    items: [
+      mkItem("Slow morning", "08:00", "10:00", "personal"),
+      mkItem("Errands", "10:30", "12:30", "personal"),
+      mkItem("Lunch", "13:00", "14:00", "personal"),
+      mkItem("Hobby / project", "15:00", "17:30", "personal"),
+      mkItem("Friends / family", "19:00", "21:00", "personal"),
+      mkItem("Sleep", "23:30", "08:00", "health"),
+    ],
+  },
+  {
+    id: "tpl-fitness",
+    name: "Fitness Focus",
+    description: "Two training sessions with recovery built in.",
+    items: [
+      mkItem("Morning workout", "06:30", "07:45", "health"),
+      mkItem("Breakfast", "08:00", "08:30", "personal"),
+      mkItem("Work block", "09:30", "12:30", "work"),
+      mkItem("Lunch + nap", "13:00", "14:00", "personal"),
+      mkItem("Work block", "14:30", "17:30", "work"),
+      mkItem("Evening session", "18:30", "19:30", "health"),
+      mkItem("Sleep", "22:30", "06:30", "health"),
+    ],
+  },
+];
+
 function itemAppliesOn(item: ScheduleItem, date: Date): boolean {
   if (item.repeat === "none") return false;
   const dk = dateKey(date);
@@ -569,6 +646,7 @@ export function DailyTrackerView({ newTick }: Props) {
         open={tplOpen}
         onOpenChange={setTplOpen}
         templates={store.templates}
+        builtIn={BUILT_IN_TEMPLATES}
         onLoad={loadTemplate}
         onDelete={deleteTemplate}
       />
@@ -812,38 +890,65 @@ function ItemDialog({
 }
 
 function TemplatesDialog({
-  open, onOpenChange, templates, onLoad, onDelete,
+  open, onOpenChange, templates, builtIn, onLoad, onDelete,
 }: {
   open: boolean; onOpenChange: (b: boolean) => void;
   templates: Template[];
+  builtIn: { id: string; name: string; description: string; items: Omit<ScheduleItem, "id" | "pausedDates">[] }[];
   onLoad: (t: Template) => void;
   onDelete: (id: string) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-3xl max-w-md">
+      <DialogContent className="rounded-3xl max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-serif">Schedule templates</DialogTitle>
         </DialogHeader>
-        <div className="space-y-2 pt-2 max-h-[60vh] overflow-y-auto">
-          {templates.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-6 text-center">
-              No templates yet. Build a day, then click "Save day".
-            </p>
-          ) : templates.map(t => (
-            <div key={t.id} className="flex items-center gap-2 p-3 rounded-2xl border border-border">
-              <div className="flex-1 min-w-0">
-                <div className="font-medium truncate">{t.name}</div>
-                <div className="text-xs text-muted-foreground">{t.items.length} item{t.items.length === 1 ? "" : "s"}</div>
-              </div>
-              <Button size="sm" variant="outline" className="rounded-xl" onClick={() => onLoad(t)}>
-                <FileDown className="w-3.5 h-3.5 mr-1" /> Load
-              </Button>
-              <button onClick={() => onDelete(t.id)} className="p-2 rounded-xl hover:bg-muted" aria-label="Delete template">
-                <Trash2 className="w-4 h-4 text-muted-foreground" />
-              </button>
+        <div className="space-y-4 pt-2 max-h-[65vh] overflow-y-auto">
+          <div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Starter templates</div>
+            <div className="grid gap-2">
+              {builtIn.map(t => (
+                <div key={t.id} className="flex items-start gap-2 p-3 rounded-2xl border border-border bg-muted/30 hover:bg-muted/50 transition-colors">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium">{t.name}</div>
+                    <div className="text-xs text-muted-foreground">{t.description}</div>
+                    <div className="text-[11px] text-muted-foreground mt-1">{t.items.length} blocks</div>
+                  </div>
+                  <Button size="sm" variant="outline" className="rounded-xl shrink-0"
+                    onClick={() => onLoad({ id: t.id, name: t.name, items: t.items })}>
+                    <FileDown className="w-3.5 h-3.5 mr-1" /> Use
+                  </Button>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+
+          <div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Your templates</div>
+            {templates.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-4 text-center">
+                None yet. Build a day, then click "Save day".
+              </p>
+            ) : (
+              <div className="grid gap-2">
+                {templates.map(t => (
+                  <div key={t.id} className="flex items-center gap-2 p-3 rounded-2xl border border-border">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium truncate">{t.name}</div>
+                      <div className="text-xs text-muted-foreground">{t.items.length} item{t.items.length === 1 ? "" : "s"}</div>
+                    </div>
+                    <Button size="sm" variant="outline" className="rounded-xl" onClick={() => onLoad(t)}>
+                      <FileDown className="w-3.5 h-3.5 mr-1" /> Load
+                    </Button>
+                    <button onClick={() => onDelete(t.id)} className="p-2 rounded-xl hover:bg-muted" aria-label="Delete template">
+                      <Trash2 className="w-4 h-4 text-muted-foreground" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
