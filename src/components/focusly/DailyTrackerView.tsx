@@ -67,6 +67,83 @@ const PRESETS: Preset[] = [
   { key: "workout", title: "Workout",      durationMin: 60,  category: "health",   icon: Dumbbell,  defaultStart: "18:00" },
 ];
 
+/* ---------- built-in starter templates ---------- */
+const mkItem = (
+  title: string, startTime: string, endTime: string, category: Category, repeat: Repeat2 = "daily", notes?: string
+): Omit<ScheduleItem, "id" | "pausedDates"> => ({
+  title, startTime, endTime, category, color: CATEGORY_COLOR[category], repeat, notes,
+});
+const BUILT_IN_TEMPLATES: { id: string; name: string; description: string; items: Omit<ScheduleItem, "id" | "pausedDates">[] }[] = [
+  {
+    id: "tpl-weekday",
+    name: "Weekday Routine",
+    description: "Balanced 9–6 workday with focus blocks and a workout.",
+    items: [
+      mkItem("Wake & ready", "06:30", "07:30", "personal"),
+      mkItem("Deep work", "09:00", "12:00", "work"),
+      mkItem("Lunch", "12:30", "13:30", "personal"),
+      mkItem("Meetings", "14:00", "16:00", "work"),
+      mkItem("Workout", "18:00", "19:00", "health"),
+      mkItem("Sleep", "22:30", "06:30", "health"),
+    ],
+  },
+  {
+    id: "tpl-student",
+    name: "Student Day",
+    description: "Class + study blocks with breaks and review.",
+    items: [
+      mkItem("Wake & ready", "07:00", "08:00", "personal"),
+      mkItem("Class / lectures", "09:00", "12:00", "study"),
+      mkItem("Lunch", "12:30", "13:30", "personal"),
+      mkItem("Self study", "14:00", "17:00", "study"),
+      mkItem("Break", "17:00", "17:30", "personal"),
+      mkItem("Revision", "19:30", "21:00", "study"),
+      mkItem("Sleep", "23:00", "07:00", "health"),
+    ],
+  },
+  {
+    id: "tpl-deepwork",
+    name: "Deep Work Day",
+    description: "Long uninterrupted focus blocks for makers.",
+    items: [
+      mkItem("Morning routine", "06:30", "07:30", "personal"),
+      mkItem("Deep work #1", "08:00", "11:30", "work"),
+      mkItem("Lunch + walk", "11:30", "12:30", "personal"),
+      mkItem("Deep work #2", "13:00", "16:00", "work"),
+      mkItem("Workout", "17:00", "18:00", "health"),
+      mkItem("Reading", "21:00", "22:00", "personal"),
+      mkItem("Sleep", "22:30", "06:30", "health"),
+    ],
+  },
+  {
+    id: "tpl-weekend",
+    name: "Weekend Reset",
+    description: "Slow morning, errands, hobby time and rest.",
+    items: [
+      mkItem("Slow morning", "08:00", "10:00", "personal"),
+      mkItem("Errands", "10:30", "12:30", "personal"),
+      mkItem("Lunch", "13:00", "14:00", "personal"),
+      mkItem("Hobby / project", "15:00", "17:30", "personal"),
+      mkItem("Friends / family", "19:00", "21:00", "personal"),
+      mkItem("Sleep", "23:30", "08:00", "health"),
+    ],
+  },
+  {
+    id: "tpl-fitness",
+    name: "Fitness Focus",
+    description: "Two training sessions with recovery built in.",
+    items: [
+      mkItem("Morning workout", "06:30", "07:45", "health"),
+      mkItem("Breakfast", "08:00", "08:30", "personal"),
+      mkItem("Work block", "09:30", "12:30", "work"),
+      mkItem("Lunch + nap", "13:00", "14:00", "personal"),
+      mkItem("Work block", "14:30", "17:30", "work"),
+      mkItem("Evening session", "18:30", "19:30", "health"),
+      mkItem("Sleep", "22:30", "06:30", "health"),
+    ],
+  },
+];
+
 function itemAppliesOn(item: ScheduleItem, date: Date): boolean {
   if (item.repeat === "none") return false;
   const dk = dateKey(date);
