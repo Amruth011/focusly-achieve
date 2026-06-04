@@ -650,12 +650,6 @@ export function DailyTrackerView({ newTick }: Props) {
         onLoad={loadTemplate}
         onDelete={deleteTemplate}
       />
-        open={tplOpen}
-        onOpenChange={setTplOpen}
-        templates={store.templates}
-        onLoad={loadTemplate}
-        onDelete={deleteTemplate}
-      />
 
       <MoveDialog
         item={moveItem}
