@@ -646,6 +646,13 @@ export function DailyTrackerView({ newTick }: Props) {
         open={tplOpen}
         onOpenChange={setTplOpen}
         templates={store.templates}
+        builtIn={BUILT_IN_TEMPLATES}
+        onLoad={loadTemplate}
+        onDelete={deleteTemplate}
+      />
+        open={tplOpen}
+        onOpenChange={setTplOpen}
+        templates={store.templates}
         onLoad={loadTemplate}
         onDelete={deleteTemplate}
       />
