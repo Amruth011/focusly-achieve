@@ -1,8 +1,8 @@
-# Focusly
+# Focusly Achieve
 
-> Focusly is a calm, private productivity space for tasks, notes, projects, wishlists, and key notes — synced to your Google account.
+> Focusly Achieve is a calm, private productivity space for tasks, notes, projects, wishlists, and key notes — synced to your Google account.
 
-Focusly helps individuals organize their day with a soft, minimal interface. All data is stored privately per Google account; signing in with a different email shows an empty workspace until you add your own items.
+Focusly Achieve helps individuals organize their day with a soft, minimal interface. All data is stored privately per Google account; signing in with a different email shows an empty workspace until you add your own items.
 
 ## Pages
 

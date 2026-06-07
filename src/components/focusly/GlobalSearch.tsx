@@ -42,7 +42,7 @@ export function GlobalSearch({ open, onOpenChange, onJump }: Props) {
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Search across Focusly…" value={q} onValueChange={setQ} />
+      <CommandInput placeholder="Search across Focusly Achieve…" value={q} onValueChange={setQ} />
       <CommandList>
         <CommandEmpty>No results.</CommandEmpty>
         {matches.tasks.length > 0 && (

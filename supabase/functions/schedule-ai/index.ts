@@ -1,4 +1,4 @@
-// Focusly AI agent — translates natural language into structured actions
+// Focusly Achieve AI agent — translates natural language into structured actions
 // for tasks, schedule, daily logs, trackers, projects, notes, goals, key notes.
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
       ? `\nThe user is currently on the "${currentSection}" page. Strongly prefer actions for that section. e.g. if on "Projects", "add lumina" means add_project with title "lumina" — NOT add_task.`
       : "";
 
-    const system = `You are Focusly's AI agent. Translate the user's request into one or more structured actions via the apply_actions tool. Always emit the matching action(s) — never just acknowledge.
+    const system = `You are Focusly Achieve's AI agent. Translate the user's request into one or more structured actions via the apply_actions tool. Always emit the matching action(s) — never just acknowledge.
 
 Allowed actions (use these EXACT strings):
 SCHEDULE (Daily Tracker):
@@ -121,7 +121,7 @@ ${trackersList}`;
         type: "function",
         function: {
           name: "apply_actions",
-          description: "Apply a batch of actions across Focusly modules.",
+          description: "Apply a batch of actions across Focusly Achieve modules.",
           parameters: {
             type: "object",
             properties: {
