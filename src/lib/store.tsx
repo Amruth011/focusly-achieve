@@ -20,7 +20,7 @@ interface Store {
 const Ctx = createContext<Store | null>(null);
 
 const seedTasks = (): Task[] => [
-  { id: uid(), title: "Welcome to Focusly ✨", note: "Drag me between columns", priority: "medium", status: "todo", createdAt: Date.now() },
+  { id: uid(), title: "Welcome to Focusly Achieve ✨", note: "Drag me between columns", priority: "medium", status: "todo", createdAt: Date.now() },
   { id: uid(), title: "Plan the week", priority: "high", status: "in-progress", createdAt: Date.now() },
   { id: uid(), title: "Read for 20 minutes", priority: "low", status: "done", createdAt: Date.now() },
 ];

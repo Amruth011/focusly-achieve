@@ -32,7 +32,7 @@ export function Sidebar({ active, onChange }: Props) {
     const text = await f.text();
     const data = parseBackupJson(text);
     e.target.value = "";
-    if (!data) { toast({ title: "Import failed", description: "That doesn't look like a Focusly backup." }); return; }
+    if (!data) { toast({ title: "Import failed", description: "That doesn't look like a Focusly Achieve backup." }); return; }
     if (!confirm("Replace your current data with this backup? This cannot be undone.")) return;
     setTasks(data.tasks || []); setNotes(data.notes || []); setProjects(data.projects || []);
     setWishes(data.wishes || []); setKeyNotes(data.keyNotes || []); setDailyLogs(data.dailyLogs || []);
@@ -49,7 +49,7 @@ export function Sidebar({ active, onChange }: Props) {
             <Sparkles className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="font-serif text-xl leading-none">Focusly — Your calm space</h1>
+            <h1 className="font-serif text-xl leading-none">Focusly Achieve</h1>
             <p className="text-[11px] text-muted-foreground mt-0.5">your calm space</p>
           </div>
         </div>

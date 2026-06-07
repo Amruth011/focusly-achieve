@@ -443,7 +443,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
               <Wand2 className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <div className="font-serif text-sm leading-tight">Focusly Agent</div>
+              <div className="font-serif text-sm leading-tight">Focusly Achieve Agent</div>
               <div className="text-[10px] text-muted-foreground">
                 {currentSection ? `On ${SECTION_LABEL[currentSection]} · works across Tasks, Focus, Tracker, Notes, Projects, Pinned, Daily Log, Goals` : "Tasks · Tracker · Notes · Projects · Pinned · Daily Log · Goals"}
               </div>
