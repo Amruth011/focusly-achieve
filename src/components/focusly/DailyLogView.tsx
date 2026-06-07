@@ -196,7 +196,7 @@ export function DailyLogView({ newTick }: { newTick: number }) {
           {groups.map(([date, items]) => (
             <div key={date}>
               <div className="flex items-baseline gap-3 mb-2">
-                <h4 className="font-serif text-lg">{new Date(date + "T00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h4>
+                <h3 className="font-serif text-lg">{new Date(date + "T00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h3>
                 <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "entry" : "entries"}</span>
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -208,11 +208,11 @@ export function DailyLogView({ newTick }: { newTick: number }) {
                         <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-medium text-foreground/80", cat.chip)}>{cat.label}</span>
                         <div className="flex items-center gap-2">
                           {d.mood && <span title="Mood">{MOOD_EMOJI[d.mood - 1]}</span>}
-                          <button onClick={e => { e.stopPropagation(); edit(d); }} className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-foreground transition-soft"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button onClick={e => { e.stopPropagation(); remove(d.id); }} className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-destructive transition-soft"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button onClick={e => { e.stopPropagation(); edit(d); }} aria-label="Edit entry" className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-foreground transition-soft"><Pencil className="w-3.5 h-3.5" /></button>
+                          <button onClick={e => { e.stopPropagation(); remove(d.id); }} aria-label="Delete entry" className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-destructive transition-soft"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </div>
-                      <h3 className="font-serif text-base leading-snug mb-1">{d.title || "Untitled"}</h3>
+                      <h4 className="font-serif text-base leading-snug mb-1">{d.title || "Untitled"}</h4>
                       {d.body && (
                         <div
                           className="text-sm text-foreground/75 line-clamp-3 prose-sm max-w-none"
@@ -261,7 +261,7 @@ export function DailyLogView({ newTick }: { newTick: number }) {
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Mood:</span>
               {[1, 2, 3, 4, 5].map(m => (
-                <button key={m} type="button" onClick={() => setDMood(m as DailyLog["mood"])} className={cn("w-8 h-8 rounded-full text-lg transition-soft hover:bg-muted", dMood === m && "bg-muted ring-2 ring-foreground/40")}>
+                <button key={m} type="button" onClick={() => setDMood(m as DailyLog["mood"])} aria-label={`Mood ${m} of 5`} className={cn("w-8 h-8 rounded-full text-lg transition-soft hover:bg-muted", dMood === m && "bg-muted ring-2 ring-foreground/40")}>
                   {MOOD_EMOJI[m - 1]}
                 </button>
               ))}

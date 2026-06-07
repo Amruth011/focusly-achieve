@@ -105,10 +105,10 @@ export function ProjectsView({ newTick }: { newTick: number }) {
           <div className="space-y-2">
             {myTasks.map(t => (
               <div key={t.id} className="flex items-center gap-3 p-3 rounded-xl bg-background border border-border">
-                <input type="checkbox" checked={t.status === "done"} onChange={() => setTasks(tasks.map(x => x.id === t.id ? { ...x, status: x.status === "done" ? "todo" : "done" } : x))} className="accent-primary" />
+                <input type="checkbox" checked={t.status === "done"} onChange={() => setTasks(tasks.map(x => x.id === t.id ? { ...x, status: x.status === "done" ? "todo" : "done" } : x))} className="accent-primary" aria-label={`Mark task ${t.title} as done`} />
                 <span className={cn("flex-1 text-sm", t.status === "done" && "line-through text-muted-foreground")}>{t.title}</span>
-                <button onClick={() => cycleStatus(t)} className="text-[10px] px-2 py-1 rounded-full bg-muted text-muted-foreground capitalize hover:bg-accent">{t.status}</button>
-                <button onClick={() => setTasks(tasks.filter(x => x.id !== t.id))} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => cycleStatus(t)} aria-label={`Change status, currently ${t.status}`} className="text-[10px] px-2 py-1 rounded-full bg-muted text-muted-foreground capitalize hover:bg-accent">{t.status}</button>
+                <button onClick={() => setTasks(tasks.filter(x => x.id !== t.id))} aria-label="Delete task" className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             ))}
             {myTasks.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">No tasks for this project yet.</p>}
@@ -136,8 +136,8 @@ export function ProjectsView({ newTick }: { newTick: number }) {
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-soft">
-                <button onClick={e => { e.stopPropagation(); edit(p); }} className="text-xs text-muted-foreground hover:text-foreground">Edit</button>
-                <button onClick={e => { e.stopPropagation(); remove(p.id); }} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={e => { e.stopPropagation(); edit(p); }} aria-label={`Edit project ${p.title}`} className="text-xs text-muted-foreground hover:text-foreground">Edit</button>
+                <button onClick={e => { e.stopPropagation(); remove(p.id); }} aria-label={`Delete project ${p.title}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}
