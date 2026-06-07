@@ -14,4 +14,4 @@ User-agent: *
 Allow: /
 Disallow: /auth
 
-Sitemap: https://amruthstaskmanager.lovable.app/sitemap.xml
+Sitemap: https://focusly-achieve.lovable.app/sitemap.xml
