@@ -121,7 +121,7 @@ ${trackersList}`;
         type: "function",
         function: {
           name: "apply_actions",
-          description: "Apply a batch of actions across Focusly modules.",
+          description: "Apply a batch of actions across Focusly Achieve modules.",
           parameters: {
             type: "object",
             properties: {
