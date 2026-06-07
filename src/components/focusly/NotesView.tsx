@@ -107,7 +107,7 @@ export function NotesView({ newTick }: { newTick: number }) {
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Color:</span>
               {[1, 2, 3, 4, 5, 6].map(c => (
-                <button key={c} onClick={() => setDColor(c as Note["color"])} className={cn("w-7 h-7 rounded-full transition-soft", swatchBg[c - 1], dColor === c && "ring-2 ring-foreground ring-offset-2 ring-offset-background")} />
+                <button key={c} onClick={() => setDColor(c as Note["color"])} aria-label={`Note color ${c}`} className={cn("w-7 h-7 rounded-full transition-soft", swatchBg[c - 1], dColor === c && "ring-2 ring-foreground ring-offset-2 ring-offset-background")} />
               ))}
             </div>
           </div>
