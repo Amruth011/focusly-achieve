@@ -147,6 +147,9 @@ export function Sidebar({ active, onChange }: Props) {
           <div className="text-[11px] text-muted-foreground px-2">
             ⌘K search · N new · Esc close
           </div>
+          <div className="text-[10px] text-muted-foreground/80 px-2 pt-1 border-t border-sidebar-border/60 mt-2">
+            Made by <span className="font-medium text-foreground/80">Amruth</span> — founder of Lumina &amp; Huntboard
+          </div>
         </div>
       </aside>
 

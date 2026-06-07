@@ -72,6 +72,9 @@ const Auth = () => {
         <p className="text-xs text-muted-foreground mt-6">
           Your data is stored privately and only you can see it.
         </p>
+        <p className="text-[11px] text-muted-foreground/80 mt-4 pt-4 border-t border-border">
+          Made by <span className="font-medium text-foreground/80">Amruth</span> — founder of Lumina &amp; Huntboard
+        </p>
       </div>
     </main>
   );

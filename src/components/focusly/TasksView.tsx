@@ -210,9 +210,9 @@ export function TasksView({ newTick }: { newTick: number }) {
               <div className="space-y-1.5 mb-2">
                 {dSubs.map(s => (
                   <div key={s.id} className="flex items-center gap-2 group">
-                    <input type="checkbox" checked={s.done} onChange={() => toggleSub(s.id)} className="accent-primary" />
+                    <input type="checkbox" checked={s.done} onChange={() => toggleSub(s.id)} className="accent-primary" aria-label={`Mark subtask ${s.title} as done`} />
                     <span className={cn("flex-1 text-sm", s.done && "line-through text-muted-foreground")}>{s.title}</span>
-                    <button onClick={() => removeSub(s.id)} className="opacity-50 hover:opacity-100 hover:text-destructive transition-soft">
+                    <button onClick={() => removeSub(s.id)} aria-label="Remove subtask" className="opacity-50 hover:opacity-100 hover:text-destructive transition-soft">
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -230,7 +230,7 @@ export function TasksView({ newTick }: { newTick: number }) {
                 {dTags.map(tg => (
                   <span key={tg} className="text-[11px] bg-accent text-accent-foreground px-2 py-0.5 rounded-md flex items-center gap-1">
                     #{tg}
-                    <button onClick={() => removeTag(tg)} className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
+                    <button onClick={() => removeTag(tg)} aria-label={`Remove tag ${tg}`} className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
                   </span>
                 ))}
                 {dTags.length === 0 && <span className="text-[11px] text-muted-foreground">No tags yet.</span>}
@@ -310,6 +310,7 @@ function TaskCard({
             checked={isDone}
             onClick={e => e.stopPropagation()}
             onChange={(e) => onToggleDone(e as any)}
+            aria-label={isDone ? `Mark task ${task.title} as not done` : `Mark task ${task.title} as done`}
             className="mt-1 accent-primary"
           />
           <div className="flex-1 min-w-0">

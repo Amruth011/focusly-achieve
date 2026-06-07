@@ -63,7 +63,7 @@ export function NotesView({ newTick }: { newTick: number }) {
             <div key={n.id} onClick={() => edit(n)} className={cn("group break-inside-avoid mb-4 rounded-2xl p-4 cursor-pointer hover:shadow-md transition-soft", swatchBg[n.color - 1])}>
               <div className="flex items-start justify-between gap-2 mb-1">
                 <h3 className="font-serif text-lg leading-tight text-foreground">{n.title || "Untitled"}</h3>
-                <button onClick={e => { e.stopPropagation(); togglePin(n.id); }} className={cn("p-1 rounded-lg transition-soft", n.pinned ? "text-foreground" : "text-foreground/30 hover:text-foreground")}>
+                <button onClick={e => { e.stopPropagation(); togglePin(n.id); }} aria-label={n.pinned ? "Unpin note" : "Pin note"} className={cn("p-1 rounded-lg transition-soft", n.pinned ? "text-foreground" : "text-foreground/30 hover:text-foreground")}>
                   <Pin className={cn("w-4 h-4", n.pinned && "fill-current")} />
                 </button>
               </div>
@@ -75,7 +75,7 @@ export function NotesView({ newTick }: { newTick: number }) {
               )}
               <div className="flex items-center justify-between mt-3">
                 <span className="text-[10px] text-foreground/50">{new Date(n.createdAt).toLocaleDateString()}</span>
-                <button onClick={e => { e.stopPropagation(); remove(n.id); }} className="opacity-0 group-hover:opacity-100 transition-soft text-foreground/40 hover:text-destructive">
+                <button onClick={e => { e.stopPropagation(); remove(n.id); }} aria-label="Delete note" className="opacity-0 group-hover:opacity-100 transition-soft text-foreground/40 hover:text-destructive">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -107,7 +107,7 @@ export function NotesView({ newTick }: { newTick: number }) {
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Color:</span>
               {[1, 2, 3, 4, 5, 6].map(c => (
-                <button key={c} onClick={() => setDColor(c as Note["color"])} className={cn("w-7 h-7 rounded-full transition-soft", swatchBg[c - 1], dColor === c && "ring-2 ring-foreground ring-offset-2 ring-offset-background")} />
+                <button key={c} onClick={() => setDColor(c as Note["color"])} aria-label={`Note color ${c}`} className={cn("w-7 h-7 rounded-full transition-soft", swatchBg[c - 1], dColor === c && "ring-2 ring-foreground ring-offset-2 ring-offset-background")} />
               ))}
             </div>
           </div>
