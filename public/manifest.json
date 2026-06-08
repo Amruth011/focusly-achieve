@@ -1,0 +1,27 @@
+{
+  "name": "Focusly Achieve — Calm Productivity",
+  "short_name": "Focusly",
+  "description": "Calm productivity app for tasks, notes, projects, wishlists, habits and reminders.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#faf7f2",
+  "theme_color": "#0f172a",
+  "lang": "en",
+  "categories": ["productivity", "lifestyle", "utilities"],
+  "icons": [
+    { "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" },
+    { "src": "/favicon.ico", "sizes": "192x192", "type": "image/x-icon", "purpose": "any" },
+    { "src": "/favicon.ico", "sizes": "512x512", "type": "image/x-icon", "purpose": "any maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d4e174d2-0365-4e3d-9621-2efca854be8d/id-preview-01b1edd3--d3a818b8-c5b6-4405-b6f2-81eb36eb3c26.lovable.app-1777916118190.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Focusly Achieve dashboard"
+    }
+  ]
+}
