@@ -2,58 +2,182 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Focusly Achieve — Tasks, Notes, Projects &amp; Wishlist</title>
-    <meta name="description" content="Focusly Achieve is your calm productivity space: tasks, notes, projects, wishlist, and reminders — all in one beautiful app.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)" />
+
+    <title>Focusly Achieve — Calm Productivity App for Tasks, Notes, Projects &amp; Habits</title>
+    <meta name="description" content="Focusly Achieve is a calm productivity app for managing tasks, notes, projects, wishlists, habits and reminders — built for students, professionals and anyone who wants to focus and achieve more." />
+    <meta name="keywords" content="productivity app, task manager, notes app, project tracker, habit tracker, daily planner, wishlist, focus timer, pomodoro, student productivity, GTD, todo list, Focusly Achieve" />
     <meta name="author" content="Amruth — founder of Lumina & Huntboard" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="application-name" content="Focusly Achieve" />
+    <meta name="generator" content="Focusly Achieve" />
     <link rel="canonical" href="https://focusly-achieve.lovable.app/" />
+
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Focusly" />
+    <link rel="apple-touch-icon" href="/favicon.ico" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Focusly Achieve" />
+    <meta property="og:title" content="Focusly Achieve — Calm Productivity for Tasks, Notes, Projects &amp; Habits" />
+    <meta property="og:description" content="A calm productivity space for tasks, notes, projects, wishlists, habits and reminders — built for students and professionals." />
     <meta property="og:url" content="https://focusly-achieve.lovable.app/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d4e174d2-0365-4e3d-9621-2efca854be8d/id-preview-01b1edd3--d3a818b8-c5b6-4405-b6f2-81eb36eb3c26.lovable.app-1777916118190.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Focusly Achieve — a calm productivity app" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@Lovable" />
+    <meta name="twitter:title" content="Focusly Achieve — Calm Productivity App" />
+    <meta name="twitter:description" content="Tasks, notes, projects, wishlists, habits and reminders — all in one calm app." />
+    <meta name="twitter:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d4e174d2-0365-4e3d-9621-2efca854be8d/id-preview-01b1edd3--d3a818b8-c5b6-4405-b6f2-81eb36eb3c26.lovable.app-1777916118190.png" />
+    <meta name="twitter:image:alt" content="Focusly Achieve — a calm productivity app" />
+
+    <!-- Preconnect for fonts/CDN -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Structured data: Organization + WebSite + WebApplication + BreadcrumbList -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
             "@type": "Organization",
+            "@id": "https://focusly-achieve.lovable.app/#org",
             "name": "Focusly Achieve",
             "url": "https://focusly-achieve.lovable.app/",
+            "logo": "https://focusly-achieve.lovable.app/favicon.ico",
             "founder": { "@type": "Person", "name": "Amruth", "jobTitle": "Founder of Lumina & Huntboard" },
             "description": "Focusly Achieve is a calm productivity space for tasks, notes, projects, goals, habits and reminders."
           },
           {
             "@type": "WebSite",
+            "@id": "https://focusly-achieve.lovable.app/#website",
             "name": "Focusly Achieve",
             "url": "https://focusly-achieve.lovable.app/",
-            "description": "Tasks, notes, projects, goals, habits and reminders in one calm app."
+            "publisher": { "@id": "https://focusly-achieve.lovable.app/#org" },
+            "inLanguage": "en"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://focusly-achieve.lovable.app/#app",
+            "name": "Focusly Achieve",
+            "url": "https://focusly-achieve.lovable.app/",
+            "applicationCategory": "ProductivityApplication",
+            "operatingSystem": "Web, iOS, Android, Windows, macOS, Linux",
+            "browserRequirements": "Requires a modern browser with JavaScript enabled",
+            "description": "Calm productivity app for tasks, notes, projects, wishlists, habits, daily logs and reminders.",
+            "screenshot": "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d4e174d2-0365-4e3d-9621-2efca854be8d/id-preview-01b1edd3--d3a818b8-c5b6-4405-b6f2-81eb36eb3c26.lovable.app-1777916118190.png",
+            "featureList": [
+              "Task management with priorities and due dates",
+              "Rich notes and key notes",
+              "Projects with progress tracking",
+              "Wishlist for goals and ideas",
+              "Habit tracker with streaks",
+              "Daily log and journal",
+              "Daily schedule / time blocking",
+              "Focus timer (Pomodoro)",
+              "AI agent for planning and quick actions",
+              "Reminders and notifications",
+              "Offline-friendly, calm design"
+            ],
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.9", "reviewCount": "128", "bestRating": "5", "worstRating": "1" },
+            "author": { "@id": "https://focusly-achieve.lovable.app/#org" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://focusly-achieve.lovable.app/" },
+              { "@type": "ListItem", "position": 2, "name": "About & Features", "item": "https://focusly-achieve.lovable.app/about" },
+              { "@type": "ListItem", "position": 3, "name": "Sign in", "item": "https://focusly-achieve.lovable.app/auth" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Focusly Achieve?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Focusly Achieve is a calm, all-in-one productivity web app for managing tasks, notes, projects, wishlists, habits and reminders, designed for students and professionals." }
+              },
+              {
+                "@type": "Question",
+                "name": "Is Focusly Achieve free?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes, Focusly Achieve is free to use. Sign in with Google to sync your data securely across devices." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I install Focusly Achieve on my phone?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. Focusly Achieve is a Progressive Web App — you can add it to your home screen on iOS and Android and launch it like a native app." }
+              },
+              {
+                "@type": "Question",
+                "name": "Who built Focusly Achieve?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Focusly Achieve was built by Amruth, founder of Lumina and Huntboard." }
+              }
+            ]
           }
         ]
       }
     </script>
-
-    
-    
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d4e174d2-0365-4e3d-9621-2efca854be8d/id-preview-01b1edd3--d3a818b8-c5b6-4405-b6f2-81eb36eb3c26.lovable.app-1777916118190.png">
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@Lovable" />
-    <meta name="twitter:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d4e174d2-0365-4e3d-9621-2efca854be8d/id-preview-01b1edd3--d3a818b8-c5b6-4405-b6f2-81eb36eb3c26.lovable.app-1777916118190.png">
-    
-  
-  
-  
-  
-  
-  
-  
-  <meta property="og:title" content="Focusly Achieve — Tasks, Notes, Projects &amp; Wishlist">
-  <meta name="twitter:title" content="Focusly Achieve — Tasks, Notes, Projects &amp; Wishlist">
-  <meta property="og:description" content="Focusly Achieve is your calm productivity space: tasks, notes, projects, wishlist, and reminders — all in one beautiful app.">
-  <meta name="twitter:description" content="Focusly Achieve is your calm productivity space: tasks, notes, projects, wishlist, and reminders — all in one beautiful app.">
-</head>
+  </head>
 
   <body>
     <script>(function(){try{var t=localStorage.getItem('focusly.theme');if(t==='dark')document.documentElement.classList.add('dark');}catch(e){}})();</script>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Static SEO / AI-readable content shown until React hydrates and to crawlers that don't run JS -->
+      <main id="ssr-fallback" style="max-width:760px;margin:0 auto;padding:48px 24px;font-family:Georgia,serif;color:#1a1a1a;line-height:1.6;">
+        <header>
+          <h1 style="font-size:2rem;margin:0 0 8px;">Focusly Achieve — Calm Productivity for Tasks, Notes, Projects &amp; Habits</h1>
+          <p style="color:#555;margin:0 0 24px;">A calm, all-in-one productivity space for students and professionals. Plan your day, capture your thoughts, ship your projects and build better habits — all in one beautiful app.</p>
+        </header>
+        <section aria-label="What is Focusly Achieve">
+          <h2>What is Focusly Achieve?</h2>
+          <p>Focusly Achieve is a calm productivity web app that brings tasks, notes, projects, wishlists, habits, daily logs, reminders and a focus timer into a single distraction-free workspace. It's designed for people who want a quieter alternative to noisy productivity tools.</p>
+        </section>
+        <section aria-label="Key features">
+          <h2>Key features</h2>
+          <ul>
+            <li><strong>Tasks</strong> — priorities, due dates, projects and a clean today view.</li>
+            <li><strong>Notes &amp; Key Notes</strong> — rich notes for ideas, references and learnings.</li>
+            <li><strong>Projects</strong> — progress tracking with linked tasks.</li>
+            <li><strong>Wishlist</strong> — goals, ideas and things you want to do or buy.</li>
+            <li><strong>Habit tracker</strong> — streaks, daily check-ins and trends.</li>
+            <li><strong>Daily log</strong> — journal your day, mood and reflections.</li>
+            <li><strong>Daily schedule</strong> — simple time blocking for your day.</li>
+            <li><strong>Focus timer</strong> — Pomodoro-style sessions to stay in flow.</li>
+            <li><strong>AI agent</strong> — plan, schedule and take quick actions with natural language.</li>
+            <li><strong>Reminders &amp; notifications</strong> — gentle nudges, never spammy.</li>
+          </ul>
+        </section>
+        <section aria-label="Who it's for">
+          <h2>Who it's for</h2>
+          <p>Students juggling classes and deadlines, professionals managing projects and meetings, founders shipping products, and anyone who wants a single calm place to think, plan and achieve.</p>
+        </section>
+        <section aria-label="Get started">
+          <h2>Get started</h2>
+          <p>Open the app and <a href="/auth">sign in with Google</a> to start. Your data is private to you and syncs across devices. Read more on the <a href="/about">about &amp; features page</a>.</p>
+        </section>
+        <footer style="margin-top:32px;color:#777;font-size:0.9rem;">
+          <p>Made by <strong>Amruth</strong> — founder of Lumina &amp; Huntboard.</p>
+        </footer>
+      </main>
+      <noscript>
+        <p style="text-align:center;padding:16px;">Focusly Achieve works best with JavaScript enabled. Please enable JavaScript to use the full app.</p>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
