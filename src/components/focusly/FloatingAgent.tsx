@@ -308,8 +308,8 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         nextMasterplan = {
           ...nextMasterplan,
           tasks: nextMasterplan.tasks.filter((task) => task.id !== id),
-          history: Object.fromEntries(Object.entries(nextMasterplan.history).map(([date, values]) => [date, Object.fromEntries(Object.entries(values).filter(([key]) => key !== id))])),
-          plan: Object.fromEntries(Object.entries(nextMasterplan.plan).map(([date, values]) => [date, Object.fromEntries(Object.entries(values).filter(([key]) => key !== id))])),
+          history: Object.fromEntries(Object.entries(nextMasterplan.history).map(([date, values]) => [date, Object.fromEntries(Object.entries(values).filter(([key]) => key !== id))])) as typeof nextMasterplan.history,
+          plan: Object.fromEntries(Object.entries(nextMasterplan.plan).map(([date, values]) => [date, Object.fromEntries(Object.entries(values).filter(([key]) => key !== id))])) as typeof nextMasterplan.plan,
         };
         masterplanOps++;
       } else if (a.action === "log_masterplan") {
@@ -325,7 +325,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
               ...(nextMasterplan.history[date] ?? {}),
               [id]: hours,
             },
-          },
+          } as typeof nextMasterplan.history,
         };
         masterplanOps++;
       } else if (a.action === "set_masterplan_cell") {
@@ -334,7 +334,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         const date = typeof a.date === "string" ? a.date : todayPlanDate;
         if (!id || hours === undefined) continue;
         const day = { ...(nextMasterplan.plan[date] ?? {}), [id]: hours };
-        nextMasterplan = { ...nextMasterplan, plan: { ...nextMasterplan.plan, [date]: day } };
+        nextMasterplan = { ...nextMasterplan, plan: { ...nextMasterplan.plan, [date]: day } as typeof nextMasterplan.plan };
         masterplanOps++;
       }
     }
