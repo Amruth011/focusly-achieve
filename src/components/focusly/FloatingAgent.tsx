@@ -436,6 +436,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           prompt: text || raw,
           currentItems: items,
           currentTasks: tasks.slice(0, 25).map(t => ({ id: t.id, title: t.title, priority: t.priority, status: t.status })),
+          currentMasterplan: masterplan.tasks.slice(0, 50).map(t => ({ id: t.id, title: t.title, scheduled: t.scheduled, emoji: t.emoji })),
           currentLogs: dailyLogs.slice(0, 15).map(l => ({ id: l.id, date: l.date, category: l.category, title: l.title })),
           currentTrackers: trackers.map(t => ({ id: t.id, name: t.name, kind: t.kind, target: t.target, unit: t.unit })),
           currentProjects: projects.slice(0, 25).map(p => ({ id: p.id, title: p.title, status: p.status })),
@@ -443,6 +444,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           currentWishes: wishes.slice(0, 25).map(w => ({ id: w.id, name: w.name, category: w.category })),
           currentKeyNotes: keyNotes.slice(0, 25).map(k => ({ id: k.id, title: k.title })),
           currentSection: activeSection ? SECTION_LABEL[activeSection] : undefined,
+          masterplanDate: dk,
           dateLabel: new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
         },
       });
