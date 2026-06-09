@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode, useEffect, useRef, useState } from "react";
 import { uid } from "./storage";
-import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, ScheduleStore } from "./types";
+import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, ScheduleStore, MasterplanState } from "./types";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 
@@ -13,6 +13,7 @@ interface Store {
   dailyLogs: DailyLog[]; setDailyLogs: (d: DailyLog[]) => void;
   trackers: Tracker[]; setTrackers: (t: Tracker[]) => void;
   schedule: ScheduleStore; setSchedule: (s: ScheduleStore | ((p: ScheduleStore) => ScheduleStore)) => void;
+  masterplan: MasterplanState; setMasterplan: (m: MasterplanState | ((p: MasterplanState) => MasterplanState)) => void;
   loading: boolean;
 }
 
@@ -55,6 +56,38 @@ function readLegacy<T>(key: string): T | null {
   } catch { return null; }
 }
 
+const DEFAULT_MASTERPLAN: MasterplanState = {
+  tasks: [],
+  settings: {
+    goalDays: 30,
+    startDate: new Date().toISOString().slice(0, 10),
+    dailyTargetHours: 12,
+    pomodoro: false,
+    focusMin: 25,
+    breakMin: 5,
+  },
+  history: {},
+  notes: {},
+  plan: {},
+};
+
+function readLocalMasterplan(): MasterplanState {
+  try {
+    const raw = localStorage.getItem("focusly.masterplan");
+    if (!raw) return DEFAULT_MASTERPLAN;
+    const parsed = JSON.parse(raw) as Partial<MasterplanState>;
+    return {
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      settings: { ...DEFAULT_MASTERPLAN.settings, ...(parsed.settings ?? {}) },
+      history: parsed.history ?? {},
+      notes: parsed.notes ?? {},
+      plan: parsed.plan ?? {},
+    };
+  } catch {
+    return DEFAULT_MASTERPLAN;
+  }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -65,6 +98,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
   const [trackers, setTrackers] = useState<Tracker[]>([]);
   const [schedule, setSchedule] = useState<ScheduleStore>({ days: {}, recurring: [], templates: [] });
+  const [masterplan, setMasterplan] = useState<MasterplanState>(() => readLocalMasterplan());
 
   const [loading, setLoading] = useState(true);
   const hydrated = useRef(false);
@@ -75,6 +109,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       Object.values(LEGACY_KEYS).forEach((k) => localStorage.removeItem(k));
     } catch {}
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("focusly.masterplan", JSON.stringify(masterplan));
+    } catch {}
+  }, [masterplan]);
 
   useEffect(() => {
     hydrated.current = false;
@@ -138,7 +178,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, schedule, user]);
 
   return (
-    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, loading }}>
+    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, masterplan, setMasterplan, loading }}>
       {children}
     </Ctx.Provider>
   );

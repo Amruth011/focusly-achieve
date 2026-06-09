@@ -128,3 +128,33 @@ export interface ScheduleStore {
   templates: ScheduleTemplate[];
 }
 
+export interface MasterplanResource {
+  label: string;
+  url: string;
+}
+
+export interface MasterplanTask {
+  id: string;
+  title: string;
+  scheduled: number;
+  emoji?: string;
+  resources?: MasterplanResource[];
+}
+
+export interface MasterplanSettings {
+  goalDays: number;
+  startDate: string;
+  dailyTargetHours: number;
+  pomodoro: boolean;
+  focusMin: number;
+  breakMin: number;
+}
+
+export interface MasterplanState {
+  tasks: MasterplanTask[];
+  settings: MasterplanSettings;
+  history: Record<string, Record<string, number>>;
+  notes: Record<string, string>;
+  plan: Record<string, Record<string, number>>;
+}
+
