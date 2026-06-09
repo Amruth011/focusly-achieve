@@ -395,7 +395,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const firstAppliedAction = actions.find(a => ACTION_TO_SECTION[a.action]);
     const jumpTo = firstAppliedAction ? ACTION_TO_SECTION[firstAppliedAction.action] : undefined;
 
-    return { added, updated, removed, taskOps, logOps, trackerOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo };
+    return { added, updated, removed, taskOps, logOps, trackerOps, masterplanOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo };
   };
 
   const parseSlash = (raw: string): { scope?: SectionId; rest: string } => {
