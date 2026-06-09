@@ -91,7 +91,7 @@ const Index = () => {
                     <TabsTrigger value="habits" className="rounded-xl">Habits</TabsTrigger>
                     <TabsTrigger value="daily" className="rounded-xl">Daily Tracker</TabsTrigger>
                   </TabsList>
-                  <TabsContent value="masterplan"><MasterplanView /></TabsContent>
+                  <TabsContent value="masterplan"><MasterplanView newTick={ticks.tracker} /></TabsContent>
                   <TabsContent value="habits"><TrackersView newTick={ticks.tracker} /></TabsContent>
                   <TabsContent value="daily"><DailyTrackerView newTick={ticks.tracker} /></TabsContent>
                 </Tabs>
