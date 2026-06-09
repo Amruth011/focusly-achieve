@@ -10,7 +10,7 @@ import { uid } from "@/lib/storage";
 import {
   ScheduleItem, ScheduleCategory, ScheduleRepeat, Priority,
   DailyLog, DailyLogCategory, BinaryStatus,
-  Project, ProjectStatus, Note, WishItem, KeyNote,
+  Project, ProjectStatus, Note, WishItem, KeyNote, MasterplanTask,
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
 import { playWhoosh, playSwoosh, playSuccess, playTick, unlockAudio } from "@/lib/sounds";
@@ -48,6 +48,8 @@ const ACTION_TO_SECTION: Record<string, SectionId> = {
   add_task: "tasks", delete_task: "tasks", complete_task: "tasks",
   add_log: "daily", delete_log: "daily",
   log_tracker: "trackers",
+  add_masterplan_task: "tracker", update_masterplan_task: "tracker", delete_masterplan_task: "tracker",
+  log_masterplan: "tracker", set_masterplan_cell: "tracker",
   add_project: "projects", delete_project: "projects",
   add_note: "notes", delete_note: "notes",
   add_goal: "wishlist", delete_goal: "wishlist",
@@ -71,6 +73,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     dailyLogs, setDailyLogs, trackers, setTrackers,
     projects, setProjects, notes, setNotes,
     wishes, setWishes, keyNotes, setKeyNotes,
+    masterplan, setMasterplan,
   } = useStore();
 
   useEffect(() => {
