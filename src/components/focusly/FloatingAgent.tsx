@@ -484,6 +484,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
 
   const suggestions = useMemo(() => {
     switch (currentSection) {
+      case "tracker": return ["/tracker add Python to masterplan for 1.5 hours daily", "/tracker log 1 hour for Python in masterplan today", "/tracker set SQL masterplan day 3 to 2 hours"];
       case "tasks": return ["/tasks add a high-priority task: Finish portfolio", "/tasks mark 'Plan the week' as done"];
       case "daily": return ["/daily log 'Felt focused today, shipped landing page'", "/daily add status: shipped v2"];
       case "trackers": return ["/tracker log 5 jobs applied", "/tracker mark 'Workout' done"];
