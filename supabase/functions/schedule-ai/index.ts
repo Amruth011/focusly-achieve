@@ -15,12 +15,14 @@ Deno.serve(async (req) => {
       prompt,
       currentItems = [],
       currentTasks = [],
+      currentMasterplan = [],
       currentLogs = [],
       currentTrackers = [],
       currentProjects = [],
       currentNotes = [],
       currentWishes = [],
       currentKeyNotes = [],
+      masterplanDate,
       dateLabel,
       currentSection,
     } = await req.json();
@@ -37,6 +39,7 @@ Deno.serve(async (req) => {
     const existing = fmt(currentItems, (i: any) =>
       `- [${i.id}] "${i.title}" ${i.startTime}-${i.endTime} (${i.category}, repeat:${i.repeat})`);
     const tasksList = fmt(currentTasks, (t: any) => `- [${t.id}] "${t.title}" (${t.priority}, ${t.status})`);
+    const masterplanList = fmt(currentMasterplan, (t: any) => `- [${t.id}] "${t.title}" (${t.scheduled}h/day${t.emoji ? `, ${t.emoji}` : ""})`);
     const logsList = fmt(currentLogs, (l: any) => `- [${l.id}] ${l.date} (${l.category}) "${l.title}"`);
     const trackersList = fmt(currentTrackers, (t: any) =>
       `- [${t.id}] "${t.name}" (${t.kind}${t.target ? `, target ${t.target} ${t.unit ?? ""}` : ""})`);
@@ -52,6 +55,12 @@ Deno.serve(async (req) => {
     const system = `You are Focusly Achieve's AI agent. Translate the user's request into one or more structured actions via the apply_actions tool. Always emit the matching action(s) — never just acknowledge.
 
 Allowed actions (use these EXACT strings):
+MASTERPLAN (Month Masterplan inside Tracker):
+- "add_masterplan_task"    → required: title. optional: scheduled (hours/day), emoji, resources
+- "update_masterplan_task" → required: id. optional: title, scheduled (hours/day), emoji, resources
+- "delete_masterplan_task" → required: id
+- "log_masterplan"         → required: id. optional: hours, date
+- "set_masterplan_cell"    → required: id. optional: hours, date
 SCHEDULE (Daily Tracker):
 - "add_schedule"     → required: title, startTime, endTime. optional: category, repeat, notes
 - "update_schedule"  → required: id. optional: title, startTime, endTime, category, repeat, notes
@@ -79,6 +88,9 @@ KEY NOTES:
 - "delete_keynote"   → required: id
 
 Rules:
+- If the user says masterplan, skill sprint, month plan, sprint tracker, or asks to add hours/items inside Tracker → use MASTERPLAN actions, not schedule/goals/tasks, unless they explicitly ask otherwise.
+- For masterplan hours, use decimal hours like 1, 1.5, 0.5.
+- resources should be an array of { label, url } objects when provided.
 - Times MUST be 24h "HH:MM". Never omit startTime/endTime for add_schedule.
 - Defaults: schedule category=personal, task priority=medium, repeat=none, log category=daily, project status=active.
 - Keep titles short.
@@ -92,6 +104,9 @@ ${existing}
 
 Tasks:
 ${tasksList}
+
+Masterplan items:
+${masterplanList}
 
 Projects:
 ${projectsList}
@@ -109,7 +124,9 @@ Daily logs (recent):
 ${logsList}
 
 Trackers:
-${trackersList}`;
+${trackersList}
+
+Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
 
     const body = {
       model: "google/gemini-2.5-flash",
@@ -131,6 +148,7 @@ ${trackersList}`;
                   type: "object",
                   properties: {
                     action: { type: "string", enum: [
+                      "add_masterplan_task","update_masterplan_task","delete_masterplan_task","log_masterplan","set_masterplan_cell",
                       "add_schedule","update_schedule","delete_schedule",
                       "add_task","delete_task","complete_task",
                       "add_log","delete_log",
@@ -144,9 +162,21 @@ ${trackersList}`;
                     trackerId: { type: "string" },
                     name: { type: "string" },
                     title: { type: "string" },
+                    emoji: { type: "string" },
                     body: { type: "string" },
                     text: { type: "string" },
                     description: { type: "string" },
+                    resources: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          label: { type: "string" },
+                          url: { type: "string" },
+                        },
+                        required: ["label", "url"],
+                      },
+                    },
                     link: { type: "string" },
                     startTime: { type: "string" },
                     endTime: { type: "string" },
@@ -162,6 +192,9 @@ ${trackersList}`;
                     target: { type: "string" },
                     deadline: { type: "string" },
                     why: { type: "string" },
+                    hours: { type: "number" },
+                    date: { type: "string" },
+                    scheduled: { type: "number" },
                   },
                   required: ["action"],
                 },
