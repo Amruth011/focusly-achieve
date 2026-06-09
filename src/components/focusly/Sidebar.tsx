@@ -21,10 +21,10 @@ interface Props {
 
 export function Sidebar({ active, onChange }: Props) {
   const { theme, toggle } = useTheme();
-  const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers } = useStore();
+  const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, masterplan, setMasterplan } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers });
+  const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, masterplan });
 
   const onImportClick = () => fileRef.current?.click();
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,6 +37,7 @@ export function Sidebar({ active, onChange }: Props) {
     setTasks(data.tasks || []); setNotes(data.notes || []); setProjects(data.projects || []);
     setWishes(data.wishes || []); setKeyNotes(data.keyNotes || []); setDailyLogs(data.dailyLogs || []);
     setTrackers(data.trackers || []);
+    if (data.masterplan) setMasterplan(data.masterplan);
     toast({ title: "Backup restored", description: `${data.tasks?.length || 0} tasks, ${data.notes?.length || 0} notes, ${data.dailyLogs?.length || 0} logs, ${data.trackers?.length || 0} trackers loaded.` });
   };
 
