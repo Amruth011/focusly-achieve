@@ -85,11 +85,13 @@ const Index = () => {
               {section === "trackers" && <TrackersView newTick={ticks.trackers} />}
               {section === "schedule" && <DailyTrackerView newTick={ticks.schedule} />}
               {section === "tracker" && (
-                <Tabs defaultValue="habits" className="w-full">
+                <Tabs defaultValue="masterplan" className="w-full">
                   <TabsList className="rounded-2xl mb-4">
+                    <TabsTrigger value="masterplan" className="rounded-xl">Masterplan</TabsTrigger>
                     <TabsTrigger value="habits" className="rounded-xl">Habits</TabsTrigger>
                     <TabsTrigger value="daily" className="rounded-xl">Daily Tracker</TabsTrigger>
                   </TabsList>
+                  <TabsContent value="masterplan"><MasterplanView /></TabsContent>
                   <TabsContent value="habits"><TrackersView newTick={ticks.tracker} /></TabsContent>
                   <TabsContent value="daily"><DailyTrackerView newTick={ticks.tracker} /></TabsContent>
                 </Tabs>
