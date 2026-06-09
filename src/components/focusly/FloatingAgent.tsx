@@ -29,7 +29,7 @@ const SLASH_TO_SECTION: Record<string, SectionId> = {
   "/notes": "notes", "/note": "notes",
   "/projects": "projects", "/project": "projects",
   "/daily": "daily", "/log": "daily", "/dailylog": "daily", "/daily-log": "daily",
-  "/tracker": "trackers", "/trackers": "trackers",
+  "/tracker": "tracker", "/trackers": "trackers", "/masterplan": "tracker",
   "/schedule": "schedule", "/dailytracker": "schedule", "/daily-tracker": "schedule",
   "/goals": "wishlist", "/goal": "wishlist", "/wishlist": "wishlist",
   "/keynotes": "keynotes", "/keynote": "keynotes", "/key-notes": "keynotes",
@@ -585,7 +585,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           <Textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
-            placeholder="Try /tasks, /projects, /notes, /goals, /schedule…"
+            placeholder="Try /masterplan, /tasks, /projects, /notes, /goals…"
             rows={2}
             className="rounded-xl resize-none min-h-[42px]"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }}
