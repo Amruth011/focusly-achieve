@@ -313,14 +313,15 @@ function TrackerCard({
   const pct30 = useMemo(() => completionPct(tracker, 30), [tracker]);
 
   const last14 = useMemo(() => {
-    const days: { date: string; label: string; ach: Achievement }[] = [];
+    const days: { date: string; weekday: string; dayNum: number; ach: Achievement }[] = [];
     const now = new Date();
     for (let i = 13; i >= 0; i--) {
       const d = shiftDay(now, -i);
       const key = todayKey(d);
       days.push({
         date: key,
-        label: d.toLocaleDateString(undefined, { weekday: "short" })[0],
+        weekday: d.toLocaleDateString(undefined, { weekday: "short" })[0],
+        dayNum: d.getDate(),
         ach: achievementOf(tracker, tracker.entries[key]),
       });
     }
