@@ -160,6 +160,8 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                       "add_keynote","delete_keynote",
                     ] },
                     id: { type: "string" },
+                    projectId: { type: "string" },
+                    projectName: { type: "string" },
                     trackerId: { type: "string" },
                     name: { type: "string" },
                     title: { type: "string" },
