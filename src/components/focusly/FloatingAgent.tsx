@@ -156,10 +156,18 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     let nextTasks = [...tasks];
     for (const a of actions) {
       if (a.action === "add_task") {
+        let projectId: string | undefined = a.projectId;
+        if (!projectId && a.projectName) {
+          const needle = String(a.projectName).toLowerCase().trim();
+          const proj = projects.find(p => p.title.toLowerCase() === needle)
+            ?? projects.find(p => p.title.toLowerCase().includes(needle));
+          projectId = proj?.id;
+        }
         nextTasks = [{
           id: uid(), title: a.title, note: a.note,
           priority: (a.priority ?? "medium") as Priority,
           status: "todo", createdAt: Date.now(),
+          projectId,
         }, ...nextTasks]; taskOps++;
       } else if (a.action === "delete_task") {
         nextTasks = nextTasks.filter(t => t.id !== a.id); taskOps++;
