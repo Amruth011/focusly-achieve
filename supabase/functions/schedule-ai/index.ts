@@ -95,6 +95,7 @@ Rules:
 - Defaults: schedule category=personal, task priority=medium, repeat=none, log category=daily, project status=active.
 - Keep titles short.
 - Use the current section as the strongest hint when the verb is ambiguous (e.g. "add X" on Projects → add_project).
+- IMPORTANT: When the user says "add <task> inside/in/to <project>" or is currently viewing a project's tasks, use add_task with projectName set to that project's exact title from the Projects list — do NOT create a new project.
 ${sectionHint}
 
 Current date: ${dateLabel ?? "today"}.
