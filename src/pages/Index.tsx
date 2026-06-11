@@ -62,8 +62,22 @@ const Index = () => {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-muted-foreground font-serif text-xl">Loading…</div>
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        <div className="flex flex-col items-center gap-4 animate-fade-in">
+          <div className="relative w-16 h-16 rounded-3xl flex items-center justify-center shadow-soft" style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.85), hsl(var(--primary)))" }}>
+            <span className="absolute inset-[-6px] rounded-[28px] border border-primary/30 animate-ping" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8 text-primary-foreground"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8z"/><path d="M19 4v3M20.5 5.5h-3"/></svg>
+          </div>
+          <div className="text-center">
+            <div className="font-serif text-2xl">Focusly Achieve</div>
+            <div className="text-xs text-muted-foreground tracking-wider mt-1">your calm space</div>
+          </div>
+          <div className="flex gap-1.5 mt-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-bounce" style={{ animationDelay: "0ms" }} />
+            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-bounce" style={{ animationDelay: "150ms" }} />
+            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-bounce" style={{ animationDelay: "300ms" }} />
+          </div>
+        </div>
       </div>
     );
   }
