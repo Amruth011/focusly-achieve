@@ -66,7 +66,7 @@ SCHEDULE (Daily Tracker):
 - "update_schedule"  → required: id. optional: title, startTime, endTime, category, repeat, notes
 - "delete_schedule"  → required: id
 TASKS:
-- "add_task"         → required: title. optional: priority, note
+- "add_task"         → required: title. optional: priority, note, projectId, projectName (use projectName when user says "inside <project>" or "to <project>"; match against existing projects list)
 - "delete_task"      → required: id
 - "complete_task"    → required: id
 DAILY LOG:
