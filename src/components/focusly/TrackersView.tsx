@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Plus, Minus, Trash2, Target as TargetIcon, Pencil, Check, Circle, CircleDashed, GripVertical, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -312,14 +313,15 @@ function TrackerCard({
   const pct30 = useMemo(() => completionPct(tracker, 30), [tracker]);
 
   const last14 = useMemo(() => {
-    const days: { date: string; label: string; ach: Achievement }[] = [];
+    const days: { date: string; weekday: string; dayNum: number; ach: Achievement }[] = [];
     const now = new Date();
     for (let i = 13; i >= 0; i--) {
       const d = shiftDay(now, -i);
       const key = todayKey(d);
       days.push({
         date: key,
-        label: d.toLocaleDateString(undefined, { weekday: "short" })[0],
+        weekday: d.toLocaleDateString(undefined, { weekday: "short" })[0],
+        dayNum: d.getDate(),
         ach: achievementOf(tracker, tracker.entries[key]),
       });
     }
@@ -417,21 +419,71 @@ function TrackerCard({
       {/* 14-day strip */}
       <div className="mt-4">
         <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Last 14 days</div>
-        <div className="grid grid-cols-14 gap-1.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}>
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}>
           {last14.map((d) => {
             const entry = tracker.entries[d.date];
-            const title = `${d.date} — ${tracker.kind === "count" ? `${entry?.value ?? 0}/${tracker.target ?? "-"}` : (entry?.status ?? "none")}`;
+            const fullLabel = new Date(d.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+            const summary = tracker.kind === "count"
+              ? `${entry?.value ?? 0}${tracker.target ? `/${tracker.target}` : ""} ${tracker.unit ?? ""}`
+              : (entry?.status ?? "none");
             return (
-              <button
-                key={d.date}
-                title={title}
-                onClick={() => cycle(tracker, d.date, entry, onSetEntry)}
-                className={cn(
-                  "aspect-square rounded-lg border transition-all hover:scale-110",
-                  achColors[d.ach],
-                )}
-                aria-label={title}
-              />
+              <Popover key={d.date}>
+                <PopoverTrigger asChild>
+                  <button
+                    title={`${fullLabel} — ${summary}`}
+                    className={cn(
+                      "flex flex-col items-center gap-1 group",
+                    )}
+                    aria-label={`${fullLabel}, ${summary}`}
+                  >
+                    <span
+                      className={cn(
+                        "aspect-square w-full rounded-lg border transition-all group-hover:scale-110 flex items-center justify-center text-[10px] font-medium",
+                        achColors[d.ach],
+                        d.ach === "none" ? "text-muted-foreground" : "text-foreground/80",
+                      )}
+                    >
+                      {d.dayNum}
+                    </span>
+                    <span className="text-[9px] text-muted-foreground">{d.weekday}</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 rounded-2xl p-3" align="center">
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{fullLabel}</div>
+                  <div className="text-sm font-medium mb-3">{tracker.emoji ?? "🎯"} {tracker.name}</div>
+                  {tracker.kind === "count" ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => onSetEntry(d.date, { value: Math.max(0, (entry?.value ?? 0) - 1) })}
+                          className="w-8 h-8 rounded-lg bg-muted hover:bg-muted/70 flex items-center justify-center"
+                          aria-label="Decrease"
+                        ><Minus className="w-4 h-4" /></button>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={entry?.value ?? 0}
+                          onChange={e => onSetEntry(d.date, { value: Math.max(0, Number(e.target.value) || 0) })}
+                          className="w-16 text-center rounded-lg h-8"
+                        />
+                        <button
+                          onClick={() => onSetEntry(d.date, { value: (entry?.value ?? 0) + 1 })}
+                          className="w-8 h-8 rounded-lg bg-muted hover:bg-muted/70 flex items-center justify-center"
+                          aria-label="Increase"
+                        ><Plus className="w-4 h-4" /></button>
+                        <span className="text-xs text-muted-foreground ml-1">{tracker.unit || ""} · target {tracker.target ?? "-"}</span>
+                      </div>
+                      <button onClick={() => onSetEntry(d.date, null)} className="text-[11px] text-muted-foreground hover:text-foreground underline">Clear day</button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-1.5 flex-wrap">
+                      <BinaryBtn icon={<CircleDashed className="w-4 h-4" />} label="None" active={(entry?.status ?? "none") === "none"} onClick={() => onSetEntry(d.date, null)} />
+                      <BinaryBtn icon={<Circle className="w-4 h-4" />} label="Partial" active={entry?.status === "partial"} onClick={() => onSetEntry(d.date, { status: "partial" })} />
+                      <BinaryBtn icon={<Check className="w-4 h-4" />} label="Done" active={entry?.status === "done"} onClick={() => onSetEntry(d.date, { status: "done" })} />
+                    </div>
+                  )}
+                </PopoverContent>
+              </Popover>
             );
           })}
         </div>

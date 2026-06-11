@@ -66,7 +66,7 @@ SCHEDULE (Daily Tracker):
 - "update_schedule"  → required: id. optional: title, startTime, endTime, category, repeat, notes
 - "delete_schedule"  → required: id
 TASKS:
-- "add_task"         → required: title. optional: priority, note
+- "add_task"         → required: title. optional: priority, note, projectId, projectName (use projectName when user says "inside <project>" or "to <project>"; match against existing projects list)
 - "delete_task"      → required: id
 - "complete_task"    → required: id
 DAILY LOG:
@@ -95,6 +95,7 @@ Rules:
 - Defaults: schedule category=personal, task priority=medium, repeat=none, log category=daily, project status=active.
 - Keep titles short.
 - Use the current section as the strongest hint when the verb is ambiguous (e.g. "add X" on Projects → add_project).
+- IMPORTANT: When the user says "add <task> inside/in/to <project>" or is currently viewing a project's tasks, use add_task with projectName set to that project's exact title from the Projects list — do NOT create a new project.
 ${sectionHint}
 
 Current date: ${dateLabel ?? "today"}.
@@ -159,6 +160,8 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                       "add_keynote","delete_keynote",
                     ] },
                     id: { type: "string" },
+                    projectId: { type: "string" },
+                    projectName: { type: "string" },
                     trackerId: { type: "string" },
                     name: { type: "string" },
                     title: { type: "string" },
