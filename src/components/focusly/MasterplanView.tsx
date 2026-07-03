@@ -69,6 +69,10 @@ function getSprintDates(state: MasterplanState) {
 function getTaskTime(state: MasterplanState, date: string, task: MasterplanTask): string | undefined {
   return state.times?.[date]?.[task.id] ?? task.startTime;
 }
+function getPlannedHours(state: MasterplanState, date: string, task: MasterplanTask) {
+  if (!taskActiveOn(state, task, date)) return 0;
+  return state.plan[date]?.[task.id] ?? task.scheduled;
+}
 
 
 function parseResources(resourcesText: string) {
