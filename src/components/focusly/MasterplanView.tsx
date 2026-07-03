@@ -699,6 +699,42 @@ export function MasterplanView({ newTick = 0 }: Props) {
               <Slider min={0} max={12} step={0.25} value={[draft.scheduled]} onValueChange={([value]) => setDraft((state) => ({ ...state, scheduled: clampHours(value) }))} />
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label>Start date</Label>
+                <Input
+                  type="date"
+                  value={draft.startDate}
+                  placeholder={masterplan.settings.startDate}
+                  onChange={(event) => setDraft((state) => ({ ...state, startDate: event.target.value }))}
+                  className="rounded-2xl"
+                />
+                <p className="text-[11px] text-muted-foreground">Defaults to sprint start</p>
+              </div>
+              <div className="space-y-2">
+                <Label>How many days</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={draft.days || ""}
+                  placeholder={String(masterplan.settings.goalDays)}
+                  onChange={(event) => setDraft((state) => ({ ...state, days: Number(event.target.value || 0) }))}
+                  className="rounded-2xl"
+                />
+                <p className="text-[11px] text-muted-foreground">0 = use sprint length</p>
+              </div>
+              <div className="space-y-2">
+                <Label>Time of day</Label>
+                <Input
+                  type="time"
+                  value={draft.startTime}
+                  onChange={(event) => setDraft((state) => ({ ...state, startTime: event.target.value }))}
+                  className="rounded-2xl"
+                />
+                <p className="text-[11px] text-muted-foreground">Shows on Daily Tracker</p>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label>Quick emoji picks</Label>
               <div className="flex flex-wrap gap-2">
