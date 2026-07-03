@@ -645,24 +645,32 @@ export function DailyTrackerView({ newTick }: Props) {
                   <div className="text-[11px] text-muted-foreground/40 italic px-2 py-1.5 select-none">
                     {isDropTarget ? "drop here" : "tap or drag here"}
                   </div>
-                ) : slotItems.map(item => (
-                  <ScheduleCard
-                    key={item.id + dk}
-                    item={item}
-                    onEdit={() => { setEditing(item); setDefaultSlot(null); setDialogOpen(true); }}
-                    onMove={() => setMoveItem(item)}
-                    onDelete={() => {
-                      if (item.repeat !== "none") {
-                        const choice = window.prompt("Delete this recurring item — type 'today' to skip just today, or 'all' to remove from all days.", "today");
-                        if (!choice) return;
-                        const c = choice.trim().toLowerCase();
-                        if (c === "today" || c === "all") deleteItem(item, c as any);
-                      } else {
-                        if (confirm("Delete this item?")) deleteItem(item);
-                      }
-                    }}
-                  />
-                ))}
+                ) : slotItems.map(item => {
+                  const isMp = item.id.startsWith("mp:");
+                  return (
+                    <ScheduleCard
+                      key={item.id + dk}
+                      item={item}
+                      onEdit={() => {
+                        if (isMp) { toast({ title: "Edit in Masterplan", description: "Open the Masterplan tab to change this item." }); return; }
+                        setEditing(item); setDefaultSlot(null); setDialogOpen(true);
+                      }}
+                      onMove={() => { if (isMp) return; setMoveItem(item); }}
+                      onDelete={() => {
+                        if (isMp) { toast({ title: "Masterplan item", description: "Remove or reschedule it from the Masterplan tab." }); return; }
+                        if (item.repeat !== "none") {
+                          const choice = window.prompt("Delete this recurring item — type 'today' to skip just today, or 'all' to remove from all days.", "today");
+                          if (!choice) return;
+                          const c = choice.trim().toLowerCase();
+                          if (c === "today" || c === "all") deleteItem(item, c as any);
+                        } else {
+                          if (confirm("Delete this item?")) deleteItem(item);
+                        }
+                      }}
+                    />
+                  );
+                })}
+
               </div>
             </div>
           );
