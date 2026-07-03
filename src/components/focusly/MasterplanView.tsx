@@ -34,16 +34,42 @@ const shortMonthDay = (date: string) => parseDate(date).toLocaleDateString(undef
 
 const EMOJI_OPTIONS = ["📚", "✨", "🎯", "🧠", "🚀", "🎨", "🗄️", "⚙️", "🤖", "📊", "💼", "🧩", "🎤", "🧪", "📝"];
 
-const emptyDraft = { title: "", emoji: "📚", scheduled: 1, resourcesText: "" };
+const emptyDraft = { title: "", emoji: "📚", scheduled: 1, resourcesText: "", startDate: "", days: 0, startTime: "" };
+
+function taskWindow(state: MasterplanState, task: MasterplanTask): string[] {
+  const start = parseDate(task.startDate || state.settings.startDate);
+  const days = Math.max(1, task.days ?? state.settings.goalDays);
+  return Array.from({ length: days }, (_, i) => dateKey(addDays(start, i)));
+}
+
+function taskActiveOn(state: MasterplanState, task: MasterplanTask, date: string): boolean {
+  const start = task.startDate || state.settings.startDate;
+  const days = Math.max(1, task.days ?? state.settings.goalDays);
+  const end = dateKey(addDays(parseDate(start), days - 1));
+  return date >= start && date <= end;
+}
 
 function getSprintDates(state: MasterplanState) {
-  const start = parseDate(state.settings.startDate);
-  return Array.from({ length: state.settings.goalDays }, (_, index) => dateKey(addDays(start, index)));
+  const starts: string[] = [state.settings.startDate];
+  const ends: string[] = [dateKey(addDays(parseDate(state.settings.startDate), state.settings.goalDays - 1))];
+  for (const t of state.tasks) {
+    const s = t.startDate || state.settings.startDate;
+    const d = Math.max(1, t.days ?? state.settings.goalDays);
+    starts.push(s);
+    ends.push(dateKey(addDays(parseDate(s), d - 1)));
+  }
+  const minStart = starts.sort()[0];
+  const maxEnd = ends.sort()[ends.length - 1];
+  const startD = parseDate(minStart);
+  const endD = parseDate(maxEnd);
+  const len = Math.round((endD.getTime() - startD.getTime()) / 86400000) + 1;
+  return Array.from({ length: Math.max(1, len) }, (_, i) => dateKey(addDays(startD, i)));
 }
 
-function getPlannedHours(state: MasterplanState, date: string, task: MasterplanTask) {
-  return state.plan[date]?.[task.id] ?? task.scheduled;
+function getTaskTime(state: MasterplanState, date: string, task: MasterplanTask): string | undefined {
+  return state.times?.[date]?.[task.id] ?? task.startTime;
 }
+
 
 function parseResources(resourcesText: string) {
   return resourcesText
