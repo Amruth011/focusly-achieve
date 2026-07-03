@@ -186,6 +186,9 @@ export function MasterplanView({ newTick = 0 }: Props) {
       emoji: draft.emoji.trim() || "📚",
       scheduled: clampHours(draft.scheduled),
       resources: parseResources(draft.resourcesText),
+      startDate: draft.startDate || undefined,
+      days: draft.days && draft.days > 0 ? Math.floor(draft.days) : undefined,
+      startTime: /^\d{2}:\d{2}$/.test(draft.startTime) ? draft.startTime : undefined,
     };
 
     updateMasterplan((state) => ({
