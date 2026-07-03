@@ -166,6 +166,9 @@ export function MasterplanView({ newTick = 0 }: Props) {
       emoji: task.emoji || "📚",
       scheduled: task.scheduled,
       resourcesText: (task.resources ?? []).map((resource) => `${resource.label} | ${resource.url}`).join("\n"),
+      startDate: task.startDate ?? "",
+      days: task.days ?? 0,
+      startTime: task.startTime ?? "",
     });
     setTaskDialogOpen(true);
   };
