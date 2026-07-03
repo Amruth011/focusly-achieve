@@ -139,6 +139,12 @@ export interface MasterplanTask {
   scheduled: number;
   emoji?: string;
   resources?: MasterplanResource[];
+  /** Per-item start date (YYYY-MM-DD). Falls back to settings.startDate. */
+  startDate?: string;
+  /** Number of active days for this item. Falls back to settings.goalDays. */
+  days?: number;
+  /** Default time-of-day for this item (HH:MM). Used in Daily Tracker. */
+  startTime?: string;
 }
 
 export interface MasterplanSettings {
@@ -156,5 +162,7 @@ export interface MasterplanState {
   history: Record<string, Record<string, number>>;
   notes: Record<string, string>;
   plan: Record<string, Record<string, number>>;
+  /** Per-day time overrides: times[date][taskId] = "HH:MM". */
+  times?: Record<string, Record<string, string>>;
 }
 
