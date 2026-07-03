@@ -160,7 +160,7 @@ function itemAppliesOn(item: ScheduleItem, date: Date): boolean {
 }
 
 export function DailyTrackerView({ newTick }: Props) {
-  const { schedule: store, setSchedule: setStore } = useStore();
+  const { schedule: store, setSchedule: setStore, masterplan } = useStore();
   const [cursor, setCursor] = useState<Date>(new Date());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleItem | null>(null);
@@ -213,11 +213,46 @@ export function DailyTrackerView({ newTick }: Props) {
   const dk = dateKey(cursor);
   const isToday = dk === dateKey(new Date());
 
+  // Virtual schedule items sourced from Masterplan (active items for this date).
+  const masterplanItems = useMemo<ScheduleItem[]>(() => {
+    if (!masterplan?.tasks?.length) return [];
+    const mpStart = masterplan.settings.startDate;
+    const globalDays = masterplan.settings.goalDays;
+    return masterplan.tasks
+      .map((t) => {
+        const start = t.startDate || mpStart;
+        const days = Math.max(1, t.days ?? globalDays);
+        const endDateObj = new Date(start + "T00:00:00");
+        endDateObj.setDate(endDateObj.getDate() + days - 1);
+        const endStr = dateKey(endDateObj);
+        if (dk < start || dk > endStr) return null;
+        const hours = masterplan.plan[dk]?.[t.id] ?? t.scheduled;
+        if (!hours || hours <= 0) return null;
+        const timeStr = masterplan.times?.[dk]?.[t.id] ?? t.startTime;
+        if (!timeStr || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
+        const startM = toMin(timeStr);
+        const endM = Math.min(23 * 60 + 59, startM + Math.round(hours * 60));
+        const item: ScheduleItem = {
+          id: `mp:${t.id}`,
+          title: `${t.emoji || "📚"} ${t.title}`,
+          startTime: timeStr,
+          endTime: fmtMin(endM),
+          category: "study",
+          color: CATEGORY_COLOR.study,
+          repeat: "none",
+          notes: `Masterplan · ${hours}h`,
+        };
+        return item;
+      })
+      .filter((x): x is ScheduleItem => !!x);
+  }, [masterplan, dk]);
+
   const items = useMemo(() => {
     const oneOff = store.days[dk] ?? [];
     const rec = store.recurring.filter(i => itemAppliesOn(i, cursor));
-    return [...oneOff, ...rec].sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
-  }, [store, cursor, dk]);
+    return [...oneOff, ...rec, ...masterplanItems].sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
+  }, [store, cursor, dk, masterplanItems]);
+
 
   /* day summary */
   const summary = useMemo(() => {
