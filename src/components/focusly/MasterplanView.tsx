@@ -580,8 +580,11 @@ export function MasterplanView({ newTick = 0 }: Props) {
             </div>
 
             <div className="mt-5 overflow-x-auto">
-              <div className="min-w-[980px]">
-                <div className="grid grid-cols-[220px_repeat(30,minmax(54px,1fr))] gap-2 text-xs text-muted-foreground">
+              <div style={{ minWidth: Math.max(980, 220 + sprintDates.length * 62) }}>
+                <div
+                  className="grid gap-2 text-xs text-muted-foreground"
+                  style={{ gridTemplateColumns: `220px repeat(${sprintDates.length}, minmax(60px, 1fr))` }}
+                >
                   <div className="sticky left-0 z-10 rounded-2xl bg-card/95 px-3 py-2 backdrop-blur">Item</div>
                   {sprintDates.map((date) => (
                     <div key={date} className="rounded-2xl bg-background/40 px-2 py-2 text-center">
@@ -593,32 +596,61 @@ export function MasterplanView({ newTick = 0 }: Props) {
 
                 <div className="mt-2 space-y-2">
                   {masterplan.tasks.map((task) => (
-                    <div key={task.id} className="grid grid-cols-[220px_repeat(30,minmax(54px,1fr))] gap-2">
+                    <div
+                      key={task.id}
+                      className="grid gap-2"
+                      style={{ gridTemplateColumns: `220px repeat(${sprintDates.length}, minmax(60px, 1fr))` }}
+                    >
                       <div className="sticky left-0 z-10 flex items-center gap-2 rounded-2xl border border-border/60 bg-card/95 px-3 py-2 backdrop-blur">
                         <span>{task.emoji || "📚"}</span>
                         <div className="min-w-0">
                           <div className="truncate text-sm font-medium">{task.title}</div>
-                          <div className="text-[11px] text-muted-foreground">default {formatHours(task.scheduled)}h</div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {formatHours(task.scheduled)}h · {task.days ?? masterplan.settings.goalDays}d
+                            {task.startTime ? ` · ${task.startTime}` : ""}
+                          </div>
                         </div>
                       </div>
 
                       {sprintDates.map((date) => {
+                        const active = taskActiveOn(masterplan, task, date);
                         const override = masterplan.plan[date]?.[task.id];
+                        const timeOverride = masterplan.times?.[date]?.[task.id];
+                        if (!active) {
+                          return (
+                            <div
+                              key={`${task.id}-${date}`}
+                              className="h-[70px] rounded-2xl border border-dashed border-border/40 bg-background/10"
+                              aria-label={`${task.title} not active on ${date}`}
+                            />
+                          );
+                        }
                         return (
-                          <Input
-                            key={`${task.id}-${date}`}
-                            type="number"
-                            step={0.25}
-                            min={0}
-                            value={override ?? ""}
-                            placeholder={task.scheduled ? String(task.scheduled) : "0"}
-                            onChange={(event) => setPlanHours(date, task.id, event.target.value)}
-                            className={cn(
-                              "h-11 rounded-2xl border-border/60 bg-background/35 px-2 text-center text-sm",
-                              override !== undefined && "bg-primary/10 text-foreground",
-                            )}
-                            aria-label={`${task.title} on ${date}`}
-                          />
+                          <div key={`${task.id}-${date}`} className="flex flex-col gap-1">
+                            <Input
+                              type="number"
+                              step={0.25}
+                              min={0}
+                              value={override ?? ""}
+                              placeholder={task.scheduled ? String(task.scheduled) : "0"}
+                              onChange={(event) => setPlanHours(date, task.id, event.target.value)}
+                              className={cn(
+                                "h-9 rounded-xl border-border/60 bg-background/35 px-2 text-center text-sm",
+                                override !== undefined && "bg-primary/10 text-foreground",
+                              )}
+                              aria-label={`${task.title} hours on ${date}`}
+                            />
+                            <Input
+                              type="time"
+                              value={timeOverride ?? ""}
+                              onChange={(event) => setPlanTime(date, task.id, event.target.value)}
+                              className={cn(
+                                "h-7 rounded-xl border-border/60 bg-background/35 px-1 text-center text-[10px]",
+                                timeOverride && "bg-primary/10 text-foreground",
+                              )}
+                              aria-label={`${task.title} time on ${date}`}
+                            />
+                          </div>
                         );
                       })}
                     </div>
@@ -627,6 +659,7 @@ export function MasterplanView({ newTick = 0 }: Props) {
               </div>
             </div>
           </Card>
+
         </TabsContent>
 
         <TabsContent value="stats" className="space-y-4">
