@@ -101,6 +101,7 @@ export function TasksView({ newTick }: { newTick: number }) {
   };
 
   const filtered = tasks
+    .filter(t => !t.projectId)
     .filter(t => filter === "all" || t.priority === filter)
     .filter(t => !tagFilter || t.tags?.includes(tagFilter));
 
