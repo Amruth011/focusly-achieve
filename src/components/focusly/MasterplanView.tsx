@@ -247,6 +247,21 @@ export function MasterplanView({ newTick = 0 }: Props) {
     });
   };
 
+  const setPlanTime = (date: string, taskId: string, raw: string) => {
+    updateMasterplan((state) => {
+      const times = { ...(state.times ?? {}) };
+      const day = { ...(times[date] ?? {}) };
+      if (!/^\d{2}:\d{2}$/.test(raw)) {
+        delete day[taskId];
+      } else {
+        day[taskId] = raw;
+      }
+      if (Object.keys(day).length === 0) delete times[date];
+      else times[date] = day;
+      return { ...state, times };
+    });
+  };
+
   const applyImportedJson = () => {
     try {
       const parsed = JSON.parse(importValue);
