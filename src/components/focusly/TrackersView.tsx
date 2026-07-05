@@ -438,12 +438,17 @@ function TrackerCard({
                   >
                     <span
                       className={cn(
-                        "aspect-square w-full rounded-lg border transition-all group-hover:scale-110 flex items-center justify-center text-[10px] font-medium",
+                        "aspect-square w-full rounded-lg border transition-all group-hover:scale-110 flex flex-col items-center justify-center leading-none",
                         achColors[d.ach],
                         d.ach === "none" ? "text-muted-foreground" : "text-foreground/80",
                       )}
                     >
-                      {d.dayNum}
+                      <span className="text-[9px] opacity-70">{d.dayNum}</span>
+                      <span className="text-[10px] font-semibold mt-0.5">
+                        {tracker.kind === "count"
+                          ? (entry?.value ?? 0) || "·"
+                          : entry?.status === "done" ? "✓" : entry?.status === "partial" ? "~" : "·"}
+                      </span>
                     </span>
                     <span className="text-[9px] text-muted-foreground">{d.weekday}</span>
                   </button>
