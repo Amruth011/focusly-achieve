@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
 
 const columns: { id: TaskStatus; label: string }[] = [
   { id: "todo", label: "Todo" },
@@ -88,7 +89,13 @@ export function TasksView({ newTick }: { newTick: number }) {
     setOpen(false);
   };
 
-  const remove = (id: string) => { unlockAudio(); playSwipe(); setTasks(tasks.filter(t => t.id !== id)); };
+  const remove = (id: string) => {
+    unlockAudio(); playSwipe();
+    const prev = tasks;
+    const gone = tasks.find(t => t.id === id);
+    setTasks(tasks.filter(t => t.id !== id));
+    if (gone) toast(`Deleted "${gone.title}"`, { action: { label: "Undo", onClick: () => setTasks(prev) } });
+  };
   const toggleDone = (t: Task, ev?: React.MouseEvent) => {
     const nowDone = t.status !== "done";
     setTasks(tasks.map(x => x.id === t.id ? { ...x, status: nowDone ? "done" : "todo", completedAt: nowDone ? Date.now() : undefined } : x));
