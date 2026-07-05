@@ -131,6 +131,37 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
         })}
       </div>
 
+      {overdue.length > 0 && (
+        <div className="rounded-2xl border border-[hsl(var(--overdue))]/40 bg-[hsl(var(--overdue))]/10 p-4 flex flex-wrap items-center gap-3 animate-fade-in">
+          <AlertTriangle className="w-5 h-5 text-[hsl(var(--overdue-fg))] shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium">You have {overdue.length} overdue {overdue.length === 1 ? "task" : "tasks"} from earlier days.</p>
+            <p className="text-xs text-muted-foreground">Roll them into today or push forward — don't let them pile up.</p>
+          </div>
+          <Button size="sm" variant="outline" className="rounded-xl" onClick={() => {
+            const ids = new Set(overdue.map(x => x.id));
+            const rolled = tasks.map(x => ids.has(x.id) ? { ...x, dueDate: t } : x);
+            setTasks(rolled);
+            toast.success(`Rolled ${ids.size} task${ids.size === 1 ? "" : "s"} to today`, {
+              action: { label: "Undo", onClick: () => setTasks(tasks) },
+            });
+          }}>Roll to today</Button>
+          <Button size="sm" variant="ghost" className="rounded-xl" onClick={() => {
+            const tmr = dayStr(addDays(new Date(), 1));
+            const ids = new Set(overdue.map(x => x.id));
+            const snoozed = tasks.map(x => ids.has(x.id) ? { ...x, dueDate: tmr } : x);
+            setTasks(snoozed);
+            toast.success(`Snoozed ${ids.size} to tomorrow`, {
+              action: { label: "Undo", onClick: () => setTasks(tasks) },
+            });
+          }}>Snooze all</Button>
+        </div>
+      )}
+
+      {trackers.length > 0 && (
+        <HabitsRow trackers={trackers} setTrackers={setTrackers} onOpen={() => onJump("tracker")} />
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-2">
           <h3 className="font-serif text-lg mb-3">Quick add task</h3>
