@@ -270,3 +270,69 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
     </div>
   );
 }
+
+/* ─── Inline habits row for Home ─── */
+function HabitsRow({ trackers, setTrackers, onOpen }: {
+  trackers: Tracker[];
+  setTrackers: (t: Tracker[]) => void;
+  onOpen: () => void;
+}) {
+  const today = todayStr();
+  const update = (id: string, patch: TrackerEntry | null) => {
+    setTrackers(trackers.map(t => {
+      if (t.id !== id) return t;
+      const entries = { ...t.entries };
+      if (patch === null) delete entries[today];
+      else entries[today] = { ...entries[today], ...patch };
+      return { ...t, entries };
+    }));
+  };
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-serif text-lg flex items-center gap-2"><Flame className="w-4 h-4 text-primary" />Today's habits</h3>
+        <button onClick={onOpen} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">Open <ArrowRight className="w-3 h-3" /></button>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        {trackers.slice(0, 6).map(tr => {
+          const e = tr.entries[today];
+          if (tr.kind === "count") {
+            const v = e?.value ?? 0;
+            const target = tr.target ?? 1;
+            const pct = Math.min(100, (v / target) * 100);
+            const met = v >= target;
+            return (
+              <div key={tr.id} className="rounded-xl border border-border p-2.5 flex items-center gap-2" style={{ background: `hsl(var(--note-${tr.color}) / 0.2)` }}>
+                <span className="text-lg">{tr.emoji || "🎯"}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium truncate">{tr.name}</div>
+                  <div className="h-1 bg-muted rounded-full mt-1 overflow-hidden">
+                    <div className={cn("h-full transition-all", met ? "bg-primary" : "bg-foreground/40")} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+                <button onClick={() => update(tr.id, { value: Math.max(0, v - 1) })} className="w-6 h-6 rounded-md hover:bg-background/60 flex items-center justify-center" aria-label="Decrease"><Minus className="w-3 h-3" /></button>
+                <span className="text-xs tabular-nums w-10 text-center">{v}/{target}</span>
+                <button onClick={() => update(tr.id, { value: v + 1 })} className="w-6 h-6 rounded-md hover:bg-background/60 flex items-center justify-center" aria-label="Increase"><Plus className="w-3 h-3" /></button>
+              </div>
+            );
+          }
+          const s = e?.status ?? "none";
+          const cycle = () => update(tr.id, s === "none" ? { status: "partial" } : s === "partial" ? { status: "done" } : null);
+          const Icon = s === "done" ? Check : s === "partial" ? Circle : CircleDashed;
+          return (
+            <button key={tr.id} onClick={cycle} className="rounded-xl border border-border p-2.5 flex items-center gap-2 hover:shadow-sm transition-all text-left" style={{ background: `hsl(var(--note-${tr.color}) / 0.2)` }}>
+              <span className="text-lg">{tr.emoji || "🎯"}</span>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-medium truncate">{tr.name}</div>
+                <div className="text-[10px] text-muted-foreground capitalize">{s === "none" ? "Tap to start" : s}</div>
+              </div>
+              <span className={cn("w-7 h-7 rounded-lg flex items-center justify-center", s === "done" ? "bg-primary text-primary-foreground" : "bg-background/60")}>
+                <Icon className="w-3.5 h-3.5" />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
