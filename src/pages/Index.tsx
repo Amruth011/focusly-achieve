@@ -136,6 +136,7 @@ const Index = () => {
           </button>
         )}
         <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} onJump={setSection} />
+        <QuickCapture open={quickOpen} onOpenChange={setQuickOpen} />
         <FloatingAgent currentSection={section} onJump={setSection} />
       </div>
     </StoreProvider>
