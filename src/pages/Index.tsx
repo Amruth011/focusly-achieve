@@ -21,6 +21,7 @@ import { DailyTrackerView } from "@/components/focusly/DailyTrackerView";
 import { MasterplanView } from "@/components/focusly/MasterplanView";
 import { FloatingAgent } from "@/components/focusly/FloatingAgent";
 import { NotificationBell } from "@/components/focusly/NotificationBell";
+import { QuickCapture } from "@/components/focusly/QuickCapture";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Plus } from "lucide-react";
 import { playPop, unlockAudio } from "@/lib/sounds";
@@ -30,6 +31,7 @@ const Index = () => {
   const navigate = useNavigate();
   const [section, setSection] = useState<SectionId>("home");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
     home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, tracker: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
   });
@@ -38,9 +40,15 @@ const Index = () => {
     if (!loading && !user) navigate("/auth", { replace: true });
   }, [user, loading, navigate]);
 
-  // Global "N" shortcut: new item in current section (skip when typing or on home)
+  // Global "N" shortcut + Cmd/Ctrl+Shift+K quick capture
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Quick capture: Cmd/Ctrl + Shift + K
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        setQuickOpen(true);
+        return;
+      }
       if (e.key !== "n" && e.key !== "N") return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
