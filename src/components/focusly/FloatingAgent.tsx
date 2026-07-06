@@ -578,6 +578,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     }
 
     const activeSection = scope ?? currentSection;
+    const inferredProject = inferProjectFromText(raw);
     setLoading(true);
     try {
       const items = [
@@ -589,7 +590,14 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         body: {
           prompt: text || raw,
           currentItems: items,
-          currentTasks: tasks.slice(0, 25).map(t => ({ id: t.id, title: t.title, priority: t.priority, status: t.status })),
+          currentTasks: tasks.slice(0, 50).map(t => ({
+            id: t.id,
+            title: t.title,
+            priority: t.priority,
+            status: t.status,
+            projectId: t.projectId,
+            subtasks: t.subtasks?.map(s => ({ id: s.id, title: s.title, done: s.done })),
+          })),
           currentMasterplan: masterplan.tasks.slice(0, 50).map(t => ({ id: t.id, title: t.title, scheduled: t.scheduled, emoji: t.emoji })),
           currentLogs: dailyLogs.slice(0, 15).map(l => ({ id: l.id, date: l.date, category: l.category, title: l.title })),
           currentTrackers: trackers.map(t => ({ id: t.id, name: t.name, kind: t.kind, target: t.target, unit: t.unit })),
@@ -598,6 +606,11 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           currentWishes: wishes.slice(0, 25).map(w => ({ id: w.id, name: w.name, category: w.category })),
           currentKeyNotes: keyNotes.slice(0, 25).map(k => ({ id: k.id, title: k.title })),
           currentSection: activeSection ? SECTION_LABEL[activeSection] : undefined,
+          conversationHistory: history.slice(-10).map(({ role, text }) => ({ role, text })),
+          context: {
+            ...agentContext,
+            ...(inferredProject ? { lastProjectId: inferredProject.id, lastProjectName: inferredProject.title } : {}),
+          },
           masterplanDate: dk,
           dateLabel: new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
         },
@@ -607,6 +620,9 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
       const result = applyActions(actions);
+      if (result.context?.lastProjectId || result.context?.lastTaskId) {
+        setAgentContext(prev => ({ ...prev, ...result.context }));
+      }
       const totalApplied = result.added + result.updated + result.removed + result.taskOps + result.logOps + result.trackerOps + result.masterplanOps
         + result.projectOps + result.noteOps + result.goalOps + result.keynoteOps;
       const parts = [
