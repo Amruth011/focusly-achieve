@@ -10,7 +10,7 @@ import { uid } from "@/lib/storage";
 import {
   ScheduleItem, ScheduleCategory, ScheduleRepeat, Priority,
   DailyLog, DailyLogCategory, BinaryStatus,
-  Project, ProjectStatus, Note, WishItem, KeyNote, MasterplanTask,
+  Project, ProjectStatus, Note, WishItem, KeyNote, MasterplanTask, TrackerKind, Subtask,
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
 import { playWhoosh, playSwoosh, playSuccess, playTick, unlockAudio } from "@/lib/sounds";
@@ -45,12 +45,12 @@ const SECTION_LABEL: Record<SectionId, string> = {
 // Which section to jump to for each action type
 const ACTION_TO_SECTION: Record<string, SectionId> = {
   add_schedule: "schedule", update_schedule: "schedule", delete_schedule: "schedule",
-  add_task: "tasks", delete_task: "tasks", complete_task: "tasks",
+  add_task: "tasks", delete_task: "tasks", complete_task: "tasks", add_subtask: "tasks", remove_duplicate_tasks: "tasks",
   add_log: "daily", delete_log: "daily",
-  log_tracker: "trackers",
+  add_tracker: "trackers", delete_tracker: "trackers", log_tracker: "trackers",
   add_masterplan_task: "tracker", update_masterplan_task: "tracker", delete_masterplan_task: "tracker",
   log_masterplan: "tracker", set_masterplan_cell: "tracker",
-  add_project: "projects", delete_project: "projects",
+  add_project: "projects", delete_project: "projects", remove_duplicate_projects: "projects",
   add_note: "notes", delete_note: "notes",
   add_goal: "wishlist", delete_goal: "wishlist",
   add_keynote: "keynotes", delete_keynote: "keynotes",
@@ -62,12 +62,14 @@ interface Props {
 }
 
 type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId };
+type AgentContext = { lastProjectId?: string; lastProjectName?: string; lastTaskId?: string; lastTaskTitle?: string };
 
 export function FloatingAgent({ currentSection, onJump }: Props) {
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [agentContext, setAgentContext] = useState<AgentContext>({});
   const {
     tasks, setTasks, schedule, setSchedule,
     dailyLogs, setDailyLogs, trackers, setTrackers,
