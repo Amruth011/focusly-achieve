@@ -197,36 +197,15 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     let added = 0, updated = 0, removed = 0, taskOps = 0, logOps = 0, trackerOps = 0, masterplanOps = 0,
         projectOps = 0, noteOps = 0, goalOps = 0, keynoteOps = 0;
 
-    // tasks
     let nextTasks = [...tasks];
-    for (const a of actions) {
-      if (a.action === "add_task") {
-        let projectId: string | undefined = a.projectId;
-        if (!projectId && a.projectName) {
-          const needle = String(a.projectName).toLowerCase().trim();
-          const proj = projects.find(p => p.title.toLowerCase() === needle)
-            ?? projects.find(p => p.title.toLowerCase().includes(needle));
-          projectId = proj?.id;
-        }
-        nextTasks = [{
-          id: uid(), title: a.title, note: a.note,
-          priority: (a.priority ?? "medium") as Priority,
-          status: "todo", createdAt: Date.now(),
-          projectId,
-        }, ...nextTasks]; taskOps++;
-      } else if (a.action === "delete_task") {
-        nextTasks = nextTasks.filter(t => t.id !== a.id); taskOps++;
-      } else if (a.action === "complete_task") {
-        nextTasks = nextTasks.map(t => t.id === a.id ? { ...t, status: "done", completedAt: Date.now() } : t); taskOps++;
-      }
-    }
-    if (taskOps > 0) setTasks(nextTasks);
 
-    // projects
+    // projects first, so one prompt can create a project and add tasks inside it.
     let nextProjects = [...projects];
     for (const a of actions) {
       if (a.action === "add_project") {
         if (!a.title) continue;
+        const existingProject = resolveProject(undefined, a.title, nextProjects);
+        if (existingProject && canonical(existingProject.title) === canonical(a.title)) continue;
         const p: Project = {
           id: uid(), title: a.title, description: a.description ?? "",
           status: (["active","paused","done"].includes(a.status) ? a.status : "active") as ProjectStatus,
@@ -234,10 +213,92 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         };
         nextProjects = [p, ...nextProjects]; projectOps++;
       } else if (a.action === "delete_project") {
-        nextProjects = nextProjects.filter(p => p.id !== a.id); projectOps++;
+        // Safety: dedupe must never delete a whole project. Full project deletion needs an explicit confirmation flag.
+        if (a.confirmDeleteProject !== true || !a.id) continue;
+        const exists = nextProjects.some(p => p.id === a.id);
+        if (!exists) continue;
+        nextProjects = nextProjects.filter(p => p.id !== a.id);
+        nextTasks = nextTasks.map(t => t.projectId === a.id ? { ...t, projectId: undefined } : t);
+        projectOps++;
+      } else if (a.action === "remove_duplicate_projects") {
+        const requested = canonical(a.title ?? a.projectName);
+        const keepers = new Map<string, Project>();
+        const remap = new Map<string, string>();
+        const deduped: Project[] = [];
+        for (const p of nextProjects) {
+          const key = canonical(p.title);
+          if (requested && key !== requested) { deduped.push(p); continue; }
+          const keeper = keepers.get(key);
+          if (!keeper) {
+            keepers.set(key, p);
+            deduped.push(p);
+          } else {
+            remap.set(p.id, keeper.id);
+          }
+        }
+        if (remap.size > 0) {
+          nextProjects = deduped;
+          nextTasks = nextTasks.map(t => t.projectId && remap.has(t.projectId) ? { ...t, projectId: remap.get(t.projectId) } : t);
+          projectOps += remap.size;
+        }
+      }
+    }
+
+    // tasks and subtasks
+    for (const a of actions) {
+      if (a.action === "add_task") {
+        const title = String(a.title ?? "").trim();
+        if (!title) continue;
+        const resolvedProject = resolveProject(a.projectId, a.projectName ?? agentContext.lastProjectName, nextProjects);
+        const projectId = resolvedProject?.id;
+        const alreadyExists = nextTasks.some(t => canonical(t.title) === canonical(title) && (t.projectId ?? "") === (projectId ?? ""));
+        if (alreadyExists) continue;
+        nextTasks = [{
+          id: uid(), title, note: a.note,
+          priority: (a.priority ?? "medium") as Priority,
+          status: "todo", createdAt: Date.now(),
+          projectId,
+        }, ...nextTasks]; taskOps++;
+      } else if (a.action === "delete_task") {
+        const exists = nextTasks.some(t => t.id === a.id);
+        if (!exists) continue;
+        nextTasks = nextTasks.filter(t => t.id !== a.id); taskOps++;
+      } else if (a.action === "complete_task") {
+        const target = resolveTask(a.id, a.title, a.projectId, nextTasks);
+        if (!target) continue;
+        nextTasks = nextTasks.map(t => t.id === target.id ? { ...t, status: "done", completedAt: Date.now() } : t); taskOps++;
+      } else if (a.action === "add_subtask") {
+        const resolvedProject = resolveProject(a.projectId, a.projectName ?? agentContext.lastProjectName, nextProjects);
+        const parent = resolveTask(a.taskId ?? a.id, a.taskTitle ?? a.parentTitle, resolvedProject?.id, nextTasks);
+        const rawTitles = Array.isArray(a.titles) ? a.titles : [a.title ?? a.name].filter(Boolean);
+        const subTitles = rawTitles.map((x: any) => String(x).trim()).filter(Boolean);
+        if (!parent || subTitles.length === 0) continue;
+        nextTasks = nextTasks.map(t => {
+          if (t.id !== parent.id) return t;
+          const existing = new Set((t.subtasks ?? []).map(s => canonical(s.title)));
+          const additions: Subtask[] = subTitles
+            .filter((title) => !existing.has(canonical(title)))
+            .map((title) => ({ id: uid(), title, done: false }));
+          if (!additions.length) return t;
+          taskOps += additions.length;
+          return { ...t, subtasks: [...(t.subtasks ?? []), ...additions] };
+        });
+      } else if (a.action === "remove_duplicate_tasks") {
+        const resolvedProject = resolveProject(a.projectId, a.projectName ?? a.title ?? agentContext.lastProjectName, nextProjects);
+        const before = nextTasks.length;
+        const seen = new Set<string>();
+        nextTasks = nextTasks.filter(t => {
+          if (resolvedProject && t.projectId !== resolvedProject.id) return true;
+          const key = `${t.projectId ?? "none"}:${canonical(t.title)}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        taskOps += before - nextTasks.length;
       }
     }
     if (projectOps > 0) setProjects(nextProjects);
+    if (taskOps > 0) setTasks(nextTasks);
 
     // notes
     let nextNotes = [...notes];
