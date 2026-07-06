@@ -22,6 +22,8 @@ Deno.serve(async (req) => {
       currentNotes = [],
       currentWishes = [],
       currentKeyNotes = [],
+      conversationHistory = [],
+      context = {},
       masterplanDate,
       dateLabel,
       currentSection,
@@ -38,7 +40,7 @@ Deno.serve(async (req) => {
 
     const existing = fmt(currentItems, (i: any) =>
       `- [${i.id}] "${i.title}" ${i.startTime}-${i.endTime} (${i.category}, repeat:${i.repeat})`);
-    const tasksList = fmt(currentTasks, (t: any) => `- [${t.id}] "${t.title}" (${t.priority}, ${t.status})`);
+    const tasksList = fmt(currentTasks, (t: any) => `- [${t.id}] "${t.title}" (${t.priority}, ${t.status}${t.projectId ? `, project:${t.projectId}` : ""}${t.subtasks?.length ? `, subtasks:${t.subtasks.map((s: any) => `"${s.title}"`).join(" | ")}` : ""})`);
     const masterplanList = fmt(currentMasterplan, (t: any) => `- [${t.id}] "${t.title}" (${t.scheduled}h/day${t.emoji ? `, ${t.emoji}` : ""})`);
     const logsList = fmt(currentLogs, (l: any) => `- [${l.id}] ${l.date} (${l.category}) "${l.title}"`);
     const trackersList = fmt(currentTrackers, (t: any) =>
@@ -47,6 +49,11 @@ Deno.serve(async (req) => {
     const notesList = fmt(currentNotes, (n: any) => `- [${n.id}] "${n.title}"`);
     const wishesList = fmt(currentWishes, (w: any) => `- [${w.id}] "${w.name}" (${w.category})`);
     const keyNotesList = fmt(currentKeyNotes, (k: any) => `- [${k.id}] "${k.title}"`);
+    const recentHistory = fmt(conversationHistory, (h: any) => `${h.role}: ${h.text}`);
+    const contextHint = [
+      context?.lastProjectName ? `Last referenced project: "${context.lastProjectName}" (${context.lastProjectId ?? "unknown id"})` : "",
+      context?.lastTaskTitle ? `Last referenced task: "${context.lastTaskTitle}" (${context.lastTaskId ?? "unknown id"})` : "",
+    ].filter(Boolean).join("\n") || "(none)";
 
     const sectionHint = currentSection
       ? `\nThe user is currently on the "${currentSection}" page. Strongly prefer actions for that section. e.g. if on "Projects", "add lumina" means add_project with title "lumina" — NOT add_task.`
@@ -69,14 +76,19 @@ TASKS:
 - "add_task"         → required: title. optional: priority, note, projectId, projectName (use projectName when user says "inside <project>" or "to <project>"; match against existing projects list)
 - "delete_task"      → required: id
 - "complete_task"    → required: id
+- "add_subtask"      → required: taskId or taskTitle, title or titles[]. optional: projectId, projectName
+- "remove_duplicate_tasks" → optional: projectId or projectName. Removes repeated task titles only, never projects.
 DAILY LOG:
 - "add_log"          → required: title. optional: body, category ("daily"|"status"|"log"|"longterm"), mood (1-5), tags
 - "delete_log"       → required: id
 TRACKERS:
+- "add_tracker"      → required: name. optional: kind ("count"|"binary"), target, unit, emoji
+- "delete_tracker"   → required: trackerId or name
 - "log_tracker"      → required: trackerId or name. optional: value (count), status (binary), note
 PROJECTS:
 - "add_project"      → required: title. optional: description, status ("active"|"paused"|"done")
-- "delete_project"   → required: id
+- "delete_project"   → required: id and confirmDeleteProject=true. Only use when the user clearly says delete/remove the whole project.
+- "remove_duplicate_projects" → optional: title. Merges duplicate projects by same title and preserves tasks by moving them to the kept project.
 NOTES:
 - "add_note"         → required: title. optional: body
 - "delete_note"      → required: id
@@ -96,12 +108,23 @@ Rules:
 - Keep titles short.
 - Use the current section as the strongest hint when the verb is ambiguous (e.g. "add X" on Projects → add_project).
 - IMPORTANT: When the user says "add <task> inside/in/to <project>" or is currently viewing a project's tasks, use add_task with projectName set to that project's exact title from the Projects list — do NOT create a new project.
+- Maintain conversation context across turns. If the user first names a project (e.g. Lumina), and then says "add them under the project", "inside that", "remove duplicates from it", or gives more task names without a project name, use the last referenced project from Context/Recent conversation.
+- Distinguish entities carefully: projects are containers, tasks are work items inside projects, trackers are habits/metrics. "Job hunting" can be a project, while "job tracker" is usually add_tracker unless the user says project.
+- Multi-step prompts must produce multiple actions in order. Example: "remove duplicates from Lumina and add Job hunting and Job tracker" should dedupe Lumina tasks/projects, then add the requested project/tracker as separate entities if that is what the wording says.
+- Never handle "remove duplicates" by delete_project. Use remove_duplicate_tasks and/or remove_duplicate_projects.
+- Do not repeat an existing task/project/tracker with the same title; prefer dedupe or no-op.
 ${sectionHint}
 
 Current date: ${dateLabel ?? "today"}.
 
 Schedule today:
 ${existing}
+
+Recent conversation:
+${recentHistory}
+
+Context:
+${contextHint}
 
 Tasks:
 ${tasksList}
@@ -130,7 +153,7 @@ ${trackersList}
 Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
 
     const body = {
-      model: "google/gemini-2.5-flash",
+      model: "google/gemini-3-flash-preview",
       messages: [
         { role: "system", content: system },
         { role: "user", content: prompt },
@@ -151,10 +174,10 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                     action: { type: "string", enum: [
                       "add_masterplan_task","update_masterplan_task","delete_masterplan_task","log_masterplan","set_masterplan_cell",
                       "add_schedule","update_schedule","delete_schedule",
-                      "add_task","delete_task","complete_task",
+                      "add_task","delete_task","complete_task","add_subtask","remove_duplicate_tasks",
                       "add_log","delete_log",
-                      "log_tracker",
-                      "add_project","delete_project",
+                      "add_tracker","delete_tracker","log_tracker",
+                      "add_project","delete_project","remove_duplicate_projects",
                       "add_note","delete_note",
                       "add_goal","delete_goal",
                       "add_keynote","delete_keynote",
@@ -162,9 +185,13 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                     id: { type: "string" },
                     projectId: { type: "string" },
                     projectName: { type: "string" },
+                    taskId: { type: "string" },
+                    taskTitle: { type: "string" },
+                    parentTitle: { type: "string" },
                     trackerId: { type: "string" },
                     name: { type: "string" },
                     title: { type: "string" },
+                    titles: { type: "array", items: { type: "string" } },
                     emoji: { type: "string" },
                     body: { type: "string" },
                     text: { type: "string" },
@@ -189,6 +216,8 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                     mood: { type: "number" },
                     tags: { type: "array", items: { type: "string" } },
                     value: { type: "number" },
+                    kind: { type: "string", enum: ["count", "binary"] },
+                    unit: { type: "string" },
                     status: { type: "string" },
                     notes: { type: "string" },
                     note: { type: "string" },
@@ -198,6 +227,7 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                     hours: { type: "number" },
                     date: { type: "string" },
                     scheduled: { type: "number" },
+                    confirmDeleteProject: { type: "boolean" },
                   },
                   required: ["action"],
                 },
@@ -213,7 +243,7 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
 
     const resp = await fetch(GATEWAY_URL, {
       method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+      headers: { "Lovable-API-Key": LOVABLE_API_KEY, "X-Lovable-AIG-SDK": "focusly-agent", "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
 
