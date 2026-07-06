@@ -536,7 +536,20 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const firstAppliedAction = actions.find(a => ACTION_TO_SECTION[a.action]);
     const jumpTo = firstAppliedAction ? ACTION_TO_SECTION[firstAppliedAction.action] : undefined;
 
-    return { added, updated, removed, taskOps, logOps, trackerOps, masterplanOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo };
+    const nextContext: AgentContext = {};
+    const lastProjectAction = [...actions].reverse().find(a => ["add_project", "remove_duplicate_projects", "add_task", "add_subtask"].includes(a.action));
+    const lastTaskAction = [...actions].reverse().find(a => ["add_task", "complete_task", "add_subtask", "remove_duplicate_tasks"].includes(a.action));
+    if (lastProjectAction) {
+      const p = resolveProject(lastProjectAction.projectId, lastProjectAction.projectName ?? lastProjectAction.title ?? agentContext.lastProjectName, nextProjects);
+      if (p) { nextContext.lastProjectId = p.id; nextContext.lastProjectName = p.title; }
+    }
+    if (lastTaskAction) {
+      const p = nextContext.lastProjectId ? resolveProject(nextContext.lastProjectId, nextContext.lastProjectName, nextProjects) : undefined;
+      const t = resolveTask(lastTaskAction.taskId ?? lastTaskAction.id, lastTaskAction.taskTitle ?? lastTaskAction.parentTitle ?? lastTaskAction.title, p?.id, nextTasks);
+      if (t) { nextContext.lastTaskId = t.id; nextContext.lastTaskTitle = t.title; }
+    }
+
+    return { added, updated, removed, taskOps, logOps, trackerOps, masterplanOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo, context: nextContext };
   };
 
   const parseSlash = (raw: string): { scope?: SectionId; rest: string } => {
