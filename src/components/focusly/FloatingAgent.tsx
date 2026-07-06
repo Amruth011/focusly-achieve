@@ -123,11 +123,16 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       task_add: "add_task", new_task: "add_task", addtask: "add_task",
       task_delete: "delete_task", remove_task: "delete_task", deletetask: "delete_task",
       task_complete: "complete_task", complete: "complete_task", done: "complete_task", completetask: "complete_task",
+      subtask_add: "add_subtask", add_subtask_to_task: "add_subtask",
+      task_dedupe: "remove_duplicate_tasks", dedupe_tasks: "remove_duplicate_tasks",
       log_add: "add_log", new_log: "add_log", addlog: "add_log",
       log_delete: "delete_log", removelog: "delete_log",
+      tracker_add: "add_tracker", new_tracker: "add_tracker", addtracker: "add_tracker",
+      tracker_delete: "delete_tracker", removetracker: "delete_tracker",
       tracker_log: "log_tracker", trackerlog: "log_tracker", track: "log_tracker",
       project_add: "add_project", new_project: "add_project", addproject: "add_project",
       project_delete: "delete_project", removeproject: "delete_project",
+      project_dedupe: "remove_duplicate_projects", dedupe_projects: "remove_duplicate_projects",
       note_add: "add_note", addnote: "add_note",
       note_delete: "delete_note", removenote: "delete_note",
       wish_add: "add_goal", add_wish: "add_goal", goal_add: "add_goal", addgoal: "add_goal",
@@ -146,6 +151,44 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const num = Number(value);
     if (Number.isNaN(num)) return undefined;
     return Math.max(0, Math.round(num * 4) / 4);
+  };
+
+  const canonical = (value: unknown) => String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/["'`]/g, "")
+    .replace(/&/g, "and")
+    .replace(/\s+/g, " ");
+
+  const resolveProject = (projectId?: string, projectName?: string, source: Project[] = projects) => {
+    if (projectId) {
+      const byId = source.find(p => p.id === projectId);
+      if (byId) return byId;
+    }
+    const needle = canonical(projectName);
+    if (!needle) return undefined;
+    return source.find(p => canonical(p.title) === needle)
+      ?? source.find(p => canonical(p.title).includes(needle) || needle.includes(canonical(p.title)));
+  };
+
+  const resolveTask = (taskId?: string, taskTitle?: string, projectId?: string, source = tasks) => {
+    if (taskId) {
+      const byId = source.find(t => t.id === taskId);
+      if (byId) return byId;
+    }
+    const needle = canonical(taskTitle);
+    if (!needle) return undefined;
+    return source.find(t => canonical(t.title) === needle && (!projectId || t.projectId === projectId))
+      ?? source.find(t => canonical(t.title).includes(needle) && (!projectId || t.projectId === projectId));
+  };
+
+  const inferProjectFromText = (raw: string) => {
+    const text = canonical(raw);
+    const direct = projects
+      .slice()
+      .sort((a, b) => b.title.length - a.title.length)
+      .find(p => text.includes(canonical(p.title)));
+    return direct ?? (agentContext.lastProjectId ? resolveProject(agentContext.lastProjectId, agentContext.lastProjectName) : undefined);
   };
 
   const applyActions = (rawActions: any[]) => {
