@@ -298,7 +298,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       }
     }
     if (projectOps > 0) setProjects(nextProjects);
-    if (taskOps > 0) setTasks(nextTasks);
+    if (taskOps > 0 || projectOps > 0) setTasks(nextTasks);
 
     // notes
     let nextNotes = [...notes];
@@ -376,7 +376,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           id: uid(),
           name,
           kind,
-          target: kind === "count" ? (typeof a.target === "number" ? a.target : undefined) : undefined,
+          target: kind === "count" ? (Number.isFinite(Number(a.target)) ? Number(a.target) : undefined) : undefined,
           unit: kind === "count" ? (a.unit ?? undefined) : undefined,
           emoji: a.emoji ?? "📍",
           color: 2,
@@ -537,7 +537,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const jumpTo = firstAppliedAction ? ACTION_TO_SECTION[firstAppliedAction.action] : undefined;
 
     const nextContext: AgentContext = {};
-    const lastProjectAction = [...actions].reverse().find(a => ["add_project", "remove_duplicate_projects", "add_task", "add_subtask"].includes(a.action));
+    const lastProjectAction = [...actions].reverse().find(a => ["add_project", "remove_duplicate_projects", "remove_duplicate_tasks", "add_task", "add_subtask"].includes(a.action));
     const lastTaskAction = [...actions].reverse().find(a => ["add_task", "complete_task", "add_subtask", "remove_duplicate_tasks"].includes(a.action));
     if (lastProjectAction) {
       const p = resolveProject(lastProjectAction.projectId, lastProjectAction.projectName ?? lastProjectAction.title ?? agentContext.lastProjectName, nextProjects);
