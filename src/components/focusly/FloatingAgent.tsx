@@ -366,10 +366,37 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     // trackers
     let nextTrackers = [...trackers];
     for (const a of actions) {
+      if (a.action === "add_tracker") {
+        const name = String(a.name ?? a.title ?? "").trim();
+        if (!name) continue;
+        const exists = nextTrackers.some(t => canonical(t.name) === canonical(name));
+        if (exists) continue;
+        const kind = (["count", "binary"].includes(a.kind) ? a.kind : (a.target || a.unit ? "count" : "binary")) as TrackerKind;
+        nextTrackers = [{
+          id: uid(),
+          name,
+          kind,
+          target: kind === "count" ? (typeof a.target === "number" ? a.target : undefined) : undefined,
+          unit: kind === "count" ? (a.unit ?? undefined) : undefined,
+          emoji: a.emoji ?? "📍",
+          color: 2,
+          createdAt: Date.now(),
+          entries: {},
+        }, ...nextTrackers];
+        trackerOps++;
+        continue;
+      }
+      if (a.action === "delete_tracker") {
+        const idx = nextTrackers.findIndex(t => (a.trackerId && t.id === a.trackerId) || (a.name && canonical(t.name) === canonical(a.name)));
+        if (idx < 0) continue;
+        nextTrackers = nextTrackers.filter((_, i) => i !== idx);
+        trackerOps++;
+        continue;
+      }
       if (a.action !== "log_tracker") continue;
       const idx = nextTrackers.findIndex(t =>
         (a.trackerId && t.id === a.trackerId) ||
-        (a.name && t.name.toLowerCase() === String(a.name).toLowerCase())
+        (a.name && canonical(t.name) === canonical(a.name))
       );
       if (idx < 0) continue;
       const t = nextTrackers[idx];
