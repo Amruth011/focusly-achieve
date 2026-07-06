@@ -10,7 +10,7 @@ import { uid } from "@/lib/storage";
 import {
   ScheduleItem, ScheduleCategory, ScheduleRepeat, Priority,
   DailyLog, DailyLogCategory, BinaryStatus,
-  Project, ProjectStatus, Note, WishItem, KeyNote, MasterplanTask,
+  Project, ProjectStatus, Note, WishItem, KeyNote, MasterplanTask, TrackerKind, Subtask,
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
 import { playWhoosh, playSwoosh, playSuccess, playTick, unlockAudio } from "@/lib/sounds";
@@ -45,12 +45,12 @@ const SECTION_LABEL: Record<SectionId, string> = {
 // Which section to jump to for each action type
 const ACTION_TO_SECTION: Record<string, SectionId> = {
   add_schedule: "schedule", update_schedule: "schedule", delete_schedule: "schedule",
-  add_task: "tasks", delete_task: "tasks", complete_task: "tasks",
+  add_task: "tasks", delete_task: "tasks", complete_task: "tasks", add_subtask: "tasks", remove_duplicate_tasks: "tasks",
   add_log: "daily", delete_log: "daily",
-  log_tracker: "trackers",
+  add_tracker: "trackers", delete_tracker: "trackers", log_tracker: "trackers",
   add_masterplan_task: "tracker", update_masterplan_task: "tracker", delete_masterplan_task: "tracker",
   log_masterplan: "tracker", set_masterplan_cell: "tracker",
-  add_project: "projects", delete_project: "projects",
+  add_project: "projects", delete_project: "projects", remove_duplicate_projects: "projects",
   add_note: "notes", delete_note: "notes",
   add_goal: "wishlist", delete_goal: "wishlist",
   add_keynote: "keynotes", delete_keynote: "keynotes",
@@ -62,12 +62,14 @@ interface Props {
 }
 
 type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId };
+type AgentContext = { lastProjectId?: string; lastProjectName?: string; lastTaskId?: string; lastTaskTitle?: string };
 
 export function FloatingAgent({ currentSection, onJump }: Props) {
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [agentContext, setAgentContext] = useState<AgentContext>({});
   const {
     tasks, setTasks, schedule, setSchedule,
     dailyLogs, setDailyLogs, trackers, setTrackers,
@@ -121,11 +123,16 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       task_add: "add_task", new_task: "add_task", addtask: "add_task",
       task_delete: "delete_task", remove_task: "delete_task", deletetask: "delete_task",
       task_complete: "complete_task", complete: "complete_task", done: "complete_task", completetask: "complete_task",
+      subtask_add: "add_subtask", add_subtask_to_task: "add_subtask",
+      task_dedupe: "remove_duplicate_tasks", dedupe_tasks: "remove_duplicate_tasks",
       log_add: "add_log", new_log: "add_log", addlog: "add_log",
       log_delete: "delete_log", removelog: "delete_log",
+      tracker_add: "add_tracker", new_tracker: "add_tracker", addtracker: "add_tracker",
+      tracker_delete: "delete_tracker", removetracker: "delete_tracker",
       tracker_log: "log_tracker", trackerlog: "log_tracker", track: "log_tracker",
       project_add: "add_project", new_project: "add_project", addproject: "add_project",
       project_delete: "delete_project", removeproject: "delete_project",
+      project_dedupe: "remove_duplicate_projects", dedupe_projects: "remove_duplicate_projects",
       note_add: "add_note", addnote: "add_note",
       note_delete: "delete_note", removenote: "delete_note",
       wish_add: "add_goal", add_wish: "add_goal", goal_add: "add_goal", addgoal: "add_goal",
@@ -146,42 +153,59 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     return Math.max(0, Math.round(num * 4) / 4);
   };
 
+  const canonical = (value: unknown) => String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/["'`]/g, "")
+    .replace(/&/g, "and")
+    .replace(/\s+/g, " ");
+
+  const resolveProject = (projectId?: string, projectName?: string, source: Project[] = projects) => {
+    if (projectId) {
+      const byId = source.find(p => p.id === projectId);
+      if (byId) return byId;
+    }
+    const needle = canonical(projectName);
+    if (!needle) return undefined;
+    return source.find(p => canonical(p.title) === needle)
+      ?? source.find(p => canonical(p.title).includes(needle) || needle.includes(canonical(p.title)));
+  };
+
+  const resolveTask = (taskId?: string, taskTitle?: string, projectId?: string, source = tasks) => {
+    if (taskId) {
+      const byId = source.find(t => t.id === taskId);
+      if (byId) return byId;
+    }
+    const needle = canonical(taskTitle);
+    if (!needle) return undefined;
+    return source.find(t => canonical(t.title) === needle && (!projectId || t.projectId === projectId))
+      ?? source.find(t => canonical(t.title).includes(needle) && (!projectId || t.projectId === projectId));
+  };
+
+  const inferProjectFromText = (raw: string) => {
+    const text = canonical(raw);
+    const direct = projects
+      .slice()
+      .sort((a, b) => b.title.length - a.title.length)
+      .find(p => text.includes(canonical(p.title)));
+    return direct ?? (agentContext.lastProjectId ? resolveProject(agentContext.lastProjectId, agentContext.lastProjectName) : undefined);
+  };
+
   const applyActions = (rawActions: any[]) => {
     const actions = (rawActions ?? []).map(normalizeAction).filter(Boolean) as AiAction[];
     console.log("[FocuslyAgent] normalized actions:", actions);
     let added = 0, updated = 0, removed = 0, taskOps = 0, logOps = 0, trackerOps = 0, masterplanOps = 0,
         projectOps = 0, noteOps = 0, goalOps = 0, keynoteOps = 0;
 
-    // tasks
     let nextTasks = [...tasks];
-    for (const a of actions) {
-      if (a.action === "add_task") {
-        let projectId: string | undefined = a.projectId;
-        if (!projectId && a.projectName) {
-          const needle = String(a.projectName).toLowerCase().trim();
-          const proj = projects.find(p => p.title.toLowerCase() === needle)
-            ?? projects.find(p => p.title.toLowerCase().includes(needle));
-          projectId = proj?.id;
-        }
-        nextTasks = [{
-          id: uid(), title: a.title, note: a.note,
-          priority: (a.priority ?? "medium") as Priority,
-          status: "todo", createdAt: Date.now(),
-          projectId,
-        }, ...nextTasks]; taskOps++;
-      } else if (a.action === "delete_task") {
-        nextTasks = nextTasks.filter(t => t.id !== a.id); taskOps++;
-      } else if (a.action === "complete_task") {
-        nextTasks = nextTasks.map(t => t.id === a.id ? { ...t, status: "done", completedAt: Date.now() } : t); taskOps++;
-      }
-    }
-    if (taskOps > 0) setTasks(nextTasks);
 
-    // projects
+    // projects first, so one prompt can create a project and add tasks inside it.
     let nextProjects = [...projects];
     for (const a of actions) {
       if (a.action === "add_project") {
         if (!a.title) continue;
+        const existingProject = resolveProject(undefined, a.title, nextProjects);
+        if (existingProject && canonical(existingProject.title) === canonical(a.title)) continue;
         const p: Project = {
           id: uid(), title: a.title, description: a.description ?? "",
           status: (["active","paused","done"].includes(a.status) ? a.status : "active") as ProjectStatus,
@@ -189,10 +213,92 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         };
         nextProjects = [p, ...nextProjects]; projectOps++;
       } else if (a.action === "delete_project") {
-        nextProjects = nextProjects.filter(p => p.id !== a.id); projectOps++;
+        // Safety: dedupe must never delete a whole project. Full project deletion needs an explicit confirmation flag.
+        if (a.confirmDeleteProject !== true || !a.id) continue;
+        const exists = nextProjects.some(p => p.id === a.id);
+        if (!exists) continue;
+        nextProjects = nextProjects.filter(p => p.id !== a.id);
+        nextTasks = nextTasks.map(t => t.projectId === a.id ? { ...t, projectId: undefined } : t);
+        projectOps++;
+      } else if (a.action === "remove_duplicate_projects") {
+        const requested = canonical(a.title ?? a.projectName);
+        const keepers = new Map<string, Project>();
+        const remap = new Map<string, string>();
+        const deduped: Project[] = [];
+        for (const p of nextProjects) {
+          const key = canonical(p.title);
+          if (requested && key !== requested) { deduped.push(p); continue; }
+          const keeper = keepers.get(key);
+          if (!keeper) {
+            keepers.set(key, p);
+            deduped.push(p);
+          } else {
+            remap.set(p.id, keeper.id);
+          }
+        }
+        if (remap.size > 0) {
+          nextProjects = deduped;
+          nextTasks = nextTasks.map(t => t.projectId && remap.has(t.projectId) ? { ...t, projectId: remap.get(t.projectId) } : t);
+          projectOps += remap.size;
+        }
+      }
+    }
+
+    // tasks and subtasks
+    for (const a of actions) {
+      if (a.action === "add_task") {
+        const title = String(a.title ?? "").trim();
+        if (!title) continue;
+        const resolvedProject = resolveProject(a.projectId, a.projectName ?? agentContext.lastProjectName, nextProjects);
+        const projectId = resolvedProject?.id;
+        const alreadyExists = nextTasks.some(t => canonical(t.title) === canonical(title) && (t.projectId ?? "") === (projectId ?? ""));
+        if (alreadyExists) continue;
+        nextTasks = [{
+          id: uid(), title, note: a.note,
+          priority: (a.priority ?? "medium") as Priority,
+          status: "todo", createdAt: Date.now(),
+          projectId,
+        }, ...nextTasks]; taskOps++;
+      } else if (a.action === "delete_task") {
+        const exists = nextTasks.some(t => t.id === a.id);
+        if (!exists) continue;
+        nextTasks = nextTasks.filter(t => t.id !== a.id); taskOps++;
+      } else if (a.action === "complete_task") {
+        const target = resolveTask(a.id, a.title, a.projectId, nextTasks);
+        if (!target) continue;
+        nextTasks = nextTasks.map(t => t.id === target.id ? { ...t, status: "done", completedAt: Date.now() } : t); taskOps++;
+      } else if (a.action === "add_subtask") {
+        const resolvedProject = resolveProject(a.projectId, a.projectName ?? agentContext.lastProjectName, nextProjects);
+        const parent = resolveTask(a.taskId ?? a.id, a.taskTitle ?? a.parentTitle, resolvedProject?.id, nextTasks);
+        const rawTitles = Array.isArray(a.titles) ? a.titles : [a.title ?? a.name].filter(Boolean);
+        const subTitles = rawTitles.map((x: any) => String(x).trim()).filter(Boolean);
+        if (!parent || subTitles.length === 0) continue;
+        nextTasks = nextTasks.map(t => {
+          if (t.id !== parent.id) return t;
+          const existing = new Set((t.subtasks ?? []).map(s => canonical(s.title)));
+          const additions: Subtask[] = subTitles
+            .filter((title) => !existing.has(canonical(title)))
+            .map((title) => ({ id: uid(), title, done: false }));
+          if (!additions.length) return t;
+          taskOps += additions.length;
+          return { ...t, subtasks: [...(t.subtasks ?? []), ...additions] };
+        });
+      } else if (a.action === "remove_duplicate_tasks") {
+        const resolvedProject = resolveProject(a.projectId, a.projectName ?? a.title ?? agentContext.lastProjectName, nextProjects);
+        const before = nextTasks.length;
+        const seen = new Set<string>();
+        nextTasks = nextTasks.filter(t => {
+          if (resolvedProject && t.projectId !== resolvedProject.id) return true;
+          const key = `${t.projectId ?? "none"}:${canonical(t.title)}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        taskOps += before - nextTasks.length;
       }
     }
     if (projectOps > 0) setProjects(nextProjects);
+    if (taskOps > 0 || projectOps > 0) setTasks(nextTasks);
 
     // notes
     let nextNotes = [...notes];
@@ -260,10 +366,37 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     // trackers
     let nextTrackers = [...trackers];
     for (const a of actions) {
+      if (a.action === "add_tracker") {
+        const name = String(a.name ?? a.title ?? "").trim();
+        if (!name) continue;
+        const exists = nextTrackers.some(t => canonical(t.name) === canonical(name));
+        if (exists) continue;
+        const kind = (["count", "binary"].includes(a.kind) ? a.kind : (a.target || a.unit ? "count" : "binary")) as TrackerKind;
+        nextTrackers = [{
+          id: uid(),
+          name,
+          kind,
+          target: kind === "count" ? (Number.isFinite(Number(a.target)) ? Number(a.target) : undefined) : undefined,
+          unit: kind === "count" ? (a.unit ?? undefined) : undefined,
+          emoji: a.emoji ?? "📍",
+          color: 2,
+          createdAt: Date.now(),
+          entries: {},
+        }, ...nextTrackers];
+        trackerOps++;
+        continue;
+      }
+      if (a.action === "delete_tracker") {
+        const idx = nextTrackers.findIndex(t => (a.trackerId && t.id === a.trackerId) || (a.name && canonical(t.name) === canonical(a.name)));
+        if (idx < 0) continue;
+        nextTrackers = nextTrackers.filter((_, i) => i !== idx);
+        trackerOps++;
+        continue;
+      }
       if (a.action !== "log_tracker") continue;
       const idx = nextTrackers.findIndex(t =>
         (a.trackerId && t.id === a.trackerId) ||
-        (a.name && t.name.toLowerCase() === String(a.name).toLowerCase())
+        (a.name && canonical(t.name) === canonical(a.name))
       );
       if (idx < 0) continue;
       const t = nextTrackers[idx];
@@ -403,7 +536,20 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const firstAppliedAction = actions.find(a => ACTION_TO_SECTION[a.action]);
     const jumpTo = firstAppliedAction ? ACTION_TO_SECTION[firstAppliedAction.action] : undefined;
 
-    return { added, updated, removed, taskOps, logOps, trackerOps, masterplanOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo };
+    const nextContext: AgentContext = {};
+    const lastProjectAction = [...actions].reverse().find(a => ["add_project", "remove_duplicate_projects", "remove_duplicate_tasks", "add_task", "add_subtask"].includes(a.action));
+    const lastTaskAction = [...actions].reverse().find(a => ["add_task", "complete_task", "add_subtask", "remove_duplicate_tasks"].includes(a.action));
+    if (lastProjectAction) {
+      const p = resolveProject(lastProjectAction.projectId, lastProjectAction.projectName ?? lastProjectAction.title ?? agentContext.lastProjectName, nextProjects);
+      if (p) { nextContext.lastProjectId = p.id; nextContext.lastProjectName = p.title; }
+    }
+    if (lastTaskAction) {
+      const p = nextContext.lastProjectId ? resolveProject(nextContext.lastProjectId, nextContext.lastProjectName, nextProjects) : undefined;
+      const t = resolveTask(lastTaskAction.taskId ?? lastTaskAction.id, lastTaskAction.taskTitle ?? lastTaskAction.parentTitle ?? lastTaskAction.title, p?.id, nextTasks);
+      if (t) { nextContext.lastTaskId = t.id; nextContext.lastTaskTitle = t.title; }
+    }
+
+    return { added, updated, removed, taskOps, logOps, trackerOps, masterplanOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo, context: nextContext };
   };
 
   const parseSlash = (raw: string): { scope?: SectionId; rest: string } => {
@@ -432,6 +578,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     }
 
     const activeSection = scope ?? currentSection;
+    const inferredProject = inferProjectFromText(raw);
     setLoading(true);
     try {
       const items = [
@@ -443,7 +590,14 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         body: {
           prompt: text || raw,
           currentItems: items,
-          currentTasks: tasks.slice(0, 25).map(t => ({ id: t.id, title: t.title, priority: t.priority, status: t.status })),
+          currentTasks: tasks.slice(0, 50).map(t => ({
+            id: t.id,
+            title: t.title,
+            priority: t.priority,
+            status: t.status,
+            projectId: t.projectId,
+            subtasks: t.subtasks?.map(s => ({ id: s.id, title: s.title, done: s.done })),
+          })),
           currentMasterplan: masterplan.tasks.slice(0, 50).map(t => ({ id: t.id, title: t.title, scheduled: t.scheduled, emoji: t.emoji })),
           currentLogs: dailyLogs.slice(0, 15).map(l => ({ id: l.id, date: l.date, category: l.category, title: l.title })),
           currentTrackers: trackers.map(t => ({ id: t.id, name: t.name, kind: t.kind, target: t.target, unit: t.unit })),
@@ -452,6 +606,11 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           currentWishes: wishes.slice(0, 25).map(w => ({ id: w.id, name: w.name, category: w.category })),
           currentKeyNotes: keyNotes.slice(0, 25).map(k => ({ id: k.id, title: k.title })),
           currentSection: activeSection ? SECTION_LABEL[activeSection] : undefined,
+          conversationHistory: history.slice(-10).map(({ role, text }) => ({ role, text })),
+          context: {
+            ...agentContext,
+            ...(inferredProject ? { lastProjectId: inferredProject.id, lastProjectName: inferredProject.title } : {}),
+          },
           masterplanDate: dk,
           dateLabel: new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
         },
@@ -461,6 +620,9 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
       const result = applyActions(actions);
+      if (result.context?.lastProjectId || result.context?.lastTaskId) {
+        setAgentContext(prev => ({ ...prev, ...result.context }));
+      }
       const totalApplied = result.added + result.updated + result.removed + result.taskOps + result.logOps + result.trackerOps + result.masterplanOps
         + result.projectOps + result.noteOps + result.goalOps + result.keynoteOps;
       const parts = [
