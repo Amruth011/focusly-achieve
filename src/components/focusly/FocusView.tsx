@@ -121,6 +121,18 @@ export function FocusView() {
   return (
     <div className="animate-fade-in space-y-6">
       <div className="rounded-2xl border border-border bg-card shadow-soft p-6 md:p-10 gradient-hero">
+        {target && (
+          <div className="mb-5 flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <TargetIcon className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-muted-foreground text-xs">Focusing on</span>
+              <span className="font-medium truncate">{target.title}</span>
+            </div>
+            <button onClick={() => setTarget(null)} className="p-1 rounded-md hover:bg-background/60" aria-label="Clear focus target">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2 justify-center mb-6">
           {PRESETS.map(p => {
             const Icon = p.icon;
