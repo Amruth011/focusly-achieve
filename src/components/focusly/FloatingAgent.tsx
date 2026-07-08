@@ -61,7 +61,7 @@ interface Props {
   onJump?: (s: SectionId) => void;
 }
 
-type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId };
+type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId; undo?: () => void; undone?: boolean };
 type AgentContext = { lastProjectId?: string; lastProjectName?: string; lastTaskId?: string; lastTaskTitle?: string };
 
 export function FloatingAgent({ currentSection, onJump }: Props) {
@@ -619,6 +619,24 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       if ((data as any)?.error) throw new Error((data as any).error);
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
+
+      // Snapshot state BEFORE applying so we can offer a one-click Undo.
+      const snapshot = {
+        tasks, projects, notes, wishes, keyNotes,
+        dailyLogs, trackers, schedule, masterplan,
+      };
+      const restore = () => {
+        setTasks(snapshot.tasks);
+        setProjects(snapshot.projects);
+        setNotes(snapshot.notes);
+        setWishes(snapshot.wishes);
+        setKeyNotes(snapshot.keyNotes);
+        setDailyLogs(snapshot.dailyLogs);
+        setTrackers(snapshot.trackers);
+        setSchedule(snapshot.schedule);
+        setMasterplan(snapshot.masterplan);
+      };
+
       const result = applyActions(actions);
       if (result.context?.lastProjectId || result.context?.lastTaskId) {
         setAgentContext(prev => ({ ...prev, ...result.context }));
@@ -643,7 +661,12 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             ? `${message || "I tried, but couldn't apply that."} (no valid changes — try being more specific)`
             : (message || "No changes proposed."))
         : `${message}${parts ? ` · ${parts}` : ""}`.trim();
-      setHistory(h => [...h, { role: "agent", text: summary, jumpTo: totalApplied > 0 ? result.jumpTo : undefined }]);
+      setHistory(h => [...h, {
+        role: "agent",
+        text: summary,
+        jumpTo: totalApplied > 0 ? result.jumpTo : undefined,
+        undo: totalApplied > 0 ? restore : undefined,
+      }]);
       if (totalApplied > 0) { playSuccess(); toast({ title: "Agent applied changes", description: summary }); }
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
@@ -733,14 +756,34 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
                 "max-w-[85%] text-sm px-3 py-2 rounded-2xl whitespace-pre-wrap leading-snug",
                 m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted",
               )}>{m.text}</div>
-              {m.role === "agent" && m.jumpTo && (
-                <button
-                  onClick={() => { onJump?.(m.jumpTo!); setOpen(false); }}
-                  className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                >
-                  View in {SECTION_LABEL[m.jumpTo]}
-                  <ArrowRight className="w-3 h-3" />
-                </button>
+              {m.role === "agent" && (m.jumpTo || m.undo) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {m.jumpTo && (
+                    <button
+                      onClick={() => { onJump?.(m.jumpTo!); setOpen(false); }}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                    >
+                      View in {SECTION_LABEL[m.jumpTo]}
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  )}
+                  {m.undo && !m.undone && (
+                    <button
+                      onClick={() => {
+                        m.undo!();
+                        setHistory(h => h.map((x, xi) => xi === i ? { ...x, undone: true } : x));
+                        toast({ title: "Undone", description: "Restored previous state." });
+                      }}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-border bg-background hover:bg-muted transition-colors"
+                      title="Revert the changes this action just made"
+                    >
+                      ↶ Undo
+                    </button>
+                  )}
+                  {m.undone && (
+                    <span className="text-[10px] text-muted-foreground px-2">Undone</span>
+                  )}
+                </div>
               )}
             </div>
           ))}

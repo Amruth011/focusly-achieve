@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, RotateCcw, Coffee, Brain } from "lucide-react";
+import { Play, Pause, RotateCcw, Coffee, Brain, Target as TargetIcon, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { clearFocusTarget, onFocusTarget, readFocusTarget, type FocusTarget } from "@/lib/focusTarget";
 
 type Mode = "focus" | "break";
 const PRESETS: { mode: Mode; label: string; mins: number; icon: typeof Brain }[] = [
@@ -42,9 +43,32 @@ export function FocusView() {
   const [remaining, setRemaining] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [stats, setStats] = useState<Stats>(() => loadStats(uid));
+  const [target, setTarget] = useState<FocusTarget | null>(() => readFocusTarget());
   const intRef = useRef<number | null>(null);
 
   useEffect(() => { setStats(loadStats(uid)); }, [uid]);
+
+  // If a target was pushed from elsewhere (e.g. Home → Masterplan ▶ Start),
+  // pick it up on mount and adopt any preferred duration.
+  useEffect(() => {
+    const initial = readFocusTarget();
+    if (initial) {
+      setTarget(initial);
+      setMode("focus");
+      const m = Math.max(5, Math.min(120, Math.round(initial.minutes || 25)));
+      setMins(m);
+      setRunning(true);
+      clearFocusTarget();
+    }
+    return onFocusTarget((t) => {
+      setTarget(t);
+      setMode("focus");
+      const m = Math.max(5, Math.min(120, Math.round(t.minutes || 25)));
+      setMins(m);
+      setRunning(true);
+      clearFocusTarget();
+    });
+  }, []);
 
   useEffect(() => { setRemaining(mins * 60); }, [mins]);
 
@@ -97,6 +121,18 @@ export function FocusView() {
   return (
     <div className="animate-fade-in space-y-6">
       <div className="rounded-2xl border border-border bg-card shadow-soft p-6 md:p-10 gradient-hero">
+        {target && (
+          <div className="mb-5 flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <TargetIcon className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-muted-foreground text-xs">Focusing on</span>
+              <span className="font-medium truncate">{target.title}</span>
+            </div>
+            <button onClick={() => setTarget(null)} className="p-1 rounded-md hover:bg-background/60" aria-label="Clear focus target">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2 justify-center mb-6">
           {PRESETS.map(p => {
             const Icon = p.icon;
