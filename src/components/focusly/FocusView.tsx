@@ -43,9 +43,32 @@ export function FocusView() {
   const [remaining, setRemaining] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [stats, setStats] = useState<Stats>(() => loadStats(uid));
+  const [target, setTarget] = useState<FocusTarget | null>(() => readFocusTarget());
   const intRef = useRef<number | null>(null);
 
   useEffect(() => { setStats(loadStats(uid)); }, [uid]);
+
+  // If a target was pushed from elsewhere (e.g. Home → Masterplan ▶ Start),
+  // pick it up on mount and adopt any preferred duration.
+  useEffect(() => {
+    const initial = readFocusTarget();
+    if (initial) {
+      setTarget(initial);
+      setMode("focus");
+      const m = Math.max(5, Math.min(120, Math.round(initial.minutes || 25)));
+      setMins(m);
+      setRunning(true);
+      clearFocusTarget();
+    }
+    return onFocusTarget((t) => {
+      setTarget(t);
+      setMode("focus");
+      const m = Math.max(5, Math.min(120, Math.round(t.minutes || 25)));
+      setMins(m);
+      setRunning(true);
+      clearFocusTarget();
+    });
+  }, []);
 
   useEffect(() => { setRemaining(mins * 60); }, [mins]);
 
