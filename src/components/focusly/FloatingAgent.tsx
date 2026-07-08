@@ -619,6 +619,24 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       if ((data as any)?.error) throw new Error((data as any).error);
       const actions: AiAction[] = (data as any).actions ?? [];
       const message: string = (data as any).message ?? "";
+
+      // Snapshot state BEFORE applying so we can offer a one-click Undo.
+      const snapshot = {
+        tasks, projects, notes, wishes, keyNotes,
+        dailyLogs, trackers, schedule, masterplan,
+      };
+      const restore = () => {
+        setTasks(snapshot.tasks);
+        setProjects(snapshot.projects);
+        setNotes(snapshot.notes);
+        setWishes(snapshot.wishes);
+        setKeyNotes(snapshot.keyNotes);
+        setDailyLogs(snapshot.dailyLogs);
+        setTrackers(snapshot.trackers);
+        setSchedule(snapshot.schedule);
+        setMasterplan(snapshot.masterplan);
+      };
+
       const result = applyActions(actions);
       if (result.context?.lastProjectId || result.context?.lastTaskId) {
         setAgentContext(prev => ({ ...prev, ...result.context }));
@@ -643,7 +661,12 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             ? `${message || "I tried, but couldn't apply that."} (no valid changes — try being more specific)`
             : (message || "No changes proposed."))
         : `${message}${parts ? ` · ${parts}` : ""}`.trim();
-      setHistory(h => [...h, { role: "agent", text: summary, jumpTo: totalApplied > 0 ? result.jumpTo : undefined }]);
+      setHistory(h => [...h, {
+        role: "agent",
+        text: summary,
+        jumpTo: totalApplied > 0 ? result.jumpTo : undefined,
+        undo: totalApplied > 0 ? restore : undefined,
+      }]);
       if (totalApplied > 0) { playSuccess(); toast({ title: "Agent applied changes", description: summary }); }
     } catch (e: any) {
       const msg = e?.message ?? "Please try again.";
