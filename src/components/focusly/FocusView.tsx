@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, RotateCcw, Coffee, Brain } from "lucide-react";
+import { Play, Pause, RotateCcw, Coffee, Brain, Target as TargetIcon, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { clearFocusTarget, onFocusTarget, readFocusTarget, type FocusTarget } from "@/lib/focusTarget";
 
 type Mode = "focus" | "break";
 const PRESETS: { mode: Mode; label: string; mins: number; icon: typeof Brain }[] = [
