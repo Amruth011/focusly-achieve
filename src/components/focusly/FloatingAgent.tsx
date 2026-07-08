@@ -756,14 +756,34 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
                 "max-w-[85%] text-sm px-3 py-2 rounded-2xl whitespace-pre-wrap leading-snug",
                 m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted",
               )}>{m.text}</div>
-              {m.role === "agent" && m.jumpTo && (
-                <button
-                  onClick={() => { onJump?.(m.jumpTo!); setOpen(false); }}
-                  className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                >
-                  View in {SECTION_LABEL[m.jumpTo]}
-                  <ArrowRight className="w-3 h-3" />
-                </button>
+              {m.role === "agent" && (m.jumpTo || m.undo) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {m.jumpTo && (
+                    <button
+                      onClick={() => { onJump?.(m.jumpTo!); setOpen(false); }}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                    >
+                      View in {SECTION_LABEL[m.jumpTo]}
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  )}
+                  {m.undo && !m.undone && (
+                    <button
+                      onClick={() => {
+                        m.undo!();
+                        setHistory(h => h.map((x, xi) => xi === i ? { ...x, undone: true } : x));
+                        toast({ title: "Undone", description: "Restored previous state." });
+                      }}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-border bg-background hover:bg-muted transition-colors"
+                      title="Revert the changes this action just made"
+                    >
+                      ↶ Undo
+                    </button>
+                  )}
+                  {m.undone && (
+                    <span className="text-[10px] text-muted-foreground px-2">Undone</span>
+                  )}
+                </div>
               )}
             </div>
           ))}
