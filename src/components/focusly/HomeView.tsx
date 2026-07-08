@@ -5,10 +5,11 @@ import { SectionId } from "@/lib/sections";
 import { useAuth } from "@/lib/auth";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ListTodo, AlertTriangle, FolderKanban, Plus, Flame, CalendarDays, CheckCircle2, ArrowRight, Check, Circle, CircleDashed, Minus } from "lucide-react";
+import { ListTodo, AlertTriangle, FolderKanban, Plus, Flame, CalendarDays, CheckCircle2, ArrowRight, Check, Circle, CircleDashed, Minus, Play, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import type { Tracker, TrackerEntry } from "@/lib/types";
+import { setFocusTarget } from "@/lib/focusTarget";
+import type { Tracker, TrackerEntry, MasterplanState, MasterplanTask } from "@/lib/types";
 
 const dayStr = (d: Date) => d.toISOString().slice(0, 10);
 const todayStr = () => dayStr(new Date());
