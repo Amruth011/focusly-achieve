@@ -61,7 +61,7 @@ interface Props {
   onJump?: (s: SectionId) => void;
 }
 
-type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId };
+type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId; undo?: () => void; undone?: boolean };
 type AgentContext = { lastProjectId?: string; lastProjectName?: string; lastTaskId?: string; lastTaskTitle?: string };
 
 export function FloatingAgent({ currentSection, onJump }: Props) {
