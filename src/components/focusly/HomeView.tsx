@@ -159,6 +159,17 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
         </div>
       )}
 
+      <MasterplanToday
+        masterplan={masterplan}
+        setMasterplan={setMasterplan}
+        onOpen={() => onJump("tracker")}
+        onStartFocus={(task, minutes) => {
+          setFocusTarget({ title: task.title, minutes, source: "masterplan", refId: task.id });
+          toast.success(`Focusing on ${task.title}`, { description: `${minutes} min session started` });
+          onJump("focus");
+        }}
+      />
+
       {trackers.length > 0 && (
         <HabitsRow trackers={trackers} setTrackers={setTrackers} onOpen={() => onJump("tracker")} />
       )}
