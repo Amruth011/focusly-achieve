@@ -348,3 +348,98 @@ function HabitsRow({ trackers, setTrackers, onOpen }: {
     </div>
   );
 }
+
+/* ─── Today's Masterplan block (closes the learning loop) ─── */
+function MasterplanToday({ masterplan, setMasterplan, onOpen, onStartFocus }: {
+  masterplan: MasterplanState;
+  setMasterplan: (m: MasterplanState | ((p: MasterplanState) => MasterplanState)) => void;
+  onOpen: () => void;
+  onStartFocus: (task: MasterplanTask, minutes: number) => void;
+}) {
+  const today = todayStr();
+  const parseD = (s: string) => new Date(`${s}T00:00:00`);
+  const addD = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+  const activeToday = useMemo(() => {
+    return masterplan.tasks.map(task => {
+      const start = task.startDate || masterplan.settings.startDate;
+      const days = Math.max(1, task.days ?? masterplan.settings.goalDays);
+      const end = addD(parseD(start), days - 1).toISOString().slice(0, 10);
+      if (today < start || today > end) return null;
+      const planned = masterplan.plan[today]?.[task.id] ?? task.scheduled;
+      const logged = masterplan.history[today]?.[task.id] ?? 0;
+      return { task, planned, logged };
+    }).filter((x): x is { task: MasterplanTask; planned: number; logged: number } => !!x && x.planned > 0);
+  }, [masterplan, today]);
+
+  if (!masterplan.tasks.length) return null;
+
+  const logMore = (taskId: string, delta: number) => {
+    setMasterplan(prev => {
+      const cur = prev.history[today]?.[taskId] ?? 0;
+      const next = Math.max(0, Math.round((cur + delta) * 4) / 4);
+      return {
+        ...prev,
+        history: { ...prev.history, [today]: { ...(prev.history[today] ?? {}), [taskId]: next } },
+      };
+    });
+  };
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-serif text-lg flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-primary" />
+          Today's Masterplan
+        </h3>
+        <button onClick={onOpen} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+          Open <ArrowRight className="w-3 h-3" />
+        </button>
+      </div>
+
+      {activeToday.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing scheduled in your masterplan today. <button onClick={onOpen} className="underline hover:text-foreground">Add a track →</button></p>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+          {activeToday.map(({ task, planned, logged }) => {
+            const met = logged >= planned;
+            const pct = Math.min(100, (logged / Math.max(planned, 0.25)) * 100);
+            const minutes = Math.max(15, Math.round(planned * 60));
+            return (
+              <div key={task.id} className="rounded-xl border border-border p-3 bg-background/40 flex items-center gap-3">
+                <span className="text-xl shrink-0">{task.emoji || "📚"}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">{task.title}</div>
+                  <div className="mt-1 h-1 bg-muted rounded-full overflow-hidden">
+                    <div className={cn("h-full transition-all", met ? "bg-primary" : "bg-foreground/40")} style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="text-[10px] text-muted-foreground mt-1 tabular-nums">
+                    {logged}h / {planned}h {task.startTime ? `· ${task.startTime}` : ""}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => logMore(task.id, 0.25)}
+                    className="w-7 h-7 rounded-md border border-border hover:bg-muted flex items-center justify-center text-xs"
+                    title="Log +15 min"
+                    aria-label="Log 15 minutes"
+                  >
+                    +¼
+                  </button>
+                  <button
+                    onClick={() => onStartFocus(task, minutes)}
+                    className="h-7 px-2.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 flex items-center gap-1 text-xs font-medium"
+                    title={`Start ${minutes}-min focus session`}
+                  >
+                    <Play className="w-3 h-3" /> Start
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
