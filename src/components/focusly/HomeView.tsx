@@ -28,7 +28,7 @@ function computeStreak(completedDays: Set<string>): number {
 }
 
 export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
-  const { tasks, setTasks, notes, projects, trackers, setTrackers } = useStore();
+  const { tasks, setTasks, notes, projects, trackers, setTrackers, masterplan, setMasterplan } = useStore();
   const { user } = useAuth();
   const [quick, setQuick] = useState("");
 
