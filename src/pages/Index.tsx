@@ -125,6 +125,8 @@ const Index = () => {
               {section === "projects" && <ProjectsView newTick={ticks.projects} />}
               {section === "wishlist" && <WishlistView newTick={ticks.wishlist} />}
               {section === "keynotes" && <KeyNotesView newTick={ticks.keynotes} />}
+              {section === "budget" && <BudgetView newTick={ticks.budget} />}
+
             </div>
           </div>
         </main>
