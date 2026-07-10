@@ -134,7 +134,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       const { data, error } = await supabase
         .from("user_data")
-        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers, schedule")
+        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers, schedule, budget")
         .eq("user_id", user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -149,8 +149,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const dl: DailyLog[] = ((data as any)?.daily_logs as unknown as DailyLog[]) ?? [];
       const tr: Tracker[] = ((data as any)?.trackers as unknown as Tracker[]) ?? [];
       const sc: ScheduleStore = ((data as any)?.schedule as unknown as ScheduleStore) ?? { days: {}, recurring: [], templates: [] };
+      const bg: BudgetState = ((data as any)?.budget as unknown as BudgetState) ?? { entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], monthlyBudget: 0, savingsGoal: 0, currency: "₹" };
 
       setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl); setTrackers(tr); setSchedule({ days: sc.days ?? {}, recurring: sc.recurring ?? [], templates: sc.templates ?? [] });
+      setBudget({ entries: bg.entries ?? [], categories: bg.categories?.length ? bg.categories : ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], monthlyBudget: bg.monthlyBudget ?? 0, savingsGoal: bg.savingsGoal ?? 0, currency: bg.currency ?? "₹" });
       setLoading(false);
       setTimeout(() => { hydrated.current = true; }, 0);
 
@@ -174,17 +176,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           daily_logs: dailyLogs as any,
           trackers: trackers as any,
           schedule: schedule as any,
+          budget: budget as any,
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
       if (error) console.error("Save failed", error);
     }, 500);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, schedule, user]);
+  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, schedule, budget, user]);
 
   return (
-    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, masterplan, setMasterplan, loading }}>
+    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, masterplan, setMasterplan, budget, setBudget, loading }}>
       {children}
     </Ctx.Provider>
+
   );
 }
 
