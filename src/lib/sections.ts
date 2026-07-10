@@ -12,6 +12,7 @@ export const sections: { id: SectionId; label: string; icon: LucideIcon }[] = [
   { id: "focus", label: "Focus", icon: Timer },
   { id: "wishlist", label: "Goals", icon: GoalIcon },
   { id: "keynotes", label: "Pinned", icon: Pin },
+  { id: "budget", label: "Budget", icon: Wallet },
 ];
 
 export const moreSections: { id: SectionId; label: string; icon: LucideIcon }[] = [
@@ -30,4 +31,6 @@ export const sectionTitles: Record<SectionId, string> = {
   projects: "Projects",
   wishlist: "Goals",
   keynotes: "Pinned",
+  budget: "Budget",
 };
+
