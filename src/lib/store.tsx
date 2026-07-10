@@ -101,6 +101,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [trackers, setTrackers] = useState<Tracker[]>([]);
   const [schedule, setSchedule] = useState<ScheduleStore>({ days: {}, recurring: [], templates: [] });
   const [masterplan, setMasterplan] = useState<MasterplanState>(() => readLocalMasterplan());
+  const [budget, setBudget] = useState<BudgetState>({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
+
 
   const [loading, setLoading] = useState(true);
   const hydrated = useRef(false);
