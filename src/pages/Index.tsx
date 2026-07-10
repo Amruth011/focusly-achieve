@@ -22,6 +22,8 @@ import { MasterplanView } from "@/components/focusly/MasterplanView";
 import { FloatingAgent } from "@/components/focusly/FloatingAgent";
 import { NotificationBell } from "@/components/focusly/NotificationBell";
 import { QuickCapture } from "@/components/focusly/QuickCapture";
+import { BudgetView } from "@/components/focusly/BudgetView";
+
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Plus } from "lucide-react";
 import { playPop, unlockAudio } from "@/lib/sounds";
