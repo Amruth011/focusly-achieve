@@ -1,0 +1,1 @@
+ALTER TABLE public.user_data ADD COLUMN IF NOT EXISTS budget jsonb NOT NULL DEFAULT '{"entries": [], "categories": [], "monthlyBudget": 0, "savingsGoal": 0}'::jsonb;

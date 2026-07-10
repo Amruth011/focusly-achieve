@@ -22,6 +22,8 @@ import { MasterplanView } from "@/components/focusly/MasterplanView";
 import { FloatingAgent } from "@/components/focusly/FloatingAgent";
 import { NotificationBell } from "@/components/focusly/NotificationBell";
 import { QuickCapture } from "@/components/focusly/QuickCapture";
+import { BudgetView } from "@/components/focusly/BudgetView";
+
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Plus } from "lucide-react";
 import { playPop, unlockAudio } from "@/lib/sounds";
@@ -33,8 +35,9 @@ const Index = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
-    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, tracker: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0,
+    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, tracker: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0, budget: 0,
   });
+
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth", { replace: true });
@@ -122,6 +125,8 @@ const Index = () => {
               {section === "projects" && <ProjectsView newTick={ticks.projects} />}
               {section === "wishlist" && <WishlistView newTick={ticks.wishlist} />}
               {section === "keynotes" && <KeyNotesView newTick={ticks.keynotes} />}
+              {section === "budget" && <BudgetView newTick={ticks.budget} />}
+
             </div>
           </div>
         </main>

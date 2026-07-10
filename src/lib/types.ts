@@ -166,3 +166,22 @@ export interface MasterplanState {
   times?: Record<string, Record<string, string>>;
 }
 
+export type BudgetKind = "expense" | "income" | "savings";
+export interface BudgetEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  kind: BudgetKind;
+  amount: number;
+  category: string;
+  note?: string;
+  createdAt: number;
+}
+export interface BudgetState {
+  entries: BudgetEntry[];
+  categories: string[];
+  monthlyBudget: number;
+  savingsGoal: number;
+  currency?: string;
+}
+
+
