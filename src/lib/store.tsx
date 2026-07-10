@@ -14,8 +14,10 @@ interface Store {
   trackers: Tracker[]; setTrackers: (t: Tracker[]) => void;
   schedule: ScheduleStore; setSchedule: (s: ScheduleStore | ((p: ScheduleStore) => ScheduleStore)) => void;
   masterplan: MasterplanState; setMasterplan: (m: MasterplanState | ((p: MasterplanState) => MasterplanState)) => void;
+  budget: BudgetState; setBudget: (b: BudgetState | ((p: BudgetState) => BudgetState)) => void;
   loading: boolean;
 }
+
 
 
 const Ctx = createContext<Store | null>(null);
