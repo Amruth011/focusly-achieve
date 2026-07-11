@@ -101,7 +101,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [trackers, setTrackers] = useState<Tracker[]>([]);
   const [schedule, setSchedule] = useState<ScheduleStore>({ days: {}, recurring: [], templates: [] });
   const [masterplan, setMasterplan] = useState<MasterplanState>(() => readLocalMasterplan());
-  const [budget, setBudget] = useState<BudgetState>({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
+  const [budget, setBudget] = useState<BudgetState>({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" }, monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
 
 
   const [loading, setLoading] = useState(true);
@@ -122,7 +122,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     hydrated.current = false;
-    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]); setTrackers([]); setSchedule({ days: {}, recurring: [], templates: [] }); setBudget({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
+    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]); setTrackers([]); setSchedule({ days: {}, recurring: [], templates: [] }); setBudget({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" }, monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
 
     if (!user) {
       setLoading(false);
@@ -152,7 +152,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const bg: BudgetState = ((data as any)?.budget as unknown as BudgetState) ?? { entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], monthlyBudget: 0, savingsGoal: 0, currency: "₹" };
 
       setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl); setTrackers(tr); setSchedule({ days: sc.days ?? {}, recurring: sc.recurring ?? [], templates: sc.templates ?? [] });
-      setBudget({ entries: bg.entries ?? [], categories: bg.categories?.length ? bg.categories : ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], monthlyBudget: bg.monthlyBudget ?? 0, savingsGoal: bg.savingsGoal ?? 0, currency: bg.currency ?? "₹" });
+      const defaultEmojis: Record<string, string> = { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" };
+      setBudget({ entries: bg.entries ?? [], categories: bg.categories?.length ? bg.categories : ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { ...defaultEmojis, ...(bg.categoryEmojis ?? {}) }, monthlyBudget: bg.monthlyBudget ?? 0, savingsGoal: bg.savingsGoal ?? 0, currency: bg.currency ?? "₹" });
       setLoading(false);
       setTimeout(() => { hydrated.current = true; }, 0);
 

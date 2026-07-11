@@ -166,7 +166,7 @@ export interface MasterplanState {
   times?: Record<string, Record<string, string>>;
 }
 
-export type BudgetKind = "expense" | "income" | "savings";
+export type BudgetKind = "expense" | "income" | "savings" | "borrowed" | "lent";
 export interface BudgetEntry {
   id: string;
   date: string; // YYYY-MM-DD
@@ -175,10 +175,15 @@ export interface BudgetEntry {
   category: string;
   note?: string;
   createdAt: number;
+  // Loan-specific
+  counterparty?: string; // person's name for borrowed/lent
+  settled?: boolean;     // true when repaid
+  settledDate?: string;  // YYYY-MM-DD when settled
 }
 export interface BudgetState {
   entries: BudgetEntry[];
   categories: string[];
+  categoryEmojis?: Record<string, string>;
   monthlyBudget: number;
   savingsGoal: number;
   currency?: string;

@@ -9,12 +9,20 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet } from "lucide-react";
+import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus } from "lucide-react";
 import { playDing, playSwipe, unlockAudio } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const monthKey = (d: string) => d.slice(0, 7);
+
+const KIND_META: Record<BudgetKind, { label: string; emoji: string; color: string }> = {
+  expense: { label: "Expense", emoji: "💸", color: "bg-destructive" },
+  income: { label: "Income", emoji: "💰", color: "bg-priority-low" },
+  savings: { label: "Savings", emoji: "🐷", color: "bg-primary" },
+  borrowed: { label: "Borrowed (I owe)", emoji: "🤝", color: "bg-amber-500" },
+  lent: { label: "Lent (they owe)", emoji: "📤", color: "bg-blue-500" },
+};
 
 export function BudgetView({ newTick }: { newTick: number }) {
   const { budget, setBudget } = useStore();
@@ -24,21 +32,37 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const [category, setCategory] = useState(budget.categories[0] ?? "Other");
   const [date, setDate] = useState(todayStr());
   const [note, setNote] = useState("");
+  const [counterparty, setCounterparty] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mb, setMb] = useState(String(budget.monthlyBudget || ""));
   const [sg, setSg] = useState(String(budget.savingsGoal || ""));
   const [cur, setCur] = useState(budget.currency ?? "₹");
+  const [catOpen, setCatOpen] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatEmoji, setNewCatEmoji] = useState("🏷️");
+
+  const emojis = budget.categoryEmojis ?? {};
+  const emojiOf = (c: string) => emojis[c] ?? "🏷️";
 
   const openNew = () => {
-    setKind("expense"); setAmount(""); setCategory(budget.categories[0] ?? "Other"); setDate(todayStr()); setNote(""); setOpen(true);
+    setKind("expense"); setAmount(""); setCategory(budget.categories[0] ?? "Other"); setDate(todayStr()); setNote(""); setCounterparty(""); setOpen(true);
   };
   useEffect(() => { if (newTick > 0) openNew(); }, [newTick]);
+
+  const isLoan = kind === "borrowed" || kind === "lent";
 
   const save = () => {
     const amt = parseFloat(amount);
     if (!amt || amt <= 0) return;
+    if (isLoan && !counterparty.trim()) return;
     unlockAudio(); playDing();
-    const entry: BudgetEntry = { id: uid(), date, kind, amount: amt, category, note: note.trim() || undefined, createdAt: Date.now() };
+    const entry: BudgetEntry = {
+      id: uid(), date, kind, amount: amt,
+      category: isLoan ? (kind === "borrowed" ? "Borrowed" : "Lent") : category,
+      note: note.trim() || undefined,
+      createdAt: Date.now(),
+      ...(isLoan ? { counterparty: counterparty.trim(), settled: false } : {}),
+    };
     setBudget(b => ({ ...b, entries: [entry, ...b.entries] }));
     setOpen(false);
   };
@@ -48,9 +72,38 @@ export function BudgetView({ newTick }: { newTick: number }) {
     setBudget(b => ({ ...b, entries: b.entries.filter(e => e.id !== id) }));
   };
 
+  const toggleSettled = (id: string) => {
+    unlockAudio(); playDing();
+    setBudget(b => ({
+      ...b,
+      entries: b.entries.map(e => e.id === id ? { ...e, settled: !e.settled, settledDate: !e.settled ? todayStr() : undefined } : e),
+    }));
+  };
+
   const saveSettings = () => {
     setBudget(b => ({ ...b, monthlyBudget: parseFloat(mb) || 0, savingsGoal: parseFloat(sg) || 0, currency: cur || "₹" }));
     setSettingsOpen(false);
+  };
+
+  const addCategory = () => {
+    const name = newCatName.trim();
+    if (!name) return;
+    if (budget.categories.includes(name)) { setCategory(name); setCatOpen(false); return; }
+    setBudget(b => ({
+      ...b,
+      categories: [...b.categories, name],
+      categoryEmojis: { ...(b.categoryEmojis ?? {}), [name]: newCatEmoji || "🏷️" },
+    }));
+    setCategory(name);
+    setNewCatName(""); setNewCatEmoji("🏷️"); setCatOpen(false);
+  };
+
+  const removeCategory = (c: string) => {
+    setBudget(b => {
+      const next = { ...(b.categoryEmojis ?? {}) };
+      delete next[c];
+      return { ...b, categories: b.categories.filter(x => x !== c), categoryEmojis: next };
+    });
   };
 
   const currentMonth = monthKey(todayStr());
@@ -60,9 +113,11 @@ export function BudgetView({ newTick }: { newTick: number }) {
     const income = monthEntries.filter(e => e.kind === "income").reduce((s, e) => s + e.amount, 0);
     const saved = monthEntries.filter(e => e.kind === "savings").reduce((s, e) => s + e.amount, 0);
     const today = budget.entries.filter(e => e.date === todayStr() && e.kind === "expense").reduce((s, e) => s + e.amount, 0);
+    const owe = budget.entries.filter(e => e.kind === "borrowed" && !e.settled).reduce((s, e) => s + e.amount, 0);
+    const owed = budget.entries.filter(e => e.kind === "lent" && !e.settled).reduce((s, e) => s + e.amount, 0);
     const byCat: Record<string, number> = {};
     monthEntries.filter(e => e.kind === "expense").forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
-    return { spent, income, saved, today, byCat, monthEntries };
+    return { spent, income, saved, today, byCat, owe, owed };
   }, [budget.entries, currentMonth]);
 
   const cur$ = budget.currency ?? "₹";
@@ -74,6 +129,8 @@ export function BudgetView({ newTick }: { newTick: number }) {
     { icon: TrendingUp, label: "Income this month", value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
     { icon: PiggyBank, label: "Saved this month", value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
     { icon: Wallet, label: "Today's expenses", value: `${cur$}${stats.today.toFixed(0)}`, tint: "bg-secondary/25 text-foreground" },
+    { icon: ArrowDownLeft, label: "I owe (borrowed)", value: `${cur$}${stats.owe.toFixed(0)}`, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+    { icon: ArrowUpRight, label: "Owed to me (lent)", value: `${cur$}${stats.owed.toFixed(0)}`, tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
   ];
 
   const grouped = useMemo(() => {
@@ -84,10 +141,16 @@ export function BudgetView({ newTick }: { newTick: number }) {
     return g;
   }, [budget.entries]);
 
+  const loans = useMemo(() => {
+    return [...budget.entries]
+      .filter(e => e.kind === "borrowed" || e.kind === "lent")
+      .sort((a, b) => Number(a.settled) - Number(b.settled) || b.date.localeCompare(a.date));
+  }, [budget.entries]);
+
   return (
     <div className="animate-fade-in space-y-6">
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         {cards.map((c, i) => {
           const Icon = c.icon;
           return (
@@ -126,7 +189,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap">
         <Button onClick={openNew} className="rounded-xl">+ Add entry</Button>
         <Button variant="outline" onClick={() => { setMb(String(budget.monthlyBudget || "")); setSg(String(budget.savingsGoal || "")); setCur(budget.currency ?? "₹"); setSettingsOpen(true); }} className="rounded-xl">Settings</Button>
       </div>
@@ -135,6 +198,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
         <TabsList className="rounded-2xl">
           <TabsTrigger value="entries" className="rounded-xl">Entries</TabsTrigger>
           <TabsTrigger value="categories" className="rounded-xl">By Category</TabsTrigger>
+          <TabsTrigger value="loans" className="rounded-xl">Loans {stats.owe + stats.owed > 0 ? `(${cur$}${(stats.owe + stats.owed).toFixed(0)})` : ""}</TabsTrigger>
         </TabsList>
         <TabsContent value="entries">
           {budget.entries.length === 0 ? (
@@ -150,26 +214,37 @@ export function BudgetView({ newTick }: { newTick: number }) {
                       <span className="text-muted-foreground">Spent: {cur$}{dayTotal.toFixed(0)}</span>
                     </div>
                     <div className="divide-y divide-border">
-                      {list.map(e => (
-                        <div key={e.id} className="group flex items-center gap-3 px-4 py-3">
-                          <div className={cn(
-                            "w-2 h-2 rounded-full",
-                            e.kind === "expense" && "bg-destructive",
-                            e.kind === "income" && "bg-priority-low",
-                            e.kind === "savings" && "bg-primary",
-                          )} />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm truncate">{e.category}{e.note ? <span className="text-muted-foreground"> · {e.note}</span> : null}</div>
-                            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{e.kind}</div>
+                      {list.map(e => {
+                        const meta = KIND_META[e.kind];
+                        const isExpense = e.kind === "expense" || e.kind === "borrowed";
+                        const catEmoji = (e.kind === "expense" || e.kind === "income" || e.kind === "savings") ? emojiOf(e.category) : meta.emoji;
+                        return (
+                          <div key={e.id} className="group flex items-center gap-3 px-4 py-3">
+                            <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center text-base shrink-0">{catEmoji}</div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm truncate">
+                                {e.counterparty ? <span className="font-medium">{e.counterparty}</span> : e.category}
+                                {e.note ? <span className="text-muted-foreground"> · {e.note}</span> : null}
+                              </div>
+                              <div className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                                <span className={cn("w-1.5 h-1.5 rounded-full", meta.color)} />
+                                {meta.label}{e.settled ? " · settled" : ""}
+                              </div>
+                            </div>
+                            <div className={cn("font-medium tabular-nums", isExpense ? "text-destructive" : "text-foreground", e.settled && "line-through opacity-60")}>
+                              {isExpense ? "-" : "+"}{cur$}{e.amount.toFixed(0)}
+                            </div>
+                            {(e.kind === "borrowed" || e.kind === "lent") && (
+                              <button onClick={() => toggleSettled(e.id)} title={e.settled ? "Mark unpaid" : "Mark settled"} className={cn("w-7 h-7 rounded-lg flex items-center justify-center transition-soft", e.settled ? "bg-priority-low/30" : "bg-muted hover:bg-muted/70")}>
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button onClick={() => remove(e.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-soft">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
-                          <div className={cn("font-medium tabular-nums", e.kind === "expense" ? "text-destructive" : "text-foreground")}>
-                            {e.kind === "expense" ? "-" : "+"}{cur$}{e.amount.toFixed(0)}
-                          </div>
-                          <button onClick={() => remove(e.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-soft">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -187,13 +262,65 @@ export function BudgetView({ newTick }: { newTick: number }) {
                 return (
                   <div key={cat}>
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-medium">{cat}</span>
+                      <span className="font-medium flex items-center gap-1.5"><span>{emojiOf(cat)}</span>{cat}</span>
                       <span className="text-muted-foreground">{cur$}{amt.toFixed(0)} · {pct}%</span>
                     </div>
                     <Progress value={pct} className="h-1.5" />
                   </div>
                 );
               })
+            )}
+          </div>
+          <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-medium">Manage categories</h3>
+              <Button size="sm" variant="outline" onClick={() => setCatOpen(true)} className="rounded-lg h-8"><Plus className="w-3.5 h-3.5 mr-1" />New</Button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {budget.categories.map(c => (
+                <div key={c} className="group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border text-xs bg-muted/30">
+                  <span>{emojiOf(c)}</span>
+                  <span>{c}</span>
+                  {budget.categories.length > 1 && (
+                    <button onClick={() => removeCategory(c)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><Trash2 className="w-3 h-3" /></button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="loans">
+          <div className="mt-4 space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-border p-4 bg-card">
+                <p className="text-[11px] text-muted-foreground">You owe (debit)</p>
+                <p className="font-serif text-2xl text-amber-600 dark:text-amber-400">{cur$}{stats.owe.toFixed(0)}</p>
+              </div>
+              <div className="rounded-2xl border border-border p-4 bg-card">
+                <p className="text-[11px] text-muted-foreground">Owed to you (credit)</p>
+                <p className="font-serif text-2xl text-blue-600 dark:text-blue-400">{cur$}{stats.owed.toFixed(0)}</p>
+              </div>
+            </div>
+            {loans.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No loans yet. Add a Borrowed or Lent entry to track it.</p>
+            ) : (
+              <div className="rounded-2xl border border-border bg-card divide-y divide-border overflow-hidden">
+                {loans.map(e => {
+                  const meta = KIND_META[e.kind];
+                  return (
+                    <div key={e.id} className="group flex items-center gap-3 px-4 py-3">
+                      <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center text-base shrink-0">{meta.emoji}</div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm truncate"><span className="font-medium">{e.counterparty || "—"}</span>{e.note ? <span className="text-muted-foreground"> · {e.note}</span> : null}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{meta.label} · {new Date(e.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{e.settled ? ` · settled ${e.settledDate ?? ""}` : ""}</div>
+                      </div>
+                      <div className={cn("font-medium tabular-nums", e.settled && "line-through opacity-60", e.kind === "borrowed" ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400")}>{cur$}{e.amount.toFixed(0)}</div>
+                      <button onClick={() => toggleSettled(e.id)} className={cn("text-[11px] px-2.5 py-1 rounded-lg transition-soft", e.settled ? "bg-priority-low/30" : "bg-muted hover:bg-muted/70")}>{e.settled ? "Reopen" : "Mark paid"}</button>
+                      <button onClick={() => remove(e.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </TabsContent>
@@ -204,27 +331,63 @@ export function BudgetView({ newTick }: { newTick: number }) {
         <DialogContent className="rounded-2xl">
           <DialogHeader><DialogTitle className="font-serif">New entry</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-2">
-              {(["expense", "income", "savings"] as BudgetKind[]).map(k => (
+            <div className="grid grid-cols-5 gap-1.5">
+              {(Object.keys(KIND_META) as BudgetKind[]).map(k => (
                 <button key={k} onClick={() => setKind(k)} className={cn(
-                  "px-3 py-2 rounded-xl text-sm capitalize border transition-soft",
+                  "px-1 py-2 rounded-xl text-[11px] border transition-soft flex flex-col items-center gap-0.5",
                   kind === k ? "bg-foreground text-background border-foreground" : "border-border hover:bg-muted"
-                )}>{k}</button>
+                )}>
+                  <span className="text-base leading-none">{KIND_META[k].emoji}</span>
+                  <span className="capitalize">{k}</span>
+                </button>
               ))}
             </div>
             <Input type="number" inputMode="decimal" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} className="rounded-xl text-lg" autoFocus />
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="rounded-xl"><SelectValue placeholder="Category" /></SelectTrigger>
-              <SelectContent>
-                {budget.categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            {isLoan ? (
+              <Input placeholder={kind === "borrowed" ? "Who did you borrow from?" : "Who borrowed from you?"} value={counterparty} onChange={e => setCounterparty(e.target.value)} className="rounded-xl" />
+            ) : (
+              <div className="flex gap-2">
+                <Select value={category} onValueChange={(v) => { if (v === "__new__") { setCatOpen(true); } else setCategory(v); }}>
+                  <SelectTrigger className="rounded-xl"><SelectValue placeholder="Category" /></SelectTrigger>
+                  <SelectContent>
+                    {budget.categories.map(c => <SelectItem key={c} value={c}><span className="mr-2">{emojiOf(c)}</span>{c}</SelectItem>)}
+                    <SelectItem value="__new__">➕ Create new…</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="rounded-xl" />
             <Input placeholder="Note (optional)" value={note} onChange={e => setNote(e.target.value)} className="rounded-xl" maxLength={140} />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">Cancel</Button>
             <Button onClick={save} className="rounded-xl">Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* New category dialog */}
+      <Dialog open={catOpen} onOpenChange={setCatOpen}>
+        <DialogContent className="rounded-2xl max-w-sm">
+          <DialogHeader><DialogTitle className="font-serif">New category</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs text-muted-foreground">Emoji</label>
+              <Input value={newCatEmoji} onChange={e => setNewCatEmoji(e.target.value)} maxLength={4} className="rounded-xl text-xl w-20" />
+              <div className="flex flex-wrap gap-1 mt-2">
+                {["🏷️","🍔","🚗","🧾","🛍️","🎬","💊","🎓","✈️","🏠","🎁","☕","💻","🐾","👶","💼","🎮","💪","📚","🍕","⛽"].map(e => (
+                  <button key={e} type="button" onClick={() => setNewCatEmoji(e)} className={cn("w-8 h-8 rounded-lg text-base hover:bg-muted", newCatEmoji === e && "bg-muted ring-1 ring-foreground/30")}>{e}</button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Name</label>
+              <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} placeholder="e.g. Coffee" className="rounded-xl" autoFocus />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCatOpen(false)} className="rounded-xl">Cancel</Button>
+            <Button onClick={addCategory} className="rounded-xl">Add</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
