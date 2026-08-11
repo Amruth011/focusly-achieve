@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { StoreProvider } from "@/lib/store";
+import { VaultProvider } from "@/lib/vault";
 import { useAuth } from "@/lib/auth";
 import { SectionId, sectionTitles } from "@/lib/sections";
 import { Sidebar } from "@/components/focusly/Sidebar";
@@ -23,6 +24,7 @@ import { FloatingAgent } from "@/components/focusly/FloatingAgent";
 import { NotificationBell } from "@/components/focusly/NotificationBell";
 import { QuickCapture } from "@/components/focusly/QuickCapture";
 import { BudgetView } from "@/components/focusly/BudgetView";
+import { VaultView } from "@/components/focusly/VaultView";
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Plus } from "lucide-react";
@@ -35,7 +37,7 @@ const Index = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
-    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, tracker: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0, budget: 0,
+    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, tracker: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0, budget: 0, vault: 0,
   });
 
 
@@ -95,6 +97,7 @@ const Index = () => {
 
   return (
     <StoreProvider>
+      <VaultProvider>
       <div className="min-h-screen bg-background text-foreground">
         <Sidebar active={section} onChange={setSection} />
         <main className="md:pl-[220px] pb-24 md:pb-8">
@@ -126,6 +129,7 @@ const Index = () => {
               {section === "wishlist" && <WishlistView newTick={ticks.wishlist} />}
               {section === "keynotes" && <KeyNotesView newTick={ticks.keynotes} />}
               {section === "budget" && <BudgetView newTick={ticks.budget} />}
+              {section === "vault" && <VaultView newTick={ticks.vault} />}
 
             </div>
           </div>
@@ -144,6 +148,7 @@ const Index = () => {
         <QuickCapture open={quickOpen} onOpenChange={setQuickOpen} />
         <FloatingAgent currentSection={section} onJump={setSection} />
       </div>
+      </VaultProvider>
     </StoreProvider>
   );
 };
