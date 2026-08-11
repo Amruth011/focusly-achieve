@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, RotateCcw, Coffee, Brain, Target as TargetIcon, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Play, Pause, RotateCcw, Coffee, Brain, Target as TargetIcon, X, Timer, Infinity as InfinityIcon, Square, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { clearFocusTarget, onFocusTarget, readFocusTarget, type FocusTarget } from "@/lib/focusTarget";
+import { toast } from "@/hooks/use-toast";
 
 type Mode = "focus" | "break";
+type Clock = "timer" | "stopwatch";
+
 const PRESETS: { mode: Mode; label: string; mins: number; icon: typeof Brain }[] = [
   { mode: "focus", label: "Focus 25", mins: 25, icon: Brain },
   { mode: "focus", label: "Deep 50", mins: 50, icon: Brain },
+  { mode: "focus", label: "Course 4h", mins: 240, icon: Brain },
+  { mode: "focus", label: "Marathon 8h", mins: 480, icon: Brain },
   { mode: "break", label: "Break 5", mins: 5, icon: Coffee },
   { mode: "break", label: "Long break 15", mins: 15, icon: Coffee },
 ];
@@ -23,6 +29,15 @@ interface Stats {
   totalSessions: number;
 }
 
+interface LogEntry {
+  id: string;
+  label: string;
+  minutes: number;
+  date: string;
+  at: number;
+  kind: Clock;
+}
+
 const loadStats = (uid: string): Stats => {
   try {
     const raw = localStorage.getItem(`focusly.focus.${uid}`);
@@ -35,67 +50,111 @@ const loadStats = (uid: string): Stats => {
   }
 };
 
+const loadLog = (uid: string): LogEntry[] => {
+  try {
+    const raw = localStorage.getItem(`focusly.focus.log.${uid}`);
+    return raw ? (JSON.parse(raw) as LogEntry[]) : [];
+  } catch { return []; }
+};
+
+const fmtDur = (secs: number) => {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  return h > 0
+    ? `${String(h)}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+    : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+};
+
+const prettyMins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ""}`.trim() : `${m}m`);
+
 export function FocusView() {
   const { user } = useAuth();
   const uid = user?.id || "anon";
   const [mins, setMins] = useState(25);
   const [mode, setMode] = useState<Mode>("focus");
+  const [clock, setClock] = useState<Clock>("timer");
   const [remaining, setRemaining] = useState(25 * 60);
+  const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
+  const [label, setLabel] = useState("");
+  const [customH, setCustomH] = useState("");
+  const [customM, setCustomM] = useState("");
   const [stats, setStats] = useState<Stats>(() => loadStats(uid));
+  const [log, setLog] = useState<LogEntry[]>(() => loadLog(uid));
   const [target, setTarget] = useState<FocusTarget | null>(() => readFocusTarget());
   const intRef = useRef<number | null>(null);
 
-  useEffect(() => { setStats(loadStats(uid)); }, [uid]);
+  useEffect(() => { setStats(loadStats(uid)); setLog(loadLog(uid)); }, [uid]);
 
-  // If a target was pushed from elsewhere (e.g. Home → Masterplan ▶ Start),
-  // pick it up on mount and adopt any preferred duration.
+  const persistStats = (add: number) => {
+    setStats(prev => {
+      const base = prev.date === todayKey() ? prev : { ...prev, date: todayKey(), minutes: 0, sessions: 0 };
+      const next: Stats = {
+        ...base,
+        minutes: base.minutes + add,
+        sessions: base.sessions + 1,
+        totalMinutes: base.totalMinutes + add,
+        totalSessions: base.totalSessions + 1,
+      };
+      try { localStorage.setItem(`focusly.focus.${uid}`, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const persistLog = (entry: LogEntry) => {
+    setLog(prev => {
+      const next = [entry, ...prev].slice(0, 30);
+      try { localStorage.setItem(`focusly.focus.log.${uid}`, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const chime = () => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = "sine"; o.frequency.value = 660;
+      g.gain.setValueAtTime(0, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+      o.start(); o.stop(ctx.currentTime + 0.6);
+    } catch {}
+  };
+
+  const adopt = (t: FocusTarget) => {
+    setTarget(t);
+    setMode("focus");
+    setLabel(t.title || "");
+    const m = Math.max(1, Math.min(720, Math.round(t.minutes || 25)));
+    setMins(m);
+    setClock("timer");
+    setRunning(true);
+    clearFocusTarget();
+  };
+
   useEffect(() => {
     const initial = readFocusTarget();
-    if (initial) {
-      setTarget(initial);
-      setMode("focus");
-      const m = Math.max(5, Math.min(120, Math.round(initial.minutes || 25)));
-      setMins(m);
-      setRunning(true);
-      clearFocusTarget();
-    }
-    return onFocusTarget((t) => {
-      setTarget(t);
-      setMode("focus");
-      const m = Math.max(5, Math.min(120, Math.round(t.minutes || 25)));
-      setMins(m);
-      setRunning(true);
-      clearFocusTarget();
-    });
+    if (initial) adopt(initial);
+    return onFocusTarget(adopt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { setRemaining(mins * 60); }, [mins]);
+  useEffect(() => { if (clock === "timer") setRemaining(mins * 60); }, [mins, clock]);
 
   useEffect(() => {
     if (!running) return;
     intRef.current = window.setInterval(() => {
+      if (clock === "stopwatch") { setElapsed(e => e + 1); return; }
       setRemaining(r => {
         if (r <= 1) {
-          window.clearInterval(intRef.current!);
+          if (intRef.current) window.clearInterval(intRef.current);
           setRunning(false);
           if (mode === "focus") {
-            setStats(prev => {
-              const next = { ...prev, date: todayKey(), minutes: prev.minutes + mins, sessions: prev.sessions + 1, totalMinutes: prev.totalMinutes + mins, totalSessions: prev.totalSessions + 1 };
-              try { localStorage.setItem(`focusly.focus.${uid}`, JSON.stringify(next)); } catch {}
-              return next;
-            });
-            // soft chime
-            try {
-              const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-              const o = ctx.createOscillator(); const g = ctx.createGain();
-              o.connect(g); g.connect(ctx.destination);
-              o.type = "sine"; o.frequency.value = 660;
-              g.gain.setValueAtTime(0, ctx.currentTime);
-              g.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.02);
-              g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-              o.start(); o.stop(ctx.currentTime + 0.6);
-            } catch {}
+            persistStats(mins);
+            persistLog({ id: crypto.randomUUID(), label: label.trim() || "Focus session", minutes: mins, date: todayKey(), at: Date.now(), kind: "timer" });
+            chime();
           }
           return 0;
         }
@@ -103,19 +162,49 @@ export function FocusView() {
       });
     }, 1000);
     return () => { if (intRef.current) window.clearInterval(intRef.current); };
-  }, [running, mode, mins, uid]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, mode, mins, uid, clock, label]);
 
-  const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
-  const ss = String(remaining % 60).padStart(2, "0");
-  const pct = mins > 0 ? 1 - remaining / (mins * 60) : 0;
+  const displaySecs = clock === "timer" ? remaining : elapsed;
+  const pct = clock === "timer" ? (mins > 0 ? 1 - remaining / (mins * 60) : 0) : (elapsed % 3600) / 3600;
 
   const choose = (p: typeof PRESETS[number]) => {
-    setMode(p.mode); setMins(p.mins); setRunning(false);
+    setMode(p.mode); setMins(p.mins); setClock("timer"); setRunning(false);
+    setCustomH(String(Math.floor(p.mins / 60) || "")); setCustomM(String(p.mins % 60 || ""));
   };
 
-  const reset = () => { setRunning(false); setRemaining(mins * 60); };
+  const applyCustom = () => {
+    const total = (parseInt(customH || "0", 10) || 0) * 60 + (parseInt(customM || "0", 10) || 0);
+    if (!total) { toast({ title: "Enter a duration", description: "Add hours and/or minutes first." }); return; }
+    const m = Math.max(1, Math.min(720, total));
+    setMode("focus"); setClock("timer"); setMins(m); setRunning(false);
+    toast({ title: `Set to ${prettyMins(m)}`, description: label.trim() ? `For “${label.trim()}”` : undefined });
+  };
 
-  // SVG ring
+  const reset = () => {
+    setRunning(false);
+    if (clock === "timer") setRemaining(mins * 60); else setElapsed(0);
+  };
+
+  const stopAndLog = () => {
+    const done = clock === "stopwatch" ? Math.round(elapsed / 60) : Math.round((mins * 60 - remaining) / 60);
+    setRunning(false);
+    if (done < 1) { toast({ title: "Nothing to log", description: "Less than a minute tracked." }); return; }
+    persistStats(done);
+    persistLog({ id: crypto.randomUUID(), label: label.trim() || "Focus session", minutes: done, date: todayKey(), at: Date.now(), kind: clock });
+    chime();
+    toast({ title: `Logged ${prettyMins(done)}`, description: label.trim() || "Focus session" });
+    if (clock === "stopwatch") setElapsed(0); else setRemaining(mins * 60);
+  };
+
+  const removeLog = (id: string) => {
+    setLog(prev => {
+      const next = prev.filter(l => l.id !== id);
+      try { localStorage.setItem(`focusly.focus.log.${uid}`, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
   const R = 110, C = 2 * Math.PI * R;
 
   return (
@@ -133,19 +222,55 @@ export function FocusView() {
             </button>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2 justify-center mb-6">
-          {PRESETS.map(p => {
-            const Icon = p.icon;
-            const active = p.mins === mins && p.mode === mode;
-            return (
-              <button key={p.label} onClick={() => choose(p)}
-                className={cn("text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-soft border",
-                  active ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
-                <Icon className="w-3.5 h-3.5" />{p.label}
-              </button>
-            );
-          })}
+
+        {/* Session name */}
+        <div className="max-w-xl mx-auto mb-4">
+          <label htmlFor="focus-label" className="text-[11px] uppercase tracking-widest text-muted-foreground">What are you working on?</label>
+          <Input id="focus-label" value={label} onChange={e => setLabel(e.target.value)}
+            placeholder="e.g. Learning SQL" className="mt-1.5 rounded-xl" />
         </div>
+
+        {/* Clock mode */}
+        <div className="flex justify-center gap-2 mb-4">
+          {([["timer", "Set duration", Timer], ["stopwatch", "Open-ended", InfinityIcon]] as const).map(([k, txt, Icon]) => (
+            <button key={k} onClick={() => { setClock(k); setRunning(false); }}
+              className={cn("text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-soft border",
+                clock === k ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+              <Icon className="w-3.5 h-3.5" />{txt}
+            </button>
+          ))}
+        </div>
+
+        {clock === "timer" && (
+          <>
+            <div className="flex flex-wrap items-center gap-2 justify-center mb-4">
+              {PRESETS.map(p => {
+                const Icon = p.icon;
+                const active = p.mins === mins && p.mode === mode;
+                return (
+                  <button key={p.label} onClick={() => choose(p)}
+                    className={cn("text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-soft border",
+                      active ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+                    <Icon className="w-3.5 h-3.5" />{p.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-end gap-2 justify-center mb-6">
+              <div>
+                <label htmlFor="focus-h" className="text-[11px] text-muted-foreground">Hours</label>
+                <Input id="focus-h" type="number" min={0} max={12} value={customH} onChange={e => setCustomH(e.target.value)}
+                  placeholder="8" className="w-20 rounded-xl mt-1" />
+              </div>
+              <div>
+                <label htmlFor="focus-m" className="text-[11px] text-muted-foreground">Minutes</label>
+                <Input id="focus-m" type="number" min={0} max={59} value={customM} onChange={e => setCustomM(e.target.value)}
+                  placeholder="30" className="w-20 rounded-xl mt-1" />
+              </div>
+              <Button variant="outline" onClick={applyCustom} className="rounded-xl">Set duration</Button>
+            </div>
+          </>
+        )}
 
         <div className="flex justify-center">
           <div className="relative">
@@ -157,19 +282,29 @@ export function FocusView() {
                 strokeDasharray={C} strokeDashoffset={C * (1 - pct)}
                 style={{ transition: "stroke-dashoffset 1s linear" }} />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{mode === "focus" ? "Focus" : "Break"}</p>
-              <p className="font-serif text-6xl tabular-nums">{mm}:{ss}</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+              <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
+                {clock === "stopwatch" ? "Tracking" : mode === "focus" ? "Focus" : "Break"}
+              </p>
+              <p className={cn("font-serif tabular-nums", displaySecs >= 3600 ? "text-4xl" : "text-6xl")}>{fmtDur(displaySecs)}</p>
+              {label.trim() && <p className="text-xs text-muted-foreground mt-1 truncate max-w-[170px]">{label.trim()}</p>}
+              {clock === "timer" && <p className="text-[11px] text-muted-foreground mt-0.5">of {prettyMins(mins)}</p>}
             </div>
           </div>
         </div>
 
-        <div className="flex justify-center gap-2 mt-6">
+        <div className="flex flex-wrap justify-center gap-2 mt-6">
           <Button onClick={() => setRunning(r => !r)} className="rounded-xl gap-2 px-6">
             {running ? <><Pause className="w-4 h-4" />Pause</> : <><Play className="w-4 h-4" />Start</>}
           </Button>
+          <Button variant="secondary" onClick={stopAndLog} className="rounded-xl gap-2"><Square className="w-4 h-4" />Stop & log</Button>
           <Button variant="outline" onClick={reset} className="rounded-xl gap-2"><RotateCcw className="w-4 h-4" />Reset</Button>
         </div>
+        <p className="text-center text-xs text-muted-foreground mt-3">
+          {clock === "stopwatch"
+            ? "Runs until you stop — perfect for a course or session with no fixed end."
+            : "Set any duration up to 12 hours, or stop early and log what you actually did."}
+        </p>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -179,9 +314,31 @@ export function FocusView() {
         <Stat label="Total sessions" value={stats.totalSessions} />
       </div>
 
-      <p className="text-center text-xs text-muted-foreground">
-        A gentle Pomodoro. Stays in the browser — no notifications, just a soft chime.
-      </p>
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <h2 className="font-serif text-lg mb-3">Recent sessions</h2>
+        {log.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No sessions logged yet. Name your work, set a duration or run open-ended, then hit Stop &amp; log.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {log.map(l => (
+              <li key={l.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{l.label}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {l.date} · {new Date(l.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {l.kind === "stopwatch" ? "open-ended" : "timer"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="tabular-nums">{prettyMins(l.minutes)}</span>
+                  <button onClick={() => removeLog(l.id)} className="p-1 rounded-md hover:bg-muted" aria-label={`Delete ${l.label}`}>
+                    <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
