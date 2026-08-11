@@ -190,3 +190,16 @@ export interface BudgetState {
 }
 
 
+
+export type VaultKind = "note" | "task" | "project" | "goal" | "money" | "other";
+export interface VaultItem {
+  id: string;
+  kind: VaultKind;
+  title: string;
+  body?: string;
+  done?: boolean;
+  amount?: number;
+  dueDate?: string; // YYYY-MM-DD
+  tags?: string[];
+  createdAt: number;
+}
