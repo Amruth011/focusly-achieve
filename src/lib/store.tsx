@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode, useEffect, useRef, useState } from "react";
 import { uid } from "./storage";
-import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, ScheduleStore, MasterplanState, BudgetState } from "./types";
+import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, ScheduleStore, MasterplanState, BudgetState, VaultItem } from "./types";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 
@@ -15,6 +15,7 @@ interface Store {
   schedule: ScheduleStore; setSchedule: (s: ScheduleStore | ((p: ScheduleStore) => ScheduleStore)) => void;
   masterplan: MasterplanState; setMasterplan: (m: MasterplanState | ((p: MasterplanState) => MasterplanState)) => void;
   budget: BudgetState; setBudget: (b: BudgetState | ((p: BudgetState) => BudgetState)) => void;
+  vault: VaultItem[]; setVault: (v: VaultItem[] | ((p: VaultItem[]) => VaultItem[])) => void;
   loading: boolean;
 }
 
@@ -104,6 +105,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [budget, setBudget] = useState<BudgetState>({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" }, monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
 
 
+  const [vault, setVault] = useState<VaultItem[]>([]);
+
   const [loading, setLoading] = useState(true);
   const hydrated = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -122,7 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     hydrated.current = false;
-    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]); setTrackers([]); setSchedule({ days: {}, recurring: [], templates: [] }); setBudget({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" }, monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
+    setTasks([]); setNotes([]); setProjects([]); setWishes([]); setKeyNotes([]); setDailyLogs([]); setTrackers([]); setSchedule({ days: {}, recurring: [], templates: [] }); setVault([]); setBudget({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" }, monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
 
     if (!user) {
       setLoading(false);
@@ -134,7 +137,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       const { data, error } = await supabase
         .from("user_data")
-        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers, schedule, budget")
+        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers, schedule, budget, vault")
         .eq("user_id", user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -154,6 +157,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTasks(t); setNotes(n); setProjects(p); setWishes(w); setKeyNotes(k); setDailyLogs(dl); setTrackers(tr); setSchedule({ days: sc.days ?? {}, recurring: sc.recurring ?? [], templates: sc.templates ?? [] });
       const defaultEmojis: Record<string, string> = { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" };
       setBudget({ entries: bg.entries ?? [], categories: bg.categories?.length ? bg.categories : ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { ...defaultEmojis, ...(bg.categoryEmojis ?? {}) }, monthlyBudget: bg.monthlyBudget ?? 0, savingsGoal: bg.savingsGoal ?? 0, currency: bg.currency ?? "₹" });
+      setVault((((data as any)?.vault as unknown as VaultItem[]) ?? []));
       setLoading(false);
       setTimeout(() => { hydrated.current = true; }, 0);
 
@@ -178,15 +182,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           trackers: trackers as any,
           schedule: schedule as any,
           budget: budget as any,
+          vault: vault as any,
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
       if (error) console.error("Save failed", error);
     }, 500);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, schedule, budget, user]);
+  }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, schedule, budget, vault, user]);
 
   return (
-    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, masterplan, setMasterplan, budget, setBudget, loading }}>
+    <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, masterplan, setMasterplan, budget, setBudget, vault, setVault, loading }}>
       {children}
     </Ctx.Provider>
 
