@@ -53,6 +53,7 @@ export type Database = {
           trackers: Json
           updated_at: string
           user_id: string
+          vault: Json
           wishes: Json
         }
         Insert: {
@@ -66,6 +67,7 @@ export type Database = {
           trackers?: Json
           updated_at?: string
           user_id: string
+          vault?: Json
           wishes?: Json
         }
         Update: {
@@ -79,6 +81,7 @@ export type Database = {
           trackers?: Json
           updated_at?: string
           user_id?: string
+          vault?: Json
           wishes?: Json
         }
         Relationships: []
