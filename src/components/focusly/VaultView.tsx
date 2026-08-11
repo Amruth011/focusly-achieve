@@ -189,7 +189,6 @@ export function VaultView({ newTick }: { newTick?: number }) {
             <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">Cancel</Button>
             <Button onClick={add} disabled={!title.trim()} className="rounded-xl">Save privately</Button>
           </DialogFooter>
-        </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
