@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Lock, LockOpen, Plus, Trash2, Eye, EyeOff, Check, KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 
 const KIND_META: Record<VaultKind, { label: string; emoji: string }> = {
@@ -110,6 +111,8 @@ function UnlockGate() {
     e.preventDefault();
     setErr(null);
     if (pw.length < 8) { setErr("Use at least 8 characters."); return; }
+    if (scorePassword(pw) < 3) { setErr("Password is too weak — mix upper & lower case, a number and a symbol."); return; }
+    if (!pw2) { setErr("Please confirm your new password."); return; }
     if (pw !== pw2) { setErr("Passwords don't match."); return; }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
@@ -156,10 +159,13 @@ function UnlockGate() {
           <form onSubmit={submitReset} className="mt-5 space-y-3 text-left">
             <PasswordField value={pw} placeholder="New password (min 8 characters)" autoComplete="new-password"
               onChange={(v) => { setPw(v); setErr(null); }} />
+            <StrengthMeter value={pw} />
             <PasswordField value={pw2} placeholder="Confirm new password" autoComplete="new-password"
               onChange={(v) => { setPw2(v); setErr(null); }} />
+            {pw2 && pw !== pw2 && <p className="text-xs text-destructive">Passwords don't match.</p>}
+            {pw2 && pw === pw2 && <p className="text-xs text-muted-foreground flex items-center gap-1"><Check className="w-3 h-3" /> Passwords match</p>}
             {err && <p className="text-xs text-destructive">{err}</p>}
-            <Button type="submit" disabled={busy || !pw || !pw2} className="w-full rounded-xl">
+            <Button type="submit" disabled={busy || !pw || !pw2 || pw !== pw2 || scorePassword(pw) < 3} className="w-full rounded-xl">
               <KeyRound className="w-4 h-4 mr-2" /> {busy ? "Updating…" : "Update password & unlock"}
             </Button>
             <button type="button" onClick={() => { setMode("unlock"); setErr(null); setPw(""); setPw2(""); }}
