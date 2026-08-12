@@ -9,8 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Lock, LockOpen, Plus, Trash2, EyeOff, Check } from "lucide-react";
+import { Lock, LockOpen, Plus, Trash2, Eye, EyeOff, Check, KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const KIND_META: Record<VaultKind, { label: string; emoji: string }> = {
   note: { label: "Note", emoji: "🗒️" },
@@ -21,9 +22,38 @@ const KIND_META: Record<VaultKind, { label: string; emoji: string }> = {
   other: { label: "Other", emoji: "🔒" },
 };
 
+function PasswordField({
+  value, onChange, placeholder, autoComplete,
+}: { value: string; onChange: (v: string) => void; placeholder: string; autoComplete: string }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input
+        type={show ? "text" : "password"}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={value}
+        maxLength={200}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-xl pr-10"
+      />
+      <button
+        type="button"
+        onClick={() => setShow(s => !s)}
+        aria-label={show ? "Hide password" : "Show password"}
+        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+      >
+        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
+
 function UnlockGate() {
   const { unlock } = useVault();
+  const [mode, setMode] = useState<"unlock" | "reset">("unlock");
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -33,8 +63,27 @@ function UnlockGate() {
     const msg = await unlock(pw);
     setBusy(false);
     setPw("");
-    if (msg) setErr(msg);
-    else setErr(null);
+    setErr(msg || null);
+  };
+
+  const submitReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (pw.length < 8) { setErr("Use at least 8 characters."); return; }
+    if (pw !== pw2) { setErr("Passwords don't match."); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (error) {
+      setBusy(false);
+      setErr(error.message || "Couldn't update your password.");
+      return;
+    }
+    const msg = await unlock(pw);
+    setBusy(false);
+    setPw(""); setPw2("");
+    if (msg) { setErr(msg); return; }
+    setMode("unlock");
+    toast.success("Account password updated — vault unlocked");
   };
 
   return (
@@ -45,24 +94,40 @@ function UnlockGate() {
         </div>
         <h2 className="font-serif text-2xl mt-4">Incognito Vault</h2>
         <p className="text-sm text-muted-foreground mt-2">
-          Private items live here — hidden from every other screen. Enter your account password to unlock.
-          It re-locks automatically after 5 minutes of inactivity.
+          {mode === "unlock"
+            ? "Private items live here — hidden from every other screen. Enter your account password to unlock. It re-locks automatically after 5 minutes of inactivity."
+            : "Set a new password. This becomes your account password and your vault key — use it to sign in and to unlock the vault."}
         </p>
-        <form onSubmit={submit} className="mt-5 space-y-3 text-left">
-          <Input
-            type="password"
-            autoComplete="current-password"
-            placeholder="Account password"
-            value={pw}
-            maxLength={200}
-            onChange={(e) => { setPw(e.target.value); setErr(null); }}
-            className="rounded-xl"
-          />
-          {err && <p className="text-xs text-destructive">{err}</p>}
-          <Button type="submit" disabled={busy || !pw} className="w-full rounded-xl">
-            <LockOpen className="w-4 h-4 mr-2" /> {busy ? "Unlocking…" : "Unlock vault"}
-          </Button>
-        </form>
+
+        {mode === "unlock" ? (
+          <form onSubmit={submit} className="mt-5 space-y-3 text-left">
+            <PasswordField value={pw} placeholder="Account password" autoComplete="current-password"
+              onChange={(v) => { setPw(v); setErr(null); }} />
+            {err && <p className="text-xs text-destructive">{err}</p>}
+            <Button type="submit" disabled={busy || !pw} className="w-full rounded-xl">
+              <LockOpen className="w-4 h-4 mr-2" /> {busy ? "Unlocking…" : "Unlock vault"}
+            </Button>
+            <button type="button" onClick={() => { setMode("reset"); setErr(null); setPw(""); }}
+              className="w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-4">
+              Forgot password? Set a new one
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={submitReset} className="mt-5 space-y-3 text-left">
+            <PasswordField value={pw} placeholder="New password (min 8 characters)" autoComplete="new-password"
+              onChange={(v) => { setPw(v); setErr(null); }} />
+            <PasswordField value={pw2} placeholder="Confirm new password" autoComplete="new-password"
+              onChange={(v) => { setPw2(v); setErr(null); }} />
+            {err && <p className="text-xs text-destructive">{err}</p>}
+            <Button type="submit" disabled={busy || !pw || !pw2} className="w-full rounded-xl">
+              <KeyRound className="w-4 h-4 mr-2" /> {busy ? "Updating…" : "Update password & unlock"}
+            </Button>
+            <button type="button" onClick={() => { setMode("unlock"); setErr(null); setPw(""); setPw2(""); }}
+              className="w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-4">
+              Back to unlock
+            </button>
+          </form>
+        )}
       </Card>
     </div>
   );
