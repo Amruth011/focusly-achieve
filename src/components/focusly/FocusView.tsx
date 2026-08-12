@@ -255,7 +255,7 @@ export function FocusView() {
         {/* Clock mode */}
         <div className="flex justify-center gap-2 mb-4">
           {([["timer", "Set duration", Timer], ["stopwatch", "Open-ended", InfinityIcon]] as const).map(([k, txt, Icon]) => (
-            <button key={k} onClick={() => { setClock(k); setRunning(false); }}
+            <button key={k} onClick={() => update({ clock: k, baseSecs: 0, startTs: null })}
               className={cn("text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-soft border",
                 clock === k ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
               <Icon className="w-3.5 h-3.5" />{txt}
