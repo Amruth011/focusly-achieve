@@ -248,7 +248,7 @@ export function FocusView() {
         {/* Session name */}
         <div className="max-w-xl mx-auto mb-4">
           <label htmlFor="focus-label" className="text-[11px] uppercase tracking-widest text-muted-foreground">What are you working on?</label>
-          <Input id="focus-label" value={label} onChange={e => setLabel(e.target.value)}
+          <Input id="focus-label" value={label} onChange={e => update({ label: e.target.value })}
             placeholder="e.g. Learning SQL" className="mt-1.5 rounded-xl" />
         </div>
 
