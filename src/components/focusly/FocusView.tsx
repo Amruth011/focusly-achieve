@@ -316,7 +316,7 @@ export function FocusView() {
         </div>
 
         <div className="flex flex-wrap justify-center gap-2 mt-6">
-          <Button onClick={() => setRunning(r => !r)} className="rounded-xl gap-2 px-6">
+          <Button onClick={toggleRun} className="rounded-xl gap-2 px-6">
             {running ? <><Pause className="w-4 h-4" />Pause</> : <><Play className="w-4 h-4" />Start</>}
           </Button>
           <Button variant="secondary" onClick={stopAndLog} className="rounded-xl gap-2"><Square className="w-4 h-4" />Stop & log</Button>
