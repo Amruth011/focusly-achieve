@@ -9,8 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Lock, LockOpen, Plus, Trash2, EyeOff, Check } from "lucide-react";
+import { Lock, LockOpen, Plus, Trash2, Eye, EyeOff, Check, KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const KIND_META: Record<VaultKind, { label: string; emoji: string }> = {
   note: { label: "Note", emoji: "🗒️" },
