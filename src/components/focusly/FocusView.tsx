@@ -68,6 +68,31 @@ const fmtDur = (secs: number) => {
 
 const prettyMins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ""}`.trim() : `${m}m`);
 
+interface Session {
+  mins: number;
+  mode: Mode;
+  clock: Clock;
+  label: string;
+  baseSecs: number;
+  startTs: number | null;
+}
+
+const SESSION_KEY = "focusly.focus.session";
+const DEFAULT_SESSION: Session = { mins: 25, mode: "focus", clock: "timer", label: "", baseSecs: 0, startTs: null };
+
+const loadSession = (): Session => {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return DEFAULT_SESSION;
+    const s = JSON.parse(raw) as Partial<Session>;
+    return { ...DEFAULT_SESSION, ...s };
+  } catch { return DEFAULT_SESSION; }
+};
+
+const saveSession = (s: Session) => {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch {}
+};
+
 export function FocusView() {
   const { user } = useAuth();
   const uid = user?.id || "anon";
