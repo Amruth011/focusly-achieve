@@ -68,22 +68,47 @@ const fmtDur = (secs: number) => {
 
 const prettyMins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ""}`.trim() : `${m}m`);
 
+interface Session {
+  mins: number;
+  mode: Mode;
+  clock: Clock;
+  label: string;
+  baseSecs: number;
+  startTs: number | null;
+}
+
+const SESSION_KEY = "focusly.focus.session";
+const DEFAULT_SESSION: Session = { mins: 25, mode: "focus", clock: "timer", label: "", baseSecs: 0, startTs: null };
+
+const loadSession = (): Session => {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return DEFAULT_SESSION;
+    const s = JSON.parse(raw) as Partial<Session>;
+    return { ...DEFAULT_SESSION, ...s };
+  } catch { return DEFAULT_SESSION; }
+};
+
+const saveSession = (s: Session) => {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch {}
+};
+
 export function FocusView() {
   const { user } = useAuth();
   const uid = user?.id || "anon";
-  const [mins, setMins] = useState(25);
-  const [mode, setMode] = useState<Mode>("focus");
-  const [clock, setClock] = useState<Clock>("timer");
-  const [remaining, setRemaining] = useState(25 * 60);
-  const [elapsed, setElapsed] = useState(0);
-  const [running, setRunning] = useState(false);
-  const [label, setLabel] = useState("");
+  const [session, setSession] = useState<Session>(() => loadSession());
+  const { mins, mode, clock, label, baseSecs, startTs } = session;
+  const running = startTs !== null;
   const [customH, setCustomH] = useState("");
   const [customM, setCustomM] = useState("");
+  const [tick, setTick] = useState(0);
   const [stats, setStats] = useState<Stats>(() => loadStats(uid));
   const [log, setLog] = useState<LogEntry[]>(() => loadLog(uid));
   const [target, setTarget] = useState<FocusTarget | null>(() => readFocusTarget());
   const intRef = useRef<number | null>(null);
+
+  const update = (patch: Partial<Session>) =>
+    setSession(prev => { const next = { ...prev, ...patch }; saveSession(next); return next; });
 
   useEffect(() => { setStats(loadStats(uid)); setLog(loadLog(uid)); }, [uid]);
 
@@ -125,12 +150,8 @@ export function FocusView() {
 
   const adopt = (t: FocusTarget) => {
     setTarget(t);
-    setMode("focus");
-    setLabel(t.title || "");
     const m = Math.max(1, Math.min(720, Math.round(t.minutes || 25)));
-    setMins(m);
-    setClock("timer");
-    setRunning(true);
+    update({ mode: "focus", clock: "timer", label: t.title || "", mins: m, baseSecs: 0, startTs: Date.now() });
     clearFocusTarget();
   };
 
@@ -141,35 +162,35 @@ export function FocusView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { if (clock === "timer") setRemaining(mins * 60); }, [mins, clock]);
-
+  // wall-clock ticker: survives tab refresh/close because elapsed is derived from timestamps
   useEffect(() => {
     if (!running) return;
-    intRef.current = window.setInterval(() => {
-      if (clock === "stopwatch") { setElapsed(e => e + 1); return; }
-      setRemaining(r => {
-        if (r <= 1) {
-          if (intRef.current) window.clearInterval(intRef.current);
-          setRunning(false);
-          if (mode === "focus") {
-            persistStats(mins);
-            persistLog({ id: crypto.randomUUID(), label: label.trim() || "Focus session", minutes: mins, date: todayKey(), at: Date.now(), kind: "timer" });
-            chime();
-          }
-          return 0;
-        }
-        return r - 1;
-      });
-    }, 1000);
+    intRef.current = window.setInterval(() => setTick(t => t + 1), 250);
     return () => { if (intRef.current) window.clearInterval(intRef.current); };
+  }, [running]);
+
+  const rawElapsed = baseSecs + (startTs !== null ? Math.floor((Date.now() - startTs) / 1000) : 0);
+  const totalSecs = mins * 60;
+  const elapsed = clock === "timer" ? Math.min(rawElapsed, totalSecs) : rawElapsed;
+  const remaining = Math.max(0, totalSecs - elapsed);
+
+  // auto-complete a finished timer (works even if it elapsed while the tab was closed)
+  useEffect(() => {
+    if (clock !== "timer" || !running || remaining > 0) return;
+    update({ baseSecs: totalSecs, startTs: null });
+    if (mode === "focus") {
+      persistStats(mins);
+      persistLog({ id: crypto.randomUUID(), label: label.trim() || "Focus session", minutes: mins, date: todayKey(), at: Date.now(), kind: "timer" });
+      chime();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, mode, mins, uid, clock, label]);
+  }, [remaining, running, clock, tick]);
 
   const displaySecs = clock === "timer" ? remaining : elapsed;
-  const pct = clock === "timer" ? (mins > 0 ? 1 - remaining / (mins * 60) : 0) : (elapsed % 3600) / 3600;
+  const pct = clock === "timer" ? (totalSecs > 0 ? elapsed / totalSecs : 0) : (elapsed % 3600) / 3600;
 
   const choose = (p: typeof PRESETS[number]) => {
-    setMode(p.mode); setMins(p.mins); setClock("timer"); setRunning(false);
+    update({ mode: p.mode, mins: p.mins, clock: "timer", baseSecs: 0, startTs: null });
     setCustomH(String(Math.floor(p.mins / 60) || "")); setCustomM(String(p.mins % 60 || ""));
   };
 
@@ -177,24 +198,25 @@ export function FocusView() {
     const total = (parseInt(customH || "0", 10) || 0) * 60 + (parseInt(customM || "0", 10) || 0);
     if (!total) { toast({ title: "Enter a duration", description: "Add hours and/or minutes first." }); return; }
     const m = Math.max(1, Math.min(720, total));
-    setMode("focus"); setClock("timer"); setMins(m); setRunning(false);
+    update({ mode: "focus", clock: "timer", mins: m, baseSecs: 0, startTs: null });
     toast({ title: `Set to ${prettyMins(m)}`, description: label.trim() ? `For “${label.trim()}”` : undefined });
   };
 
-  const reset = () => {
-    setRunning(false);
-    if (clock === "timer") setRemaining(mins * 60); else setElapsed(0);
+  const toggleRun = () => {
+    if (running) update({ baseSecs: rawElapsed, startTs: null });
+    else update({ startTs: Date.now() });
   };
 
+  const reset = () => update({ baseSecs: 0, startTs: null });
+
   const stopAndLog = () => {
-    const done = clock === "stopwatch" ? Math.round(elapsed / 60) : Math.round((mins * 60 - remaining) / 60);
-    setRunning(false);
+    const done = Math.round(elapsed / 60);
+    update({ baseSecs: 0, startTs: null });
     if (done < 1) { toast({ title: "Nothing to log", description: "Less than a minute tracked." }); return; }
     persistStats(done);
     persistLog({ id: crypto.randomUUID(), label: label.trim() || "Focus session", minutes: done, date: todayKey(), at: Date.now(), kind: clock });
     chime();
     toast({ title: `Logged ${prettyMins(done)}`, description: label.trim() || "Focus session" });
-    if (clock === "stopwatch") setElapsed(0); else setRemaining(mins * 60);
   };
 
   const removeLog = (id: string) => {
@@ -226,14 +248,14 @@ export function FocusView() {
         {/* Session name */}
         <div className="max-w-xl mx-auto mb-4">
           <label htmlFor="focus-label" className="text-[11px] uppercase tracking-widest text-muted-foreground">What are you working on?</label>
-          <Input id="focus-label" value={label} onChange={e => setLabel(e.target.value)}
+          <Input id="focus-label" value={label} onChange={e => update({ label: e.target.value })}
             placeholder="e.g. Learning SQL" className="mt-1.5 rounded-xl" />
         </div>
 
         {/* Clock mode */}
         <div className="flex justify-center gap-2 mb-4">
           {([["timer", "Set duration", Timer], ["stopwatch", "Open-ended", InfinityIcon]] as const).map(([k, txt, Icon]) => (
-            <button key={k} onClick={() => { setClock(k); setRunning(false); }}
+            <button key={k} onClick={() => update({ clock: k, baseSecs: 0, startTs: null })}
               className={cn("text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-soft border",
                 clock === k ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
               <Icon className="w-3.5 h-3.5" />{txt}
@@ -294,7 +316,7 @@ export function FocusView() {
         </div>
 
         <div className="flex flex-wrap justify-center gap-2 mt-6">
-          <Button onClick={() => setRunning(r => !r)} className="rounded-xl gap-2 px-6">
+          <Button onClick={toggleRun} className="rounded-xl gap-2 px-6">
             {running ? <><Pause className="w-4 h-4" />Pause</> : <><Play className="w-4 h-4" />Start</>}
           </Button>
           <Button variant="secondary" onClick={stopAndLog} className="rounded-xl gap-2"><Square className="w-4 h-4" />Stop & log</Button>
