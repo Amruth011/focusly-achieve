@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Lock, LockOpen, Plus, Trash2, Eye, EyeOff, Check, KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 
 const KIND_META: Record<VaultKind, { label: string; emoji: string }> = {
@@ -49,6 +50,46 @@ function PasswordField({
   );
 }
 
+const scorePassword = (pw: string) => {
+  if (!pw) return 0;
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (pw.length >= 12) s++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+  if (/\d/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  if (/^(.)\1+$/.test(pw) || /^(?:123456|password|qwerty|abc123|letmein)/i.test(pw)) s = Math.min(s, 1);
+  return Math.min(4, s);
+};
+
+const STRENGTH = [
+  { label: "Too weak", color: "bg-destructive" },
+  { label: "Weak", color: "bg-destructive" },
+  { label: "Fair", color: "bg-amber-500" },
+  { label: "Good", color: "bg-primary" },
+  { label: "Strong", color: "bg-primary" },
+];
+
+function StrengthMeter({ value }: { value: string }) {
+  const score = scorePassword(value);
+  const meta = STRENGTH[score];
+  return (
+    <div className="space-y-1.5">
+      <div className="flex gap-1.5" role="progressbar" aria-label="Password strength"
+        aria-valuemin={0} aria-valuemax={4} aria-valuenow={score} aria-valuetext={meta.label}>
+        {[0, 1, 2, 3].map(i => (
+          <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-soft", i < score ? meta.color : "bg-muted")} />
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Strength: <span className="font-medium text-foreground/80">{value ? meta.label : "—"}</span>
+        {score < 3 && value ? " · mix upper & lower case, a number and a symbol (12+ chars)" : ""}
+      </p>
+    </div>
+  );
+}
+
+
 function UnlockGate() {
   const { unlock } = useVault();
   const [mode, setMode] = useState<"unlock" | "reset">("unlock");
@@ -70,6 +111,8 @@ function UnlockGate() {
     e.preventDefault();
     setErr(null);
     if (pw.length < 8) { setErr("Use at least 8 characters."); return; }
+    if (scorePassword(pw) < 3) { setErr("Password is too weak — mix upper & lower case, a number and a symbol."); return; }
+    if (!pw2) { setErr("Please confirm your new password."); return; }
     if (pw !== pw2) { setErr("Passwords don't match."); return; }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
@@ -116,10 +159,13 @@ function UnlockGate() {
           <form onSubmit={submitReset} className="mt-5 space-y-3 text-left">
             <PasswordField value={pw} placeholder="New password (min 8 characters)" autoComplete="new-password"
               onChange={(v) => { setPw(v); setErr(null); }} />
+            <StrengthMeter value={pw} />
             <PasswordField value={pw2} placeholder="Confirm new password" autoComplete="new-password"
               onChange={(v) => { setPw2(v); setErr(null); }} />
+            {pw2 && pw !== pw2 && <p className="text-xs text-destructive">Passwords don't match.</p>}
+            {pw2 && pw === pw2 && <p className="text-xs text-muted-foreground flex items-center gap-1"><Check className="w-3 h-3" /> Passwords match</p>}
             {err && <p className="text-xs text-destructive">{err}</p>}
-            <Button type="submit" disabled={busy || !pw || !pw2} className="w-full rounded-xl">
+            <Button type="submit" disabled={busy || !pw || !pw2 || pw !== pw2 || scorePassword(pw) < 3} className="w-full rounded-xl">
               <KeyRound className="w-4 h-4 mr-2" /> {busy ? "Updating…" : "Update password & unlock"}
             </Button>
             <button type="button" onClick={() => { setMode("unlock"); setErr(null); setPw(""); setPw2(""); }}
