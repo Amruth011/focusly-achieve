@@ -124,7 +124,7 @@ export function ProjectsView({ newTick }: { newTick: number }) {
       {projects.length === 0 ? <EmptyState variant="projects" /> : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {projects.map(p => (
-            <div key={p.id} onClick={() => setActiveProject(p.id)} className="group bg-card rounded-2xl p-5 border border-border hover:shadow-md transition-soft cursor-pointer">
+            <div key={p.id} onClick={() => setActiveProject(p.id)} {...vaultDragProps({ kind: "project", title: p.title, body: p.description }, () => remove(p.id))} className="group bg-card rounded-2xl p-5 border border-border hover:shadow-md transition-soft cursor-pointer">
               <div className="flex items-start justify-between gap-2 mb-1">
                 <h3 className="font-serif text-lg leading-tight">{p.title}</h3>
                 <span className={cn("text-[10px] px-2 py-0.5 rounded-full capitalize", statusBadge[p.status])}>{p.status}</span>
@@ -136,8 +136,9 @@ export function ProjectsView({ newTick }: { newTick: number }) {
                   <div className="h-full bg-primary transition-all duration-500" style={{ width: `${progress(p.id)}%` }} />
                 </div>
               </div>
-              <div className="flex justify-end gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-soft">
+              <div className="flex justify-end items-center gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-soft">
                 <button onClick={e => { e.stopPropagation(); edit(p); }} aria-label={`Edit project ${p.title}`} className="text-xs text-muted-foreground hover:text-foreground">Edit</button>
+                <MoveToVaultButton draft={{ kind: "project", title: p.title, body: p.description }} remove={() => remove(p.id)} />
                 <button onClick={e => { e.stopPropagation(); remove(p.id); }} aria-label={`Delete project ${p.title}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
