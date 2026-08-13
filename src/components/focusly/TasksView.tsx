@@ -300,7 +300,11 @@ function TaskCard({
 
       <div
         draggable
-        onDragStart={onDragStart}
+        onDragStart={(e) => {
+          onDragStart();
+          setVaultDrag({ draft: { kind: "task", title: task.title, body: task.note, done: isDone }, remove: onDelete });
+        }}
+        onDragEnd={() => setVaultDrag(null)}
         onClick={onOpen}
         style={{
           borderLeft: u === "overdue" ? "3px solid hsl(var(--overdue))" : undefined,
