@@ -3,6 +3,7 @@ import { useStore } from "@/lib/store";
 import { Project, ProjectStatus, Task, Priority } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { MoveToVaultButton, setVaultDrag, vaultDragProps } from "@/lib/vaultMove";
 import { ArrowLeft, Trash2, Plus } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";

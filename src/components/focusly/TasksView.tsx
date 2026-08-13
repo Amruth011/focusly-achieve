@@ -3,6 +3,7 @@ import { useStore } from "@/lib/store";
 import { Task, Priority, TaskStatus, Subtask } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { MoveToVaultButton, setVaultDrag, vaultDragProps } from "@/lib/vaultMove";
 import { Calendar, Trash2, GripVertical, Plus, X, Tag, Check } from "lucide-react";
 import { celebrate } from "@/lib/confetti";
 import { playTick, playDing, playSwipe, unlockAudio } from "@/lib/sounds";

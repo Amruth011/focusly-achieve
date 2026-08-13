@@ -3,6 +3,7 @@ import { useStore } from "@/lib/store";
 import { WishItem } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { MoveToVaultButton, setVaultDrag, vaultDragProps } from "@/lib/vaultMove";
 import { Star, ExternalLink, Trash2, Check, Target as TargetIcon, CalendarDays } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
