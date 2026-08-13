@@ -98,6 +98,7 @@ export function WishlistView({ newTick }: { newTick: number }) {
                   return (
                     <div
                       key={w.id}
+                      {...vaultDragProps({ kind: "goal", title: w.name, body: [w.target, w.why].filter(Boolean).join(" — ") || undefined, done: w.acquired }, () => remove(w.id))}
                       className={cn(
                         "group relative bg-card rounded-2xl border border-border p-4 transition-soft hover:shadow-soft",
                         w.acquired && "opacity-60"
