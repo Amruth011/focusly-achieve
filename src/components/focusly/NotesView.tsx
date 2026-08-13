@@ -61,7 +61,7 @@ export function NotesView({ newTick }: { newTick: number }) {
       {sorted.length === 0 ? <EmptyState variant="notes" /> : (
         <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 [column-fill:_balance]">
           {sorted.map(n => (
-            <div key={n.id} onClick={() => edit(n)} className={cn("group break-inside-avoid mb-4 rounded-2xl p-4 cursor-pointer hover:shadow-md transition-soft", swatchBg[n.color - 1])}>
+            <div key={n.id} onClick={() => edit(n)} {...vaultDragProps({ kind: "note", title: n.title || "Untitled", body: n.body }, () => remove(n.id))} className={cn("group break-inside-avoid mb-4 rounded-2xl p-4 cursor-pointer hover:shadow-md transition-soft", swatchBg[n.color - 1])}>
               <div className="flex items-start justify-between gap-2 mb-1">
                 <h3 className="font-serif text-lg leading-tight text-foreground">{n.title || "Untitled"}</h3>
                 <button onClick={e => { e.stopPropagation(); togglePin(n.id); }} aria-label={n.pinned ? "Unpin note" : "Pin note"} className={cn("p-1 rounded-lg transition-soft", n.pinned ? "text-foreground" : "text-foreground/30 hover:text-foreground")}>
@@ -76,9 +76,12 @@ export function NotesView({ newTick }: { newTick: number }) {
               )}
               <div className="flex items-center justify-between mt-3">
                 <span className="text-[10px] text-foreground/50">{new Date(n.createdAt).toLocaleDateString()}</span>
-                <button onClick={e => { e.stopPropagation(); remove(n.id); }} aria-label="Delete note" className="opacity-0 group-hover:opacity-100 transition-soft text-foreground/40 hover:text-destructive">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <MoveToVaultButton draft={{ kind: "note", title: n.title || "Untitled", body: n.body }} remove={() => remove(n.id)} className="text-foreground/40" />
+                  <button onClick={e => { e.stopPropagation(); remove(n.id); }} aria-label="Delete note" className="opacity-0 group-hover:opacity-100 transition-soft text-foreground/40 hover:text-destructive">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
