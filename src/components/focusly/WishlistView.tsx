@@ -150,6 +150,10 @@ export function WishlistView({ newTick }: { newTick: number }) {
                           >
                             <Star className={cn("w-4 h-4", w.priority && "fill-current")} />
                           </button>
+                          <MoveToVaultButton
+                            draft={{ kind: "goal", title: w.name, body: [w.target, w.why].filter(Boolean).join(" — ") || undefined, done: w.acquired }}
+                            remove={() => remove(w.id)}
+                          />
                           <button
                             onClick={() => remove(w.id)}
                             className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-soft"
