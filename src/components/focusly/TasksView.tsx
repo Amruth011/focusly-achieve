@@ -359,6 +359,10 @@ function TaskCard({
               ))}
             </div>
           </div>
+          <MoveToVaultButton
+            draft={{ kind: "task", title: task.title, body: task.note, done: isDone }}
+            remove={onDelete}
+          />
           <button
             onClick={e => { e.stopPropagation(); onDelete(); }}
             className="opacity-0 group-hover:opacity-100 transition-soft text-muted-foreground hover:text-destructive"
