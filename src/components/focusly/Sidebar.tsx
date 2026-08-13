@@ -24,6 +24,8 @@ export function Sidebar({ active, onChange }: Props) {
   const { theme, toggle } = useTheme();
   const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, masterplan, setMasterplan } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
+  const { dropPending } = useVaultMove();
+  const [dragOverVault, setDragOverVault] = useState(false);
 
   const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, masterplan });
 
