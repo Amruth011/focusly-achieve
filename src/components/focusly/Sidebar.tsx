@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useVaultMove } from "@/lib/vaultMove";
 import { sections, moreSections, SectionId } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 import { Sparkles, Moon, Sun, Download, Upload, Keyboard, ChevronDown } from "lucide-react";
