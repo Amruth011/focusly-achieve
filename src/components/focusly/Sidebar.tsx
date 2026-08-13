@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useVaultMove } from "@/lib/vaultMove";
 import { sections, moreSections, SectionId } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 import { Sparkles, Moon, Sun, Download, Upload, Keyboard, ChevronDown } from "lucide-react";
@@ -23,6 +24,8 @@ export function Sidebar({ active, onChange }: Props) {
   const { theme, toggle } = useTheme();
   const { tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, masterplan, setMasterplan } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
+  const { dropPending } = useVaultMove();
+  const [dragOverVault, setDragOverVault] = useState(false);
 
   const exportAll = () => exportBackupJson({ tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, masterplan });
 
@@ -58,15 +61,20 @@ export function Sidebar({ active, onChange }: Props) {
           {sections.map((s) => {
             const Icon = s.icon;
             const isActive = active === s.id;
+            const isVault = s.id === "vault";
             return (
               <button
                 key={s.id}
                 onClick={() => navClick(s.id, onChange)}
+                onDragOver={isVault ? (e) => { e.preventDefault(); setDragOverVault(true); } : undefined}
+                onDragLeave={isVault ? () => setDragOverVault(false) : undefined}
+                onDrop={isVault ? (e) => { e.preventDefault(); setDragOverVault(false); dropPending(); } : undefined}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium duration-150 ease-in-out transition-all",
                   isActive
                     ? "bg-[hsl(var(--nav-active-bg))] text-[hsl(var(--nav-active-fg))]"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                  isVault && dragOverVault && "ring-2 ring-primary bg-sidebar-accent/60 text-sidebar-foreground",
                 )}
               >
                 <Icon className="w-4 h-4" />
@@ -74,6 +82,7 @@ export function Sidebar({ active, onChange }: Props) {
               </button>
             );
           })}
+
 
           <Collapsible defaultOpen={moreSections.some(m => m.id === active)} className="mt-2">
             <CollapsibleTrigger className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs uppercase tracking-wider text-sidebar-foreground/50 hover:text-sidebar-foreground transition-all group">

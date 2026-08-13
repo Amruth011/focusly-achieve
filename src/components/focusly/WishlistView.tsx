@@ -3,6 +3,7 @@ import { useStore } from "@/lib/store";
 import { WishItem } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { MoveToVaultButton, setVaultDrag, vaultDragProps } from "@/lib/vaultMove";
 import { Star, ExternalLink, Trash2, Check, Target as TargetIcon, CalendarDays } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -97,6 +98,7 @@ export function WishlistView({ newTick }: { newTick: number }) {
                   return (
                     <div
                       key={w.id}
+                      {...vaultDragProps({ kind: "goal", title: w.name, body: [w.target, w.why].filter(Boolean).join(" — ") || undefined, done: w.acquired }, () => remove(w.id))}
                       className={cn(
                         "group relative bg-card rounded-2xl border border-border p-4 transition-soft hover:shadow-soft",
                         w.acquired && "opacity-60"
@@ -148,6 +150,10 @@ export function WishlistView({ newTick }: { newTick: number }) {
                           >
                             <Star className={cn("w-4 h-4", w.priority && "fill-current")} />
                           </button>
+                          <MoveToVaultButton
+                            draft={{ kind: "goal", title: w.name, body: [w.target, w.why].filter(Boolean).join(" — ") || undefined, done: w.acquired }}
+                            remove={() => remove(w.id)}
+                          />
                           <button
                             onClick={() => remove(w.id)}
                             className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-soft"

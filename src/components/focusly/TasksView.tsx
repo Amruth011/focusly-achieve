@@ -3,6 +3,7 @@ import { useStore } from "@/lib/store";
 import { Task, Priority, TaskStatus, Subtask } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { MoveToVaultButton, setVaultDrag, vaultDragProps } from "@/lib/vaultMove";
 import { Calendar, Trash2, GripVertical, Plus, X, Tag, Check } from "lucide-react";
 import { celebrate } from "@/lib/confetti";
 import { playTick, playDing, playSwipe, unlockAudio } from "@/lib/sounds";
@@ -300,7 +301,11 @@ function TaskCard({
 
       <div
         draggable
-        onDragStart={onDragStart}
+        onDragStart={(e) => {
+          onDragStart();
+          setVaultDrag({ draft: { kind: "task", title: task.title, body: task.note, done: isDone }, remove: onDelete });
+        }}
+        onDragEnd={() => setVaultDrag(null)}
         onClick={onOpen}
         style={{
           borderLeft: u === "overdue" ? "3px solid hsl(var(--overdue))" : undefined,
@@ -355,6 +360,10 @@ function TaskCard({
               ))}
             </div>
           </div>
+          <MoveToVaultButton
+            draft={{ kind: "task", title: task.title, body: task.note, done: isDone }}
+            remove={onDelete}
+          />
           <button
             onClick={e => { e.stopPropagation(); onDelete(); }}
             className="opacity-0 group-hover:opacity-100 transition-soft text-muted-foreground hover:text-destructive"

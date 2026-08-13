@@ -3,6 +3,7 @@ import { useStore } from "@/lib/store";
 import { KeyNote } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { MoveToVaultButton, setVaultDrag, vaultDragProps } from "@/lib/vaultMove";
 import { Trash2 } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -51,6 +52,7 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
             <div
               key={k.id}
               onClick={() => edit(k)}
+              {...vaultDragProps({ kind: "note", title: k.title || "Pinned note", body: k.text }, () => remove(k.id))}
               className={cn(
                 "group rounded-2xl p-6 cursor-pointer transition-soft hover:scale-[1.02] hover:shadow-lg shadow-md min-h-[180px] flex flex-col",
                 swatchBg[k.color - 1],
@@ -61,9 +63,12 @@ export function KeyNotesView({ newTick }: { newTick: number }) {
               {k.text && <p className="text-foreground/85 flex-1">{k.text}</p>}
               <div className="flex justify-between items-end mt-3">
                 <span className="text-[10px] text-foreground/50">{new Date(k.createdAt).toLocaleDateString()}</span>
-                <button onClick={e => { e.stopPropagation(); remove(k.id); }} className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-destructive transition-soft">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <MoveToVaultButton draft={{ kind: "note", title: k.title || "Pinned note", body: k.text }} remove={() => remove(k.id)} className="text-foreground/40" size={4} />
+                  <button onClick={e => { e.stopPropagation(); remove(k.id); }} className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-destructive transition-soft" aria-label="Delete pinned note">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
