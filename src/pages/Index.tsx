@@ -136,7 +136,7 @@ const Index = () => {
             </div>
           </div>
         </main>
-        {section !== "home" && section !== "focus" && (
+        {section !== "home" && section !== "focus" && section !== "widgets" && (
           <button
             onClick={() => { unlockAudio(); playPop(); handleNew(); }}
             aria-label={`New in ${sectionTitles[section]}`}
