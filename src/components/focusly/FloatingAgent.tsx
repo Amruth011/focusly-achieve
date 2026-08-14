@@ -40,6 +40,7 @@ const SECTION_LABEL: Record<SectionId, string> = {
   home: "Home", tasks: "Tasks", focus: "Focus", daily: "Daily Log",
   trackers: "Trackers", schedule: "Daily Tracker", tracker: "Tracker", notes: "Notes",
   projects: "Projects", wishlist: "Goals", keynotes: "Pinned", budget: "Budget", vault: "Vault",
+  widgets: "Screen Widgets",
 };
 
 // Which section to jump to for each action type
