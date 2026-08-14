@@ -1,6 +1,6 @@
-import { Home, CheckSquare, StickyNote, FolderKanban, Target as GoalIcon, Pin, Timer, BookOpen, Target, CalendarClock, Wallet, Lock, LucideIcon } from "lucide-react";
+import { Home, CheckSquare, StickyNote, FolderKanban, Target as GoalIcon, Pin, Timer, BookOpen, Target, CalendarClock, Wallet, Lock, LayoutGrid, LucideIcon } from "lucide-react";
 
-export type SectionId = "home" | "tasks" | "focus" | "daily" | "trackers" | "schedule" | "tracker" | "notes" | "projects" | "wishlist" | "keynotes" | "budget" | "vault";
+export type SectionId = "home" | "tasks" | "focus" | "daily" | "trackers" | "schedule" | "tracker" | "notes" | "projects" | "wishlist" | "keynotes" | "budget" | "vault" | "widgets";
 
 
 export const sections: { id: SectionId; label: string; icon: LucideIcon }[] = [
@@ -13,6 +13,7 @@ export const sections: { id: SectionId; label: string; icon: LucideIcon }[] = [
   { id: "wishlist", label: "Goals", icon: GoalIcon },
   { id: "keynotes", label: "Pinned", icon: Pin },
   { id: "budget", label: "Budget", icon: Wallet },
+  { id: "widgets", label: "Widgets", icon: LayoutGrid },
   { id: "vault", label: "Vault", icon: Lock },
 ];
 
@@ -34,5 +35,6 @@ export const sectionTitles: Record<SectionId, string> = {
   keynotes: "Pinned",
   budget: "Budget",
   vault: "Vault",
+  widgets: "Screen Widgets",
 };
 

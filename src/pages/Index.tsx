@@ -25,6 +25,7 @@ import { NotificationBell } from "@/components/focusly/NotificationBell";
 import { QuickCapture } from "@/components/focusly/QuickCapture";
 import { BudgetView } from "@/components/focusly/BudgetView";
 import { VaultView } from "@/components/focusly/VaultView";
+import { WidgetsView } from "@/components/focusly/WidgetsView";
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Plus } from "lucide-react";
@@ -37,7 +38,7 @@ const Index = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [ticks, setTicks] = useState<Record<SectionId, number>>({
-    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, tracker: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0, budget: 0, vault: 0,
+    home: 0, tasks: 0, focus: 0, daily: 0, trackers: 0, schedule: 0, tracker: 0, notes: 0, projects: 0, wishlist: 0, keynotes: 0, budget: 0, vault: 0, widgets: 0,
   });
 
 
@@ -130,11 +131,12 @@ const Index = () => {
               {section === "keynotes" && <KeyNotesView newTick={ticks.keynotes} />}
               {section === "budget" && <BudgetView newTick={ticks.budget} />}
               {section === "vault" && <VaultView newTick={ticks.vault} />}
+              {section === "widgets" && <WidgetsView />}
 
             </div>
           </div>
         </main>
-        {section !== "home" && section !== "focus" && (
+        {section !== "home" && section !== "focus" && section !== "widgets" && (
           <button
             onClick={() => { unlockAudio(); playPop(); handleNew(); }}
             aria-label={`New in ${sectionTitles[section]}`}
