@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/lib/theme";
 import Index from "./pages/Index.tsx";
 import Auth from "./pages/Auth.tsx";
 import About from "./pages/About.tsx";
+import Widget from "./pages/Widget.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
