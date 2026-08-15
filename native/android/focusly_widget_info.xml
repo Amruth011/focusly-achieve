@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy to android/app/src/main/res/xml/focusly_widget_info.xml -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="180dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/focusly_widget"
+    android:widgetCategory="home_screen" />
+
+<!--
+Also add inside <application> in android/app/src/main/AndroidManifest.xml:
+
+<receiver
+    android:name="app.lovable.focusly.widget.FocuslyWidgetProvider"
+    android:exported="false">
+    <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="app.lovable.focusly.widget.REFRESH" />
+    </intent-filter>
+    <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/focusly_widget_info" />
+</receiver>
+
+And in android/app/build.gradle dependencies:
+implementation "androidx.work:work-runtime-ktx:2.9.1"
+-->
