@@ -226,40 +226,52 @@ export function WidgetsView() {
 
         {/* Setup */}
         <div className="rounded-3xl border bg-card p-5 space-y-4">
-          <div className="font-serif text-lg">Put it on your screen</div>
+          <div className="font-serif text-lg">Put it on your screen — no other apps needed</div>
+          <p className="text-sm text-muted-foreground">
+            Focusly Achieve ships its own widgets: a real home-screen widget on phone and an
+            always-on-top widget window on laptop. Both stay live from this account.
+          </p>
 
-          <div className="rounded-2xl border p-4">
-            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Smartphone className="w-4 h-4 text-primary" /> Android (dynamic, auto-refreshing)</div>
-            <ol className="text-sm text-muted-foreground space-y-1 list-decimal pl-5">
-              <li>Install a widget app that reads a web link — <span className="text-foreground">KWGT</span>, <span className="text-foreground">Widgetsmith-style apps</span>, or <span className="text-foreground">Tasker + Simple Text Widget</span>.</li>
-              <li>Add a widget → choose "web content / URL text" source.</li>
-              <li>Paste your feed link below and set refresh to 15–30 min.</li>
-              <li>It re-pulls your live tasks, plan, habits and goals — no re-copying.</li>
-            </ol>
-          </div>
-
-          <div className="rounded-2xl border p-4">
-            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Smartphone className="w-4 h-4 text-primary" /> iPhone (dynamic)</div>
-            <ol className="text-sm text-muted-foreground space-y-1 list-decimal pl-5">
-              <li>Install <span className="text-foreground">Scriptable</span> (free).</li>
-              <li>New script → fetch your feed link as text and render it.</li>
-              <li>Home screen → add Scriptable widget → pick that script.</li>
-              <li>iOS refreshes it automatically through the day.</li>
-            </ol>
-            <Button variant="outline" size="sm" className="rounded-xl mt-3" disabled={!token}
-              onClick={() => copy(`const r = await new Request("${feedUrl}").loadString();\nconst w = new ListWidget();\nw.setPadding(14,14,14,14);\nconst t = w.addText(r);\nt.font = Font.systemFont(12);\nScript.setWidget(w);\nScript.complete();`, "scriptable")}>
-              {copied === "scriptable" ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} Copy Scriptable code
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="rounded-xl" disabled={!token}
+              onClick={() => copy(token ?? "", "token")}>
+              {copied === "token" ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} Copy widget token
+            </Button>
+            <Button size="sm" variant="outline" className="rounded-xl" asChild disabled={!token}>
+              <a href={`/widget?token=${token ?? ""}`} target="_blank" rel="noreferrer">
+                <ExternalLink className="w-4 h-4 mr-1.5" /> Open widget screen
+              </a>
             </Button>
           </div>
 
           <div className="rounded-2xl border p-4">
-            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Laptop className="w-4 h-4 text-primary" /> Desktop / laptop</div>
-            <p className="text-sm text-muted-foreground">Use any widget/sticky app that supports a URL source (Übersicht on macOS, Rainmeter WebParser on Windows) and point it at your feed link. Or keep the link open in a pinned tab — it always renders current data.</p>
+            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Smartphone className="w-4 h-4 text-primary" /> Phone home-screen widget</div>
+            <ol className="text-sm text-muted-foreground space-y-1 list-decimal pl-5">
+              <li>Export the project to GitHub, pull it, then run <span className="font-mono text-foreground">npm install</span>.</li>
+              <li><span className="font-mono text-foreground">npx cap add android</span> and/or <span className="font-mono text-foreground">npx cap add ios</span>, then <span className="font-mono text-foreground">npm run build &amp;&amp; npx cap sync</span>.</li>
+              <li>Copy the widget sources from the project's <span className="font-mono text-foreground">native/</span> folder as described in <span className="font-mono text-foreground">native/README.md</span>.</li>
+              <li>Run on your device, then long-press the home screen → Widgets → <span className="text-foreground">Focusly Achieve</span>.</li>
+              <li>Paste the widget token once — it then refreshes itself in the background.</li>
+            </ol>
           </div>
 
           <div className="rounded-2xl border p-4">
-            <div className="flex items-center gap-2 font-medium text-sm mb-2">Google Keep / Notes widget</div>
-            <p className="text-sm text-muted-foreground">Keep can't pull a link by itself. Copy the feed output above into a Keep note pinned to your home screen — re-copy whenever you want it refreshed. For truly automatic updates, use one of the options above.</p>
+            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Laptop className="w-4 h-4 text-primary" /> Laptop / desktop widget</div>
+            <ol className="text-sm text-muted-foreground space-y-1 list-decimal pl-5">
+              <li>Pull the project locally and run <span className="font-mono text-foreground">npm install</span>.</li>
+              <li>Run <span className="font-mono text-foreground">npm run desktop</span> — the app opens with a floating widget pinned above your other windows.</li>
+              <li>Paste the widget token once; it remembers position, size and stays always-on-top.</li>
+              <li>Build an installable copy with <span className="font-mono text-foreground">npm run desktop:package</span>.</li>
+            </ol>
+          </div>
+
+          <div className="rounded-2xl border p-4">
+            <div className="flex items-center gap-2 font-medium text-sm mb-2">No install at all?</div>
+            <p className="text-sm text-muted-foreground">
+              Open the widget screen above and keep it in a small pinned window — it refreshes
+              every minute on its own. Your feed link below also works with any widget tool that
+              can read a URL, if you ever want one.
+            </p>
           </div>
         </div>
       </div>
