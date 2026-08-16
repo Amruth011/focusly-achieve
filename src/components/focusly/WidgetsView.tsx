@@ -168,6 +168,36 @@ export function WidgetsView() {
 
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 
+  // ~2 KB launcher: opens /widget in an app-mode browser window and pins it always-on-top.
+  const downloadLauncher = () => {
+    if (!token) return;
+    const url = `${window.location.origin}/widget?compact=1&token=${encodeURIComponent(token)}`;
+    const bat = [
+      "@echo off",
+      "setlocal",
+      `set "URL=${url}"`,
+      'set "EDGE=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'if not exist "%EDGE%" set "EDGE=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'set "CHROME=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+      'set "BROWSER=%EDGE%"',
+      'if not exist "%BROWSER%" set "BROWSER=%CHROME%"',
+      'if not exist "%BROWSER%" ( start "" "%URL%" & exit /b )',
+      'start "" "%BROWSER%" --app="%URL%" --window-size=340,480 --window-position=1200,80 --user-data-dir="%LOCALAPPDATA%\\FocuslyWidget"',
+      "powershell -NoProfile -WindowStyle Hidden -Command \"Add-Type -Namespace W -Name U -MemberDefinition '[DllImport(\\\"user32.dll\\\")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);'; Start-Sleep -Seconds 4; Get-Process msedge,chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*Focusly*' } | ForEach-Object { [W.U]::SetWindowPos($_.MainWindowHandle,[IntPtr]-1,0,0,0,0,0x0001 -bor 0x0002) }\"",
+      "exit /b",
+      "",
+    ].join("\r\n");
+    const blob = new Blob([bat], { type: "application/octet-stream" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Focusly-Widget.bat";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast.success("Launcher downloaded — run it to float the widget on your desktop");
+  };
+
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       {/* Live widget preview */}
