@@ -66,6 +66,8 @@ function createWidgetWindow() {
   });
 
   widgetWindow.setAlwaysOnTop(true, "screen-saver");
+  widgetWindow.setOpacity(readConfig().opacity ?? 1);
+
   if (process.platform === "darwin") {
     widgetWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   }
@@ -83,10 +85,11 @@ function buildTray() {
   const icon = nativeImage.createEmpty();
   tray = new Tray(icon);
   tray.setToolTip("Focusly Achieve");
+  const opacities = [1, 0.9, 0.75, 0.6];
   const refresh = () =>
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: "Open Focusly Achieve", click: () => createMainWindow() },
+        { label: "Open full app", click: () => createMainWindow() },
         {
           label: widgetWindow ? "Hide desktop widget" : "Show desktop widget",
           click: () => {
@@ -96,10 +99,30 @@ function buildTray() {
           },
         },
         {
-          label: "Widget always on top",
+          label: "Always on top",
           type: "checkbox",
           checked: true,
           click: (item) => widgetWindow?.setAlwaysOnTop(item.checked, "screen-saver"),
+        },
+        {
+          label: "Transparency",
+          submenu: opacities.map((o) => ({
+            label: `${Math.round(o * 100)}%`,
+            type: "radio",
+            checked: (readConfig().opacity ?? 1) === o,
+            click: () => {
+              widgetWindow?.setOpacity(o);
+              writeConfig({ opacity: o });
+            },
+          })),
+        },
+        {
+          label: "Reset widget position",
+          click: () => {
+            writeConfig({ bounds: null });
+            widgetWindow?.close();
+            createWidgetWindow();
+          },
         },
         { type: "separator" },
         { label: "Quit", click: () => app.quit() },
@@ -109,16 +132,17 @@ function buildTray() {
 }
 
 app.whenReady().then(() => {
-  createMainWindow();
+  // Widget-first: the floating widget is the point of the desktop app.
   createWidgetWindow();
   buildTray();
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
+    if (!widgetWindow) createWidgetWindow();
   });
 });
 
 app.on("window-all-closed", () => {
-  // keep the tray + widget alive on desktop
-  if (process.platform !== "darwin" && !widgetWindow) app.quit();
+  // keep the tray alive so the widget can be brought back
+  if (!widgetWindow && !tray) app.quit();
 });
+

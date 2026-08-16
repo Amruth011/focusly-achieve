@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Copy, Check, RefreshCw, Link2, ExternalLink, Smartphone, Laptop, ShieldCheck, Loader2 } from "lucide-react";
+import { Copy, Check, RefreshCw, Link2, ExternalLink, Smartphone, Laptop, ShieldCheck, Loader2, Download } from "lucide-react";
+import desktopZip from "@/assets/desktop-widget-win.zip.asset.json";
+
 import { useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -256,14 +258,36 @@ export function WidgetsView() {
           </div>
 
           <div className="rounded-2xl border p-4">
-            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Laptop className="w-4 h-4 text-primary" /> Laptop / desktop widget</div>
+            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Laptop className="w-4 h-4 text-primary" /> Laptop / desktop widget (floating on your wallpaper)</div>
+            <p className="text-sm text-muted-foreground mb-3">
+              A browser tab can't sit on your wallpaper. Download the tiny Focusly Achieve desktop
+              widget instead — a frameless, always-on-top panel you can drag anywhere, resize, and
+              fade with the tray menu. It remembers where you put it.
+            </p>
+            <div className="flex flex-wrap gap-2 mb-3">
+              <Button size="sm" className="rounded-xl" asChild>
+                <a href={desktopZip.url} download="FocuslyAchieve-desktop-windows.zip">
+                  <Download className="w-4 h-4 mr-1.5" /> Download for Windows
+                </a>
+              </Button>
+              <Button size="sm" variant="outline" className="rounded-xl" disabled={!token}
+                onClick={() => copy(token ?? "", "token2")}>
+                {copied === "token2" ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} Copy token for it
+              </Button>
+            </div>
             <ol className="text-sm text-muted-foreground space-y-1 list-decimal pl-5">
-              <li>Pull the project locally and run <span className="font-mono text-foreground">npm install</span>.</li>
-              <li>Run <span className="font-mono text-foreground">npm run desktop</span> — the app opens with a floating widget pinned above your other windows.</li>
-              <li>Paste the widget token once; it remembers position, size and stays always-on-top.</li>
-              <li>Build an installable copy with <span className="font-mono text-foreground">npm run desktop:package</span>.</li>
+              <li>Unzip anywhere, then run <span className="font-mono text-foreground">Focusly Achieve.exe</span>.</li>
+              <li>Paste your widget token once — it stays connected after that.</li>
+              <li>Drag the panel anywhere on your desktop; drag its edges to resize.</li>
+              <li>Tray icon → always-on-top, transparency, reset position, or open the full app.</li>
+              <li>Want it to start with Windows? Put a shortcut in <span className="font-mono text-foreground">shell:startup</span>.</li>
             </ol>
+            <p className="text-xs text-muted-foreground mt-3">
+              On macOS or Linux: pull the project and run <span className="font-mono text-foreground">npm install &amp;&amp; npm run desktop</span>,
+              or build your own copy with <span className="font-mono text-foreground">npm run desktop:package</span>.
+            </p>
           </div>
+
 
           <div className="rounded-2xl border p-4">
             <div className="flex items-center gap-2 font-medium text-sm mb-2">No install at all?</div>
