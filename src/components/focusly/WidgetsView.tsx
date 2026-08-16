@@ -168,6 +168,36 @@ export function WidgetsView() {
 
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 
+  // ~2 KB launcher: opens /widget in an app-mode browser window and pins it always-on-top.
+  const downloadLauncher = () => {
+    if (!token) return;
+    const url = `${window.location.origin}/widget?compact=1&token=${encodeURIComponent(token)}`;
+    const bat = [
+      "@echo off",
+      "setlocal",
+      `set "URL=${url}"`,
+      'set "EDGE=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'if not exist "%EDGE%" set "EDGE=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'set "CHROME=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+      'set "BROWSER=%EDGE%"',
+      'if not exist "%BROWSER%" set "BROWSER=%CHROME%"',
+      'if not exist "%BROWSER%" ( start "" "%URL%" & exit /b )',
+      'start "" "%BROWSER%" --app="%URL%" --window-size=340,480 --window-position=1200,80 --user-data-dir="%LOCALAPPDATA%\\FocuslyWidget"',
+      "powershell -NoProfile -WindowStyle Hidden -Command \"Add-Type -Namespace W -Name U -MemberDefinition '[DllImport(\\\"user32.dll\\\")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);'; Start-Sleep -Seconds 4; Get-Process msedge,chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*Focusly*' } | ForEach-Object { [W.U]::SetWindowPos($_.MainWindowHandle,[IntPtr]-1,0,0,0,0,0x0001 -bor 0x0002) }\"",
+      "exit /b",
+      "",
+    ].join("\r\n");
+    const blob = new Blob([bat], { type: "application/octet-stream" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Focusly-Widget.bat";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast.success("Launcher downloaded — run it to float the widget on your desktop");
+  };
+
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       {/* Live widget preview */}
@@ -260,33 +290,41 @@ export function WidgetsView() {
           <div className="rounded-2xl border p-4">
             <div className="flex items-center gap-2 font-medium text-sm mb-2"><Laptop className="w-4 h-4 text-primary" /> Laptop / desktop widget (floating on your wallpaper)</div>
             <p className="text-sm text-muted-foreground mb-3">
-              A browser tab can't sit on your wallpaper. Download the tiny Focusly Achieve desktop
-              widget instead — a frameless, always-on-top panel you can drag anywhere, resize, and
-              fade with the tray menu. It remembers where you put it.
+              A browser tab can't sit on your wallpaper. The lightweight launcher below is a ~2&nbsp;KB
+              file — it opens the widget as a small frameless window and pins it always-on-top over
+              your desktop, using the browser you already have. No install, nothing to unzip.
             </p>
             <div className="flex flex-wrap gap-2 mb-3">
-              <Button size="sm" className="rounded-xl" asChild>
-                <a href={desktopZip.url} download="FocuslyAchieve-desktop-windows.zip">
-                  <Download className="w-4 h-4 mr-1.5" /> Download for Windows
-                </a>
+              <Button size="sm" className="rounded-xl" disabled={!token} onClick={downloadLauncher}>
+                <Download className="w-4 h-4 mr-1.5" /> Download launcher (2 KB)
               </Button>
               <Button size="sm" variant="outline" className="rounded-xl" disabled={!token}
                 onClick={() => copy(token ?? "", "token2")}>
-                {copied === "token2" ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} Copy token for it
+                {copied === "token2" ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} Copy token
               </Button>
             </div>
             <ol className="text-sm text-muted-foreground space-y-1 list-decimal pl-5">
-              <li>Unzip anywhere, then run <span className="font-mono text-foreground">Focusly Achieve.exe</span>.</li>
-              <li>Paste your widget token once — it stays connected after that.</li>
-              <li>Drag the panel anywhere on your desktop; drag its edges to resize.</li>
-              <li>Tray icon → always-on-top, transparency, reset position, or open the full app.</li>
-              <li>Want it to start with Windows? Put a shortcut in <span className="font-mono text-foreground">shell:startup</span>.</li>
+              <li>Run <span className="font-mono text-foreground">Focusly-Widget.bat</span> (Windows may ask once — choose “Run anyway”).</li>
+              <li>The panel opens already connected to your token and stays on top of other windows.</li>
+              <li>Drag its top edge to move it, drag corners to resize.</li>
+              <li>Want it at startup? Put the .bat in <span className="font-mono text-foreground">shell:startup</span>.</li>
             </ol>
-            <p className="text-xs text-muted-foreground mt-3">
-              On macOS or Linux: pull the project and run <span className="font-mono text-foreground">npm install &amp;&amp; npm run desktop</span>,
-              or build your own copy with <span className="font-mono text-foreground">npm run desktop:package</span>.
-            </p>
+            <details className="mt-3">
+              <summary className="text-xs text-muted-foreground cursor-pointer">Prefer the full desktop app? (large download, ~140 MB)</summary>
+              <div className="mt-2 space-y-2">
+                <Button size="sm" variant="outline" className="rounded-xl" asChild>
+                  <a href={desktopZip.url} download="FocuslyAchieve-desktop-windows.zip">
+                    <Download className="w-4 h-4 mr-1.5" /> Download for Windows
+                  </a>
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Adds a tray menu with transparency levels and saved position. On macOS or Linux:
+                  pull the project and run <span className="font-mono text-foreground">npm install &amp;&amp; npm run desktop</span>.
+                </p>
+              </div>
+            </details>
           </div>
+
 
 
           <div className="rounded-2xl border p-4">
