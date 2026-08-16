@@ -66,6 +66,8 @@ function createWidgetWindow() {
   });
 
   widgetWindow.setAlwaysOnTop(true, "screen-saver");
+  widgetWindow.setOpacity(readConfig().opacity ?? 1);
+
   if (process.platform === "darwin") {
     widgetWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   }
