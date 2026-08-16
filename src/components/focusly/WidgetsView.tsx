@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Copy, Check, RefreshCw, Link2, ExternalLink, Smartphone, Laptop, ShieldCheck, Loader2 } from "lucide-react";
+import { Copy, Check, RefreshCw, Link2, ExternalLink, Smartphone, Laptop, ShieldCheck, Loader2, Download } from "lucide-react";
+import desktopZip from "@/assets/desktop-widget-win.zip.asset.json";
+
 import { useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
