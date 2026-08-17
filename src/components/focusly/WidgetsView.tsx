@@ -168,33 +168,92 @@ export function WidgetsView() {
 
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 
-  // ~2 KB launcher: opens /widget in an app-mode browser window and pins it always-on-top.
-  const downloadLauncher = () => {
+  /**
+   * ~3 KB launcher. mode="wallpaper" glues the widget onto the desktop wallpaper
+   * (re-parented to the Windows WorkerW layer: no titlebar, no taskbar entry, it
+   * sits behind your windows like a wallpaper element). mode="float" keeps it as a
+   * frameless always-on-top panel you can drag around.
+   */
+  const downloadLauncher = (mode: "wallpaper" | "float" = "wallpaper") => {
     if (!token) return;
     const url = `${window.location.origin}/widget?compact=1&token=${encodeURIComponent(token)}`;
+    const ps = [
+      "$ErrorActionPreference='SilentlyContinue'",
+      `$url='${url}'`,
+      `$mode='${mode}'`,
+      "$edge=\"$env:ProgramFiles\\Microsoft\\Edge\\Application\\msedge.exe\"",
+      "if(!(Test-Path $edge)){$edge=\"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\"}",
+      "$chrome=\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\"",
+      "if(!(Test-Path $chrome)){$chrome=\"${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\"}",
+      "$browser=$edge; if(!(Test-Path $browser)){$browser=$chrome}",
+      "if(!(Test-Path $browser)){Start-Process $url; exit}",
+      "$w=[int]340; $h=[int]520",
+      "$sw=[int](Get-CimInstance Win32_VideoController | Select-Object -First 1 -ExpandProperty CurrentHorizontalResolution)",
+      "if(-not $sw){$sw=1920}",
+      "$x=$sw-$w-40",
+      "$args=@('--app='+$url,'--window-size='+$w+','+$h,'--window-position='+$x+',80','--user-data-dir='+$env:LOCALAPPDATA+'\\FocuslyWidget','--disable-features=Translate','--no-first-run','--no-default-browser-check')",
+      "$p=Start-Process $browser -ArgumentList $args -PassThru",
+      "Add-Type -Namespace FW -Name Api -MemberDefinition @'",
+      "[DllImport(\"user32.dll\")] public static extern IntPtr FindWindow(string c,string n);",
+      "[DllImport(\"user32.dll\")] public static extern IntPtr FindWindowEx(IntPtr p,IntPtr c,string cl,string w);",
+      "[DllImport(\"user32.dll\")] public static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,IntPtr l,uint f,uint t,out IntPtr r);",
+      "[DllImport(\"user32.dll\")] public static extern IntPtr SetParent(IntPtr c,IntPtr p);",
+      "[DllImport(\"user32.dll\")] public static extern int GetWindowLong(IntPtr h,int i);",
+      "[DllImport(\"user32.dll\")] public static extern int SetWindowLong(IntPtr h,int i,int v);",
+      "[DllImport(\"user32.dll\")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);",
+      "[DllImport(\"user32.dll\")] public static extern bool ShowWindow(IntPtr h,int c);",
+      "'@",
+      "$hwnd=[IntPtr]::Zero",
+      "for($i=0;$i -lt 60 -and $hwnd -eq [IntPtr]::Zero;$i++){Start-Sleep -Milliseconds 400; $p.Refresh(); if($p.MainWindowHandle -ne 0){$hwnd=$p.MainWindowHandle} else { $c=Get-Process msedge,chrome | Where-Object { $_.MainWindowTitle -like '*Focusly*' } | Select-Object -First 1; if($c){$hwnd=$c.MainWindowHandle} }}",
+      "if($hwnd -eq [IntPtr]::Zero){exit}",
+      "# strip titlebar + borders",
+      "$style=[FW.Api]::GetWindowLong($hwnd,-16)",
+      "[void][FW.Api]::SetWindowLong($hwnd,-16,($style -band (-bnot 0x00C00000) -band (-bnot 0x00040000) -band (-bnot 0x00080000)))",
+      "if($mode -eq 'wallpaper'){",
+      "  $progman=[FW.Api]::FindWindow('Progman',$null)",
+      "  $r=[IntPtr]::Zero",
+      "  [void][FW.Api]::SendMessageTimeout($progman,0x052C,[IntPtr]::Zero,[IntPtr]::Zero,0,1000,[ref]$r)",
+      "  $worker=[IntPtr]::Zero",
+      "  $shell=[IntPtr]::Zero",
+      "  do{",
+      "    $shell=[FW.Api]::FindWindowEx($progman,$shell,'SHELLDLL_DefView',$null)",
+      "  } while($false)",
+      "  $top=[IntPtr]::Zero",
+      "  do{",
+      "    $top=[FW.Api]::FindWindowEx([IntPtr]::Zero,$top,'WorkerW',$null)",
+      "    if([FW.Api]::FindWindowEx($top,[IntPtr]::Zero,'SHELLDLL_DefView',$null) -ne [IntPtr]::Zero){ $worker=[FW.Api]::FindWindowEx([IntPtr]::Zero,$top,'WorkerW',$null) }",
+      "  } while($top -ne [IntPtr]::Zero -and $worker -eq [IntPtr]::Zero)",
+      "  if($worker -eq [IntPtr]::Zero){$worker=[FW.Api]::FindWindowEx($progman,[IntPtr]::Zero,'WorkerW',$null)}",
+      "  if($worker -ne [IntPtr]::Zero){[void][FW.Api]::SetParent($hwnd,$worker)} else {[void][FW.Api]::SetWindowPos($hwnd,[IntPtr]1,$x,80,$w,$h,0x0040)}",
+      "  [void][FW.Api]::SetWindowPos($hwnd,[IntPtr]::Zero,$x,80,$w,$h,0x0004 -bor 0x0040)",
+      "} else {",
+      "  [void][FW.Api]::SetWindowPos($hwnd,[IntPtr]-1,$x,80,$w,$h,0x0040)",
+      "}",
+      "",
+    ].join("\r\n");
+
     const bat = [
       "@echo off",
       "setlocal",
-      `set "URL=${url}"`,
-      'set "EDGE=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
-      'if not exist "%EDGE%" set "EDGE=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
-      'set "CHROME=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
-      'if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
-      'set "BROWSER=%EDGE%"',
-      'if not exist "%BROWSER%" set "BROWSER=%CHROME%"',
-      'if not exist "%BROWSER%" ( start "" "%URL%" & exit /b )',
-      'start "" "%BROWSER%" --app="%URL%" --window-size=340,480 --window-position=1200,80 --user-data-dir="%LOCALAPPDATA%\\FocuslyWidget"',
-      "powershell -NoProfile -WindowStyle Hidden -Command \"Add-Type -Namespace W -Name U -MemberDefinition '[DllImport(\\\"user32.dll\\\")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);'; Start-Sleep -Seconds 4; Get-Process msedge,chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*Focusly*' } | ForEach-Object { [W.U]::SetWindowPos($_.MainWindowHandle,[IntPtr]-1,0,0,0,0,0x0001 -bor 0x0002) }\"",
+      'set "PS1=%LOCALAPPDATA%\\FocuslyWidget\\focusly-widget.ps1"',
+      'if not exist "%LOCALAPPDATA%\\FocuslyWidget" mkdir "%LOCALAPPDATA%\\FocuslyWidget"',
+      'powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=[Convert]::FromBase64String(\'__PS_B64__\'); [IO.File]::WriteAllBytes(\'%LOCALAPPDATA%\\FocuslyWidget\\focusly-widget.ps1\',$b)"',
+      'start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%PS1%"',
       "exit /b",
       "",
-    ].join("\r\n");
+    ].join("\r\n").replace("__PS_B64__", btoa(unescape(encodeURIComponent(ps))));
+
     const blob = new Blob([bat], { type: "application/octet-stream" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "Focusly-Widget.bat";
+    a.download = mode === "wallpaper" ? "Focusly-Widget-Wallpaper.bat" : "Focusly-Widget-Float.bat";
     a.click();
     URL.revokeObjectURL(a.href);
-    toast.success("Launcher downloaded — run it to float the widget on your desktop");
+    toast.success(
+      mode === "wallpaper"
+        ? "Downloaded — run it to pin the widget onto your wallpaper"
+        : "Downloaded — run it to float the widget over your desktop",
+    );
   };
 
 
