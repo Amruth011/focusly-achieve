@@ -347,26 +347,29 @@ export function WidgetsView() {
           </div>
 
           <div className="rounded-2xl border p-4">
-            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Laptop className="w-4 h-4 text-primary" /> Laptop / desktop widget (floating on your wallpaper)</div>
+            <div className="flex items-center gap-2 font-medium text-sm mb-2"><Laptop className="w-4 h-4 text-primary" /> Desktop widget — lives on your wallpaper</div>
             <p className="text-sm text-muted-foreground mb-3">
-              A browser tab can't sit on your wallpaper. The lightweight launcher below is a ~2&nbsp;KB
-              file — it opens the widget as a small frameless window and pins it always-on-top over
-              your desktop, using the browser you already have. No install, nothing to unzip.
+              The launcher below is a ~3&nbsp;KB file. “On wallpaper” glues the widget into your
+              desktop background itself — no titlebar, no taskbar entry, no app to open: you see it
+              every time you minimise your windows. “Floating” keeps it always-on-top and draggable.
             </p>
             <div className="flex flex-wrap gap-2 mb-3">
-              <Button size="sm" className="rounded-xl" disabled={!token} onClick={downloadLauncher}>
-                <Download className="w-4 h-4 mr-1.5" /> Download launcher (2 KB)
+              <Button size="sm" className="rounded-xl" disabled={!token} onClick={() => downloadLauncher("wallpaper")}>
+                <Download className="w-4 h-4 mr-1.5" /> On wallpaper (3 KB)
               </Button>
-              <Button size="sm" variant="outline" className="rounded-xl" disabled={!token}
+              <Button size="sm" variant="outline" className="rounded-xl" disabled={!token} onClick={() => downloadLauncher("float")}>
+                <Download className="w-4 h-4 mr-1.5" /> Floating always-on-top
+              </Button>
+              <Button size="sm" variant="ghost" className="rounded-xl" disabled={!token}
                 onClick={() => copy(token ?? "", "token2")}>
                 {copied === "token2" ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} Copy token
               </Button>
             </div>
             <ol className="text-sm text-muted-foreground space-y-1 list-decimal pl-5">
-              <li>Run <span className="font-mono text-foreground">Focusly-Widget.bat</span> (Windows may ask once — choose “Run anyway”).</li>
-              <li>The panel opens already connected to your token and stays on top of other windows.</li>
-              <li>Drag its top edge to move it, drag corners to resize.</li>
-              <li>Want it at startup? Put the .bat in <span className="font-mono text-foreground">shell:startup</span>.</li>
+              <li>Run the downloaded <span className="font-mono text-foreground">.bat</span> (Windows may warn once — choose “More info → Run anyway”).</li>
+              <li>The widget appears top-right of your desktop, already connected to your token, refreshing itself.</li>
+              <li>Wallpaper mode sits behind your windows — press <span className="font-mono text-foreground">Win + D</span> to see it. Floating mode can be dragged anywhere.</li>
+              <li>Want it every boot? Drop the .bat into <span className="font-mono text-foreground">shell:startup</span>.</li>
             </ol>
             <details className="mt-3">
               <summary className="text-xs text-muted-foreground cursor-pointer">Prefer the full desktop app? (large download, ~140 MB)</summary>
