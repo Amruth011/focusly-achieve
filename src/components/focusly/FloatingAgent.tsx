@@ -856,7 +856,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
                 <div className="flex flex-wrap items-center gap-1.5">
                   {m.jumpTo && (
                     <button
-                      onClick={() => { onJump?.(m.jumpTo!); setOpen(false); }}
+                      onClick={() => { if (m.jumpTo) onJump?.(m.jumpTo); setOpen(false); }}
                       className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                     >
                       View in {SECTION_LABEL[m.jumpTo]}
@@ -866,7 +866,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
                   {m.undo && !m.undone && (
                     <button
                       onClick={() => {
-                        m.undo!();
+                        m.undo?.();
                         setHistory(h => h.map((x, xi) => xi === i ? { ...x, undone: true } : x));
                         toast({ title: "Undone", description: "Restored previous state." });
                       }}
