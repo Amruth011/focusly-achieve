@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus } from "lucide-react";
+import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil } from "lucide-react";
 import { playDing, playSwipe, unlockAudio } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +27,7 @@ const KIND_META: Record<BudgetKind, { label: string; emoji: string; color: strin
 export function BudgetView({ newTick }: { newTick: number }) {
   const { budget, setBudget } = useStore();
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [kind, setKind] = useState<BudgetKind>("expense");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState(budget.categories[0] ?? "Other");
@@ -45,7 +46,18 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const emojiOf = (c: string) => emojis[c] ?? "🏷️";
 
   const openNew = () => {
-    setKind("expense"); setAmount(""); setCategory(budget.categories[0] ?? "Other"); setDate(todayStr()); setNote(""); setCounterparty(""); setOpen(true);
+    setEditingId(null); setKind("expense"); setAmount(""); setCategory(budget.categories[0] ?? "Other"); setDate(todayStr()); setNote(""); setCounterparty(""); setOpen(true);
+  };
+
+  const openEdit = (entry: BudgetEntry) => {
+    setEditingId(entry.id);
+    setKind(entry.kind);
+    setAmount(String(entry.amount));
+    setCategory(entry.category);
+    setDate(entry.date);
+    setNote(entry.note ?? "");
+    setCounterparty(entry.counterparty ?? "");
+    setOpen(true);
   };
   useEffect(() => { if (newTick > 0) openNew(); }, [newTick]);
 
@@ -56,15 +68,24 @@ export function BudgetView({ newTick }: { newTick: number }) {
     if (!amt || amt <= 0) return;
     if (isLoan && !counterparty.trim()) return;
     unlockAudio(); playDing();
-    const entry: BudgetEntry = {
-      id: uid(), date, kind, amount: amt,
-      category: isLoan ? (kind === "borrowed" ? "Borrowed" : "Lent") : category,
-      note: note.trim() || undefined,
-      createdAt: Date.now(),
-      ...(isLoan ? { counterparty: counterparty.trim(), settled: false } : {}),
-    };
-    setBudget(b => ({ ...b, entries: [entry, ...b.entries] }));
+    setBudget(b => {
+      const existing = editingId ? b.entries.find(entry => entry.id === editingId) : undefined;
+      const entry: BudgetEntry = {
+        id: existing?.id ?? uid(), date, kind, amount: amt,
+        category: isLoan ? (kind === "borrowed" ? "Borrowed" : "Lent") : category,
+        note: note.trim() || undefined,
+        createdAt: existing?.createdAt ?? Date.now(),
+        counterparty: isLoan ? counterparty.trim() : undefined,
+        settled: isLoan ? (existing?.settled ?? false) : undefined,
+        settledDate: isLoan ? existing?.settledDate : undefined,
+      };
+      return {
+        ...b,
+        entries: existing ? b.entries.map(item => item.id === existing.id ? entry : item) : [entry, ...b.entries],
+      };
+    });
     setOpen(false);
+    setEditingId(null);
   };
 
   const remove = (id: string) => {
@@ -239,6 +260,9 @@ export function BudgetView({ newTick }: { newTick: number }) {
                                 <Check className="w-3.5 h-3.5" />
                               </button>
                             )}
+                            <Button variant="ghost" size="icon" onClick={() => openEdit(e)} className="h-7 w-7 text-muted-foreground hover:text-foreground" aria-label={`Edit ${e.counterparty || e.category} entry`}>
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
                             <button onClick={() => remove(e.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-soft">
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -316,6 +340,9 @@ export function BudgetView({ newTick }: { newTick: number }) {
                       </div>
                       <div className={cn("font-medium tabular-nums", e.settled && "line-through opacity-60", e.kind === "borrowed" ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400")}>{cur$}{e.amount.toFixed(0)}</div>
                       <button onClick={() => toggleSettled(e.id)} className={cn("text-[11px] px-2.5 py-1 rounded-lg transition-soft", e.settled ? "bg-priority-low/30" : "bg-muted hover:bg-muted/70")}>{e.settled ? "Reopen" : "Mark paid"}</button>
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(e)} className="h-7 w-7 text-muted-foreground hover:text-foreground" aria-label={`Edit ${e.counterparty || "loan"} entry`}>
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
                       <button onClick={() => remove(e.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   );
@@ -327,9 +354,9 @@ export function BudgetView({ newTick }: { newTick: number }) {
       </Tabs>
 
       {/* Add entry dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setEditingId(null); }}>
         <DialogContent className="rounded-2xl">
-          <DialogHeader><DialogTitle className="font-serif">New entry</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">{editingId ? "Edit entry" : "New entry"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-5 gap-1.5">
               {(Object.keys(KIND_META) as BudgetKind[]).map(k => (
@@ -360,8 +387,8 @@ export function BudgetView({ newTick }: { newTick: number }) {
             <Input placeholder="Note (optional)" value={note} onChange={e => setNote(e.target.value)} className="rounded-xl" maxLength={140} />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">Cancel</Button>
-            <Button onClick={save} className="rounded-xl">Save</Button>
+            <Button variant="ghost" onClick={() => { setOpen(false); setEditingId(null); }} className="rounded-xl">Cancel</Button>
+            <Button onClick={save} className="rounded-xl">{editingId ? "Save changes" : "Save"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
