@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Wand2, Loader2, Send, X, Sparkles, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,6 +64,9 @@ interface Props {
 
 type HistoryItem = { role: "user" | "agent"; text: string; jumpTo?: SectionId; undo?: () => void; undone?: boolean };
 type AgentContext = { lastProjectId?: string; lastProjectName?: string; lastTaskId?: string; lastTaskTitle?: string };
+type AgentPosition = { x: number; y: number };
+
+const AGENT_POSITION_KEY = "focusly-ai-launcher-position";
 
 export function FloatingAgent({ currentSection, onJump }: Props) {
   const [open, setOpen] = useState(false);
@@ -71,6 +74,20 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [agentContext, setAgentContext] = useState<AgentContext>({});
+  const [launcherPosition, setLauncherPosition] = useState<AgentPosition | null>(() => {
+    try {
+      const saved = localStorage.getItem(AGENT_POSITION_KEY);
+      if (!saved) return null;
+      const parsed = JSON.parse(saved) as Partial<AgentPosition>;
+      return typeof parsed.x === "number" && typeof parsed.y === "number" ? { x: parsed.x, y: parsed.y } : null;
+    } catch {
+      return null;
+    }
+  });
+  const [draggingLauncher, setDraggingLauncher] = useState(false);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number; startX: number; startY: number; moved: boolean } | null>(null);
+  const suppressLauncherClick = useRef(false);
   const {
     tasks, setTasks, schedule, setSchedule,
     dailyLogs, setDailyLogs, trackers, setTrackers,
@@ -90,6 +107,71 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  useEffect(() => {
+    const keepLauncherVisible = () => {
+      const button = launcherRef.current;
+      if (!button || !launcherPosition) return;
+      const rect = button.getBoundingClientRect();
+      const next = {
+        x: Math.max(8, Math.min(launcherPosition.x, window.innerWidth - rect.width - 8)),
+        y: Math.max(8, Math.min(launcherPosition.y, window.innerHeight - rect.height - 8)),
+      };
+      if (next.x !== launcherPosition.x || next.y !== launcherPosition.y) {
+        setLauncherPosition(next);
+        localStorage.setItem(AGENT_POSITION_KEY, JSON.stringify(next));
+      }
+    };
+    window.addEventListener("resize", keepLauncherVisible);
+    keepLauncherVisible();
+    return () => window.removeEventListener("resize", keepLauncherVisible);
+  }, [launcherPosition]);
+
+  const clampLauncher = (x: number, y: number, button: HTMLButtonElement): AgentPosition => {
+    const rect = button.getBoundingClientRect();
+    return {
+      x: Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)),
+      y: Math.max(8, Math.min(y, window.innerHeight - rect.height - 8)),
+    };
+  };
+
+  const handleLauncherPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleLauncherPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 5) {
+      drag.moved = true;
+      setDraggingLauncher(true);
+    }
+    if (!drag.moved) return;
+    setLauncherPosition(clampLauncher(event.clientX - drag.offsetX, event.clientY - drag.offsetY, event.currentTarget));
+  };
+
+  const handleLauncherPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.moved) {
+      const next = clampLauncher(event.clientX - drag.offsetX, event.clientY - drag.offsetY, event.currentTarget);
+      setLauncherPosition(next);
+      localStorage.setItem(AGENT_POSITION_KEY, JSON.stringify(next));
+      suppressLauncherClick.current = true;
+    }
+    dragRef.current = null;
+    setDraggingLauncher(false);
+  };
 
   const dk = dateKey(new Date());
 
@@ -703,10 +785,23 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     <>
       {!open && (
         <button
-          onClick={() => { unlockAudio(); playSwoosh(); setOpen(true); }}
-          className="fixed bottom-24 md:bottom-6 right-5 z-40 group flex items-center gap-2 pl-3 pr-4 py-3 rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-soft hover:shadow-lg transition-all hover:-translate-y-0.5"
+          ref={launcherRef}
+          onClick={() => {
+            if (suppressLauncherClick.current) { suppressLauncherClick.current = false; return; }
+            unlockAudio(); playSwoosh(); setOpen(true);
+          }}
+          onPointerDown={handleLauncherPointerDown}
+          onPointerMove={handleLauncherPointerMove}
+          onPointerUp={handleLauncherPointerUp}
+          onPointerCancel={() => { dragRef.current = null; setDraggingLauncher(false); }}
+          style={launcherPosition ? { left: launcherPosition.x, top: launcherPosition.y, touchAction: "none" } : { touchAction: "none" }}
+          className={cn(
+            "fixed z-40 group flex items-center gap-2 pl-3 pr-4 py-3 rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-soft hover:shadow-lg transition-shadow select-none",
+            launcherPosition ? "right-auto bottom-auto" : "bottom-24 md:bottom-6 right-5",
+            draggingLauncher ? "cursor-grabbing" : "cursor-grab",
+          )}
           aria-label="Open AI agent"
-          title="AI agent (⌘/)"
+          title="Drag to move · Click to open AI agent (⌘/)"
         >
           <span className="relative flex">
             <Sparkles className="w-4 h-4" />
