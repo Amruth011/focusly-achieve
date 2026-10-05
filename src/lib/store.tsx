@@ -143,7 +143,7 @@ function mergeSchedule(local: ScheduleStore, remote: ScheduleStore, pending: boo
 function mergeBudget(local: BudgetState, remote: BudgetState, pending: boolean): BudgetState {
   return {
     entries: mergeLists(local.entries ?? [], remote.entries ?? [], pending),
-    categories: unionById(local.categories ?? [], remote.categories ?? []),
+    categories: Array.from(new Set([...(local.categories ?? []), ...(remote.categories ?? [])])),
     categoryEmojis: { ...(local.categoryEmojis ?? {}), ...(remote.categoryEmojis ?? {}) },
     monthlyBudget: pending ? local.monthlyBudget : remote.monthlyBudget ?? local.monthlyBudget,
     savingsGoal: pending ? local.savingsGoal : remote.savingsGoal ?? local.savingsGoal,
@@ -198,7 +198,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     tasks, notes, projects, wishes, keyNotes,
     daily_logs: dailyLogs, trackers, schedule, budget, vault,
   });
-  const dbColumn = (col: SyncColumn) => (col === "keyNotes" ? "key_notes" : col);
   stateRef.current = currentColumns();
 
   useEffect(() => {
