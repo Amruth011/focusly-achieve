@@ -19,8 +19,6 @@ interface Store {
   loading: boolean;
 }
 
-
-
 const Ctx = createContext<Store | null>(null);
 
 const seedTasks = (): Task[] => [
@@ -91,6 +89,77 @@ function readLocalMasterplan(): MasterplanState {
   }
 }
 
+// ================= Multi-device sync helpers =================
+// Every synced column of user_data. Saves are per-column so a budget edit on
+// the phone can never clobber newer tasks edited on the laptop.
+const SYNC_COLUMNS = [
+  "tasks", "notes", "projects", "wishes", "key_notes",
+  "daily_logs", "trackers", "schedule", "budget", "vault",
+] as const;
+type SyncColumn = (typeof SYNC_COLUMNS)[number];
+
+const jsonEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+type AnyItem = { id?: string; createdAt?: number };
+const itemKey = (it: AnyItem) => it?.id ?? `c:${(it as any)?.createdAt ?? JSON.stringify(it)}`;
+
+/**
+ * Merge two versions of the same list column.
+ * - Items that exist on only one side are kept (nothing is ever "lost").
+ * - Items on both sides: if this device has UNSAVED local edits for the column,
+ *   the local version wins (it will be saved next tick); otherwise the remote
+ *   (newer on the server) version wins.
+ */
+function mergeLists<T extends AnyItem>(local: T[], remote: T[], pending: boolean): T[] {
+  const localKeys = new Set(local.map(itemKey));
+  const remoteKeys = new Set(remote.map(itemKey));
+  const out: T[] = [];
+  for (const it of local) {
+    if (!remoteKeys.has(itemKey(it)) || pending) out.push(it);
+  }
+  for (const it of remote) {
+    if (!localKeys.has(itemKey(it))) out.push(it);
+  }
+  return out;
+}
+
+const unionById = <T extends AnyItem>(a: T[] = [], b: T[] = []) => {
+  const seen = new Set(a.map(itemKey));
+  return [...a, ...b.filter((it) => !seen.has(itemKey(it)))];
+};
+
+function mergeSchedule(local: ScheduleStore, remote: ScheduleStore, pending: boolean): ScheduleStore {
+  const days: ScheduleStore["days"] = { ...local.days };
+  for (const [date, items] of Object.entries(remote.days ?? {})) {
+    days[date] = days[date] ? mergeLists(days[date], items ?? [], pending) : items ?? [];
+  }
+  return {
+    days,
+    recurring: mergeLists(local.recurring ?? [], remote.recurring ?? [], pending),
+    templates: mergeLists(local.templates ?? [], remote.templates ?? [], pending),
+  };
+}
+
+function mergeBudget(local: BudgetState, remote: BudgetState, pending: boolean): BudgetState {
+  return {
+    entries: mergeLists(local.entries ?? [], remote.entries ?? [], pending),
+    categories: unionById(local.categories ?? [], remote.categories ?? []),
+    categoryEmojis: { ...(local.categoryEmojis ?? {}), ...(remote.categoryEmojis ?? {}) },
+    monthlyBudget: pending ? local.monthlyBudget : remote.monthlyBudget ?? local.monthlyBudget,
+    savingsGoal: pending ? local.savingsGoal : remote.savingsGoal ?? local.savingsGoal,
+    currency: pending ? local.currency : remote.currency ?? local.currency,
+  };
+}
+
+function mergeColumn<T>(col: SyncColumn, local: T, remote: any, pending: boolean): T {
+  switch (col) {
+    case "schedule": return mergeSchedule(local as ScheduleStore, remote as ScheduleStore, pending) as unknown as T;
+    case "budget": return mergeBudget(local as BudgetState, remote as BudgetState, pending) as unknown as T;
+    default: return mergeLists(local as unknown as AnyItem[], remote ?? [], pending) as unknown as T;
+  }
+}
+// =============================================================
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -104,12 +173,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [masterplan, setMasterplan] = useState<MasterplanState>(() => readLocalMasterplan());
   const [budget, setBudget] = useState<BudgetState>({ entries: [], categories: ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" }, monthlyBudget: 0, savingsGoal: 0, currency: "₹" });
 
-
   const [vault, setVault] = useState<VaultItem[]>([]);
-
   const [loading, setLoading] = useState(true);
+
   const hydrated = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saving = useRef(false);
+  const saveQueued = useRef(false);
+  // Last state that we know is on the server. Diffs against this decide what
+  // actually gets uploaded, so untouched columns are never overwritten.
+  const savedRef = useRef<Record<SyncColumn, any>>({
+    tasks: [], notes: [], projects: [], wishes: [], key_notes: [],
+    daily_logs: [], trackers: [], schedule: { days: {}, recurring: [], templates: [] },
+    budget: {}, vault: [],
+  });
+  // Live copy of current state for async callbacks (realtime, save timer).
+  const stateRef = useRef<Record<SyncColumn, any>>({
+    tasks: [], notes: [], projects: [], wishes: [], key_notes: [],
+    daily_logs: [], trackers: [], schedule: { days: {}, recurring: [], templates: [] },
+    budget: {}, vault: [],
+  });
+
+  const currentColumns = (): Record<SyncColumn, any> => ({
+    tasks, notes, projects, wishes, keyNotes,
+    daily_logs: dailyLogs, trackers, schedule, budget, vault,
+  });
+  const dbColumn = (col: SyncColumn) => (col === "keyNotes" ? "key_notes" : col);
+  stateRef.current = currentColumns();
 
   useEffect(() => {
     try {
@@ -158,6 +248,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const defaultEmojis: Record<string, string> = { Food: "🍔", Transport: "🚗", Bills: "🧾", Shopping: "🛍️", Entertainment: "🎬", Health: "💊", Other: "📦" };
       setBudget({ entries: bg.entries ?? [], categories: bg.categories?.length ? bg.categories : ["Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Other"], categoryEmojis: { ...defaultEmojis, ...(bg.categoryEmojis ?? {}) }, monthlyBudget: bg.monthlyBudget ?? 0, savingsGoal: bg.savingsGoal ?? 0, currency: bg.currency ?? "₹" });
       setVault((((data as any)?.vault as unknown as VaultItem[]) ?? []));
+
+      savedRef.current = currentColumns();
       setLoading(false);
       setTimeout(() => { hydrated.current = true; }, 0);
 
@@ -165,30 +257,119 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, [user?.id]);
 
+  // Upload ONLY the columns that actually changed on this device.
   useEffect(() => {
     if (!user || !hydrated.current) return;
+    const cols = currentColumns();
+    const changed = SYNC_COLUMNS.filter((c) => !jsonEqual(cols[c], savedRef.current[c]));
+    if (!changed.length) return;
+
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
+      const payload: Record<string, any> = {
+        user_id: user.id,
+        updated_at: new Date().toISOString(),
+      };
+      changed.forEach((c) => { payload[c] = cols[c]; });
+      // Snapshot of what we're about to persist, used only on success.
+      const snapshot = Object.fromEntries(changed.map((c) => [c, cols[c]]));
+
+      if (saving.current) { saveQueued.current = true; return; }
+      saving.current = true;
       const { error } = await supabase
         .from("user_data")
-        .upsert({
-          user_id: user.id,
-          tasks: tasks as any,
-          notes: notes as any,
-          projects: projects as any,
-          wishes: wishes as any,
-          key_notes: keyNotes as any,
-          daily_logs: dailyLogs as any,
-          trackers: trackers as any,
-          schedule: schedule as any,
-          budget: budget as any,
-          vault: vault as any,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: "user_id" });
-      if (error) console.error("Save failed", error);
+        .upsert(payload, { onConflict: "user_id" });
+      saving.current = false;
+
+      if (error) {
+        console.error("Save failed", error);
+      } else {
+        Object.assign(savedRef.current, snapshot);
+      }
+      if (saveQueued.current) {
+        saveQueued.current = false;
+        // Re-run by nudging state: trigger effect via savedRef mismatch.
+        setVault((v) => [...v]);
+      }
     }, 500);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
   }, [tasks, notes, projects, wishes, keyNotes, dailyLogs, trackers, schedule, budget, vault, user]);
+
+  // Live sync: when another device or tab saves, pull the change in and merge.
+  useEffect(() => {
+    if (!user) return;
+
+    const applyRemote = (row: Record<string, any>) => {
+      if (!row) return;
+      const pending = SYNC_COLUMNS.filter((c) => !jsonEqual(stateRef.current[c], savedRef.current[c]));
+      const adopted: Partial<Record<SyncColumn, any>> = {};
+      const merged: Partial<Record<SyncColumn, any>> = {};
+
+      for (const c of SYNC_COLUMNS) {
+        const remoteVal = row[c];
+        if (remoteVal === undefined || remoteVal === null) continue;
+        if (jsonEqual(remoteVal, savedRef.current[c]) || jsonEqual(remoteVal, stateRef.current[c])) continue;
+        if (pending.includes(c)) {
+          merged[c] = mergeColumn(c, stateRef.current[c], remoteVal, true);
+        } else {
+          adopted[c] = remoteVal;
+        }
+      }
+      if (!Object.keys(adopted).length && !Object.keys(merged).length) return;
+
+      const set = (c: SyncColumn, v: any) => {
+        switch (c) {
+          case "tasks": setTasks(v); break;
+          case "notes": setNotes(v); break;
+          case "projects": setProjects(v); break;
+          case "wishes": setWishes(v); break;
+          case "key_notes": setKeyNotes(v); break;
+          case "daily_logs": setDailyLogs(v); break;
+          case "trackers": setTrackers(v); break;
+          case "schedule": setSchedule(v); break;
+          case "budget": setBudget(v); break;
+          case "vault": setVault(v); break;
+        }
+      };
+
+      // Adopted columns: mark as already-synced so we don't echo them back.
+      for (const c of Object.keys(adopted) as SyncColumn[]) {
+        savedRef.current[c] = adopted[c];
+        set(c, adopted[c]);
+      }
+      // Merged columns: keep old savedRef so the save effect uploads the union.
+      for (const c of Object.keys(merged) as SyncColumn[]) {
+        set(c, merged[c]);
+      }
+    };
+
+    const channel = supabase
+      .channel(`user-data-${user.id}`)
+      .on("postgres_changes" as any, {
+        event: "*" as any,
+        schema: "public",
+        table: "user_data",
+        filter: `user_id=eq.${user.id}`,
+      } as any, (payload: any) => applyRemote(payload.new))
+      .subscribe();
+
+    // Safety net: poll every 45s in case a realtime message was missed
+    // (e.g. while the tab slept or the socket was reconnecting).
+    const poll = setInterval(async () => {
+      if (document.visibilityState !== "visible" || !hydrated.current) return;
+      const { data } = await supabase
+        .from("user_data")
+        .select("tasks, notes, projects, wishes, key_notes, daily_logs, trackers, schedule, budget, vault")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (data) applyRemote(data as Record<string, any>);
+    }, 45_000);
+
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(poll);
+    };
+  }, [user?.id]);
 
   return (
     <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, masterplan, setMasterplan, budget, setBudget, vault, setVault, loading }}>
@@ -197,7 +378,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   );
 }
-
 
 export function useStore() {
   const ctx = useContext(Ctx);
