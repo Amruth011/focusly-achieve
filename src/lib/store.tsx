@@ -115,18 +115,18 @@ function mergeLists<T extends AnyItem>(local: T[], remote: T[], pending: boolean
   const remoteKeys = new Set(remote.map(itemKey));
   const seen = new Set<string>();
   const out: T[] = [];
-  // Local items first (keeps on-screen order stable): local-only always kept,
-  // shared items kept only when this device has unsaved edits for the column.
+  // Local items first (keeps on-screen order stable): local-only items always
+  // kept; shared items kept only when this device has unsaved edits (pending),
+  // otherwise the newer remote version replaces them.
   for (const it of local) {
     const k = itemKey(it);
-    seen.add(k);
-    if (!remoteKeys.has(k) || pending) out.push(it);
+    if (!remoteKeys.has(k) || pending) { out.push(it); seen.add(k); }
   }
-  // Then remote-only items, or the remote version of shared ones when clean.
+  // Then remote-only items, plus the remote version of shared ones when clean.
   for (const it of remote) {
     const k = itemKey(it);
     if (seen.has(k)) continue;
-    if (!localKeys.has(k) || !pending) out.push(it);
+    if (!localKeys.has(k) || !pending) { out.push(it); seen.add(k); }
   }
   return out;
 }
