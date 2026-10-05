@@ -123,10 +123,6 @@ function mergeLists<T extends AnyItem>(local: T[], remote: T[], pending: boolean
   return out;
 }
 
-const unionById = <T extends AnyItem>(a: T[] = [], b: T[] = []) => {
-  const seen = new Set(a.map(itemKey));
-  return [...a, ...b.filter((it) => !seen.has(itemKey(it)))];
-};
 
 function mergeSchedule(local: ScheduleStore, remote: ScheduleStore, pending: boolean): ScheduleStore {
   const days: ScheduleStore["days"] = { ...local.days };
