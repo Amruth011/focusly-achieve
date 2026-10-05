@@ -199,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   });
 
   const currentColumns = (): Record<SyncColumn, any> => ({
-    tasks, notes, projects, wishes, keyNotes,
+    tasks, notes, projects, wishes, key_notes: keyNotes,
     daily_logs: dailyLogs, trackers, schedule, budget, vault,
   });
   stateRef.current = currentColumns();
