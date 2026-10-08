@@ -286,7 +286,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
           <TabsTrigger value="loans" className="rounded-xl">Loans {stats.owe + stats.owed > 0 ? `(${cur$}${(stats.owe + stats.owed).toFixed(0)})` : ""}</TabsTrigger>
         </TabsList>
         <TabsContent value="entries">
-          {budget.entries.length === 0 ? (
+          {rangeEntries.length === 0 ? (
             <div className="mt-4"><EmptyState variant="notes" /></div>
           ) : (
             <div className="space-y-4 mt-4">
