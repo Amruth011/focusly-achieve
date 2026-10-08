@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil } from "lucide-react";
+import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight } from "lucide-react";
 import { playDing, playSwipe, unlockAudio } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +41,10 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const [catOpen, setCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatEmoji, setNewCatEmoji] = useState("🏷️");
+  // Time range filter: "month" (a specific month) or "days" (last N days)
+  const [rangeMode, setRangeMode] = useState<"month" | "days">("month");
+  const [daysBack, setDaysBack] = useState(30);
+  const [viewMonth, setViewMonth] = useState(monthKey(todayStr()));
 
   const emojis = budget.categoryEmojis ?? {};
   const emojiOf = (c: string) => emojis[c] ?? "🏷️";
