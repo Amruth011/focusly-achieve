@@ -132,18 +132,46 @@ export function BudgetView({ newTick }: { newTick: number }) {
   };
 
   const currentMonth = monthKey(todayStr());
+
+  // Entries inside the selected time range
+  const rangeEntries = useMemo(() => {
+    if (rangeMode === "month") {
+      return budget.entries.filter(e => monthKey(e.date) === viewMonth);
+    }
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - (daysBack - 1));
+    const cutoffStr = cutoff.toISOString().slice(0, 10);
+    return budget.entries.filter(e => e.date >= cutoffStr && e.date <= todayStr());
+  }, [budget.entries, rangeMode, viewMonth, daysBack]);
+
+  const rangeLabel = useMemo(() => {
+    if (rangeMode === "days") return `Last ${daysBack} days`;
+    const [y, m] = viewMonth.split("-").map(Number);
+    const name = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    return viewMonth === currentMonth ? `This month (${name})` : name;
+  }, [rangeMode, daysBack, viewMonth, currentMonth]);
+
+  const shiftMonth = (delta: number) => {
+    const [y, m] = viewMonth.split("-").map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    setViewMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  };
+
   const stats = useMemo(() => {
-    const monthEntries = budget.entries.filter(e => monthKey(e.date) === currentMonth);
-    const spent = monthEntries.filter(e => e.kind === "expense").reduce((s, e) => s + e.amount, 0);
-    const income = monthEntries.filter(e => e.kind === "income").reduce((s, e) => s + e.amount, 0);
-    const saved = monthEntries.filter(e => e.kind === "savings").reduce((s, e) => s + e.amount, 0);
+    const spent = rangeEntries.filter(e => e.kind === "expense").reduce((s, e) => s + e.amount, 0);
+    const income = rangeEntries.filter(e => e.kind === "income").reduce((s, e) => s + e.amount, 0);
+    const saved = rangeEntries.filter(e => e.kind === "savings").reduce((s, e) => s + e.amount, 0);
     const today = budget.entries.filter(e => e.date === todayStr() && e.kind === "expense").reduce((s, e) => s + e.amount, 0);
     const owe = budget.entries.filter(e => e.kind === "borrowed" && !e.settled).reduce((s, e) => s + e.amount, 0);
     const owed = budget.entries.filter(e => e.kind === "lent" && !e.settled).reduce((s, e) => s + e.amount, 0);
     const byCat: Record<string, number> = {};
-    monthEntries.filter(e => e.kind === "expense").forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
+    rangeEntries.filter(e => e.kind === "expense").forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
     return { spent, income, saved, today, byCat, owe, owed };
-  }, [budget.entries, currentMonth]);
+  }, [budget.entries, rangeEntries]);
+
+  // Budget/savings goal progress only makes sense against the current month
+  const currentMonthSpent = useMemo(() => budget.entries.filter(e => monthKey(e.date) === currentMonth && e.kind === "expense").reduce((s, e) => s + e.amount, 0), [budget.entries, currentMonth]);
+  const currentMonthSaved = useMemo(() => budget.entries.filter(e => monthKey(e.date) === currentMonth && e.kind === "savings").reduce((s, e) => s + e.amount, 0), [budget.entries, currentMonth]);
 
   const cur$ = budget.currency ?? "₹";
   const budgetPct = budget.monthlyBudget > 0 ? Math.min(100, Math.round((stats.spent / budget.monthlyBudget) * 100)) : 0;
