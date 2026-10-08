@@ -174,13 +174,13 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const currentMonthSaved = useMemo(() => budget.entries.filter(e => monthKey(e.date) === currentMonth && e.kind === "savings").reduce((s, e) => s + e.amount, 0), [budget.entries, currentMonth]);
 
   const cur$ = budget.currency ?? "₹";
-  const budgetPct = budget.monthlyBudget > 0 ? Math.min(100, Math.round((stats.spent / budget.monthlyBudget) * 100)) : 0;
-  const savingsPct = budget.savingsGoal > 0 ? Math.min(100, Math.round((stats.saved / budget.savingsGoal) * 100)) : 0;
+  const budgetPct = budget.monthlyBudget > 0 ? Math.min(100, Math.round((currentMonthSpent / budget.monthlyBudget) * 100)) : 0;
+  const savingsPct = budget.savingsGoal > 0 ? Math.min(100, Math.round((currentMonthSaved / budget.savingsGoal) * 100)) : 0;
 
   const cards = [
-    { icon: TrendingDown, label: "Spent this month", value: `${cur$}${stats.spent.toFixed(0)}`, tint: "bg-destructive/10 text-destructive" },
-    { icon: TrendingUp, label: "Income this month", value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
-    { icon: PiggyBank, label: "Saved this month", value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
+    { icon: TrendingDown, label: `Spent · ${rangeLabel}`, value: `${cur$}${stats.spent.toFixed(0)}`, tint: "bg-destructive/10 text-destructive" },
+    { icon: TrendingUp, label: `Income · ${rangeLabel}`, value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
+    { icon: PiggyBank, label: `Saved · ${rangeLabel}`, value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
     { icon: Wallet, label: "Today's expenses", value: `${cur$}${stats.today.toFixed(0)}`, tint: "bg-secondary/25 text-foreground" },
     { icon: ArrowDownLeft, label: "I owe (borrowed)", value: `${cur$}${stats.owe.toFixed(0)}`, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
     { icon: ArrowUpRight, label: "Owed to me (lent)", value: `${cur$}${stats.owed.toFixed(0)}`, tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
@@ -188,11 +188,11 @@ export function BudgetView({ newTick }: { newTick: number }) {
 
   const grouped = useMemo(() => {
     const g: Record<string, BudgetEntry[]> = {};
-    [...budget.entries].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).forEach(e => {
+    [...rangeEntries].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).forEach(e => {
       (g[e.date] ||= []).push(e);
     });
     return g;
-  }, [budget.entries]);
+  }, [rangeEntries]);
 
   const loans = useMemo(() => {
     return [...budget.entries]
