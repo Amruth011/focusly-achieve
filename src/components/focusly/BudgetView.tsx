@@ -202,6 +202,38 @@ export function BudgetView({ newTick }: { newTick: number }) {
 
   return (
     <div className="animate-fade-in space-y-6">
+      {/* Time range filter */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Select
+          value={rangeMode === "days" ? `days-${daysBack}` : "month"}
+          onValueChange={(v) => {
+            if (v === "month") { setRangeMode("month"); setViewMonth(currentMonth); }
+            else { setRangeMode("days"); setDaysBack(parseInt(v.replace("days-", ""), 10)); }
+          }}
+        >
+          <SelectTrigger className="rounded-xl w-[180px] h-9 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="month">By month</SelectItem>
+            <SelectItem value="days-10">Last 10 days</SelectItem>
+            <SelectItem value="days-20">Last 20 days</SelectItem>
+            <SelectItem value="days-30">Last 30 days</SelectItem>
+            <SelectItem value="days-50">Last 50 days</SelectItem>
+          </SelectContent>
+        </Select>
+        {rangeMode === "month" && (
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="icon" onClick={() => shiftMonth(-1)} className="h-9 w-9 rounded-xl" aria-label="Previous month">
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <span className="text-sm font-medium min-w-[130px] text-center">{rangeLabel}</span>
+            <Button variant="outline" size="icon" onClick={() => shiftMonth(1)} disabled={viewMonth >= currentMonth} className="h-9 w-9 rounded-xl" aria-label="Next month">
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+        )}
+        {rangeMode === "days" && <span className="text-xs text-muted-foreground">{rangeLabel}</span>}
+      </div>
+
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         {cards.map((c, i) => {
@@ -311,7 +343,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
         <TabsContent value="categories">
           <div className="mt-4 rounded-2xl border border-border bg-card p-4 space-y-3">
             {Object.keys(stats.byCat).length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">No expenses this month yet.</p>
+              <p className="text-sm text-muted-foreground text-center py-6">No expenses in {rangeLabel.toLowerCase()} yet.</p>
             ) : (
               Object.entries(stats.byCat).sort((a, b) => b[1] - a[1]).map(([cat, amt]) => {
                 const pct = stats.spent > 0 ? Math.round((amt / stats.spent) * 100) : 0;
