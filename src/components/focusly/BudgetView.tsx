@@ -251,9 +251,10 @@ export function BudgetView({ newTick }: { newTick: number }) {
       {/* Time range filter */}
       <div className="flex items-center gap-2 flex-wrap">
         <Select
-          value={rangeMode === "days" ? `days-${daysBack}` : "month"}
+          value={rangeMode === "days" ? `days-${daysBack}` : rangeMode}
           onValueChange={(v) => {
             if (v === "month") { setRangeMode("month"); setViewMonth(currentMonth); }
+            else if (v === "custom") { setRangeMode("custom"); setShowAllDays(false); }
             else { setRangeMode("days"); setDaysBack(parseInt(v.replace("days-", ""), 10)); }
           }}
         >
@@ -264,6 +265,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
             <SelectItem value="days-20">Last 20 days</SelectItem>
             <SelectItem value="days-30">Last 30 days</SelectItem>
             <SelectItem value="days-50">Last 50 days</SelectItem>
+            <SelectItem value="custom">Custom dates</SelectItem>
           </SelectContent>
         </Select>
         {rangeMode === "month" && (
@@ -278,7 +280,39 @@ export function BudgetView({ newTick }: { newTick: number }) {
           </div>
         )}
         {rangeMode === "days" && <span className="text-xs text-muted-foreground">{rangeLabel}</span>}
+        {rangeMode === "custom" && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 rounded-xl border border-border bg-card px-2 h-9">
+              <CalendarRange className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <Input
+                type="date"
+                value={fromDate}
+                max={toDate || undefined}
+                onChange={e => { setFromDate(e.target.value); setShowAllDays(false); }}
+                aria-label="Start date"
+                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[124px]"
+              />
+              <span className="text-xs text-muted-foreground">→</span>
+              <Input
+                type="date"
+                value={toDate}
+                min={fromDate || undefined}
+                onChange={e => { setToDate(e.target.value); setShowAllDays(false); }}
+                aria-label="End date"
+                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[124px]"
+              />
+            </div>
+            <div className="flex items-center gap-1 flex-wrap">
+              {RANGE_PRESETS.map(p => (
+                <Button key={p.label} variant="outline" size="sm" onClick={() => { setFromDate(p.from()); setToDate(p.to()); setShowAllDays(false); }} className="h-7 rounded-lg px-2.5 text-[11px]">
+                  {p.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
+
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
@@ -479,7 +513,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
                 </button>
               ))}
             </div>
-            <Input type="number" inputMode="decimal" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} className="rounded-xl text-lg" autoFocus />
+            <Input type="number" inputMode="decimal" placeholder={`Amount (${cur$})`} value={amount} onChange={e => setAmount(e.target.value)} className="rounded-xl text-lg" autoFocus />
             {isLoan ? (
               <Input placeholder={kind === "borrowed" ? "Who did you borrow from?" : "Who borrowed from you?"} value={counterparty} onChange={e => setCounterparty(e.target.value)} className="rounded-xl" />
             ) : (
@@ -536,8 +570,15 @@ export function BudgetView({ newTick }: { newTick: number }) {
           <div className="space-y-3">
             <div>
               <label className="text-xs text-muted-foreground">Currency symbol</label>
-              <Input value={cur} onChange={e => setCur(e.target.value)} maxLength={3} className="rounded-xl" />
+              <div className="flex gap-1.5 mt-1.5">
+                {["₹", "$", "€", "£", "¥"].map(s => (
+                  <Button key={s} type="button" variant={normalizeCurrency(cur) === s ? "default" : "outline"} size="icon" onClick={() => setCur(s)} className="h-9 w-9 rounded-xl">{s}</Button>
+                ))}
+              </div>
+              <Input value={cur} onChange={e => setCur(e.target.value)} maxLength={3} placeholder="₹" className="rounded-xl mt-2" />
+              <p className="text-[11px] text-muted-foreground mt-1">Pick a symbol or type your own — "Rup", "Rs" and "INR" all show as ₹.</p>
             </div>
+
             <div>
               <label className="text-xs text-muted-foreground">Monthly budget</label>
               <Input type="number" value={mb} onChange={e => setMb(e.target.value)} className="rounded-xl" />
