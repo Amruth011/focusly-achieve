@@ -9,12 +9,29 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight } from "lucide-react";
+import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
 import { playDing, playSwipe, unlockAudio } from "@/lib/sounds";
-import { cn } from "@/lib/utils";
+import { cn, normalizeCurrency } from "@/lib/utils";
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+
+const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayStr = () => localDate(new Date());
 const monthKey = (d: string) => d.slice(0, 7);
+const firstOfMonth = (offset = 0) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset); return localDate(d); };
+const lastDayOfMonth = (offset = 0) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset + 1); d.setDate(0); return localDate(d); };
+// Accepts either order, so a range typed backwards still works.
+const sortedRange = (from: string, to: string): [string, string] => (from && to && from > to ? [to, from] : [from, to]);
+const fmtDay = (d: string, withYear = true) => d
+  ? new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) })
+  : "";
+const RANGE_PRESETS: { label: string; from: () => string; to: () => string }[] = [
+  { label: "This month", from: () => firstOfMonth(0), to: () => todayStr() },
+  { label: "Last month", from: () => firstOfMonth(-1), to: () => lastDayOfMonth(-1) },
+  { label: "Last 3 months", from: () => firstOfMonth(-2), to: () => todayStr() },
+  { label: "This year", from: () => `${new Date().getFullYear()}-01-01`, to: () => todayStr() },
+  { label: "All time", from: () => "", to: () => "" },
+];
+
 
 const KIND_META: Record<BudgetKind, { label: string; emoji: string; color: string }> = {
   expense: { label: "Expense", emoji: "💸", color: "bg-destructive" },
@@ -37,14 +54,18 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mb, setMb] = useState(String(budget.monthlyBudget || ""));
   const [sg, setSg] = useState(String(budget.savingsGoal || ""));
-  const [cur, setCur] = useState(budget.currency ?? "₹");
+  const [cur, setCur] = useState(normalizeCurrency(budget.currency));
   const [catOpen, setCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatEmoji, setNewCatEmoji] = useState("🏷️");
-  // Time range filter: "month" (a specific month) or "days" (last N days)
-  const [rangeMode, setRangeMode] = useState<"month" | "days">("month");
+  // Time range filter: a specific month, last N days, or a custom start→end range
+  const [rangeMode, setRangeMode] = useState<"month" | "days" | "custom">("month");
   const [daysBack, setDaysBack] = useState(30);
   const [viewMonth, setViewMonth] = useState(monthKey(todayStr()));
+  const [fromDate, setFromDate] = useState(() => `${monthKey(todayStr())}-01`);
+  const [toDate, setToDate] = useState(todayStr());
+  const [showAllDays, setShowAllDays] = useState(false);
+
 
   const emojis = budget.categoryEmojis ?? {};
   const emojiOf = (c: string) => emojis[c] ?? "🏷️";
@@ -106,7 +127,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
   };
 
   const saveSettings = () => {
-    setBudget(b => ({ ...b, monthlyBudget: parseFloat(mb) || 0, savingsGoal: parseFloat(sg) || 0, currency: cur || "₹" }));
+    setBudget(b => ({ ...b, monthlyBudget: parseFloat(mb) || 0, savingsGoal: parseFloat(sg) || 0, currency: normalizeCurrency(cur) }));
     setSettingsOpen(false);
   };
 
@@ -138,18 +159,42 @@ export function BudgetView({ newTick }: { newTick: number }) {
     if (rangeMode === "month") {
       return budget.entries.filter(e => monthKey(e.date) === viewMonth);
     }
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - (daysBack - 1));
-    const cutoffStr = cutoff.toISOString().slice(0, 10);
-    return budget.entries.filter(e => e.date >= cutoffStr && e.date <= todayStr());
-  }, [budget.entries, rangeMode, viewMonth, daysBack]);
+    if (rangeMode === "days") {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - (daysBack - 1));
+      const cutoffStr = localDate(cutoff);
+      return budget.entries.filter(e => e.date >= cutoffStr && e.date <= todayStr());
+    }
+    const [f, t] = sortedRange(fromDate, toDate);
+    return budget.entries.filter(e => (!f || e.date >= f) && (!t || e.date <= t));
+  }, [budget.entries, rangeMode, viewMonth, daysBack, fromDate, toDate]);
+
+  // Oldest entry date — used so "All time" can still show a real range label
+  const earliest = useMemo(
+    () => budget.entries.reduce((min, e) => (!min || e.date < min ? e.date : min), ""),
+    [budget.entries],
+  );
 
   const rangeLabel = useMemo(() => {
     if (rangeMode === "days") return `Last ${daysBack} days`;
+    if (rangeMode === "custom") {
+      const [f, t] = sortedRange(fromDate, toDate);
+      if (!f && !t) return "All time";
+      return `${fmtDay(f || earliest || todayStr())} → ${fmtDay(t || todayStr())}`;
+    }
     const [y, m] = viewMonth.split("-").map(Number);
     const name = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     return viewMonth === currentMonth ? `This month (${name})` : name;
-  }, [rangeMode, daysBack, viewMonth, currentMonth]);
+  }, [rangeMode, daysBack, viewMonth, currentMonth, fromDate, toDate, earliest]);
+
+  // Compact label for the stat cards
+  const rangeChip = useMemo(() => {
+    if (rangeMode !== "custom") return rangeLabel;
+    const [f, t] = sortedRange(fromDate, toDate);
+    if (!f && !t) return "all time";
+    return `${fmtDay(f || earliest || todayStr(), false)} → ${fmtDay(t || todayStr(), false)}`;
+  }, [rangeMode, rangeLabel, fromDate, toDate, earliest]);
+
 
   const shiftMonth = (delta: number) => {
     const [y, m] = viewMonth.split("-").map(Number);
@@ -173,18 +218,19 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const currentMonthSpent = useMemo(() => budget.entries.filter(e => monthKey(e.date) === currentMonth && e.kind === "expense").reduce((s, e) => s + e.amount, 0), [budget.entries, currentMonth]);
   const currentMonthSaved = useMemo(() => budget.entries.filter(e => monthKey(e.date) === currentMonth && e.kind === "savings").reduce((s, e) => s + e.amount, 0), [budget.entries, currentMonth]);
 
-  const cur$ = budget.currency ?? "₹";
+  const cur$ = normalizeCurrency(budget.currency);
   const budgetPct = budget.monthlyBudget > 0 ? Math.min(100, Math.round((currentMonthSpent / budget.monthlyBudget) * 100)) : 0;
   const savingsPct = budget.savingsGoal > 0 ? Math.min(100, Math.round((currentMonthSaved / budget.savingsGoal) * 100)) : 0;
 
   const cards = [
-    { icon: TrendingDown, label: `Spent · ${rangeLabel}`, value: `${cur$}${stats.spent.toFixed(0)}`, tint: "bg-destructive/10 text-destructive" },
-    { icon: TrendingUp, label: `Income · ${rangeLabel}`, value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
-    { icon: PiggyBank, label: `Saved · ${rangeLabel}`, value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
+    { icon: TrendingDown, label: `Spent · ${rangeChip}`, value: `${cur$}${stats.spent.toFixed(0)}`, tint: "bg-destructive/10 text-destructive" },
+    { icon: TrendingUp, label: `Income · ${rangeChip}`, value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
+    { icon: PiggyBank, label: `Saved · ${rangeChip}`, value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
     { icon: Wallet, label: "Today's expenses", value: `${cur$}${stats.today.toFixed(0)}`, tint: "bg-secondary/25 text-foreground" },
     { icon: ArrowDownLeft, label: "I owe (borrowed)", value: `${cur$}${stats.owe.toFixed(0)}`, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
     { icon: ArrowUpRight, label: "Owed to me (lent)", value: `${cur$}${stats.owed.toFixed(0)}`, tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
   ];
+
 
   const grouped = useMemo(() => {
     const g: Record<string, BudgetEntry[]> = {};
@@ -205,9 +251,10 @@ export function BudgetView({ newTick }: { newTick: number }) {
       {/* Time range filter */}
       <div className="flex items-center gap-2 flex-wrap">
         <Select
-          value={rangeMode === "days" ? `days-${daysBack}` : "month"}
+          value={rangeMode === "days" ? `days-${daysBack}` : rangeMode}
           onValueChange={(v) => {
             if (v === "month") { setRangeMode("month"); setViewMonth(currentMonth); }
+            else if (v === "custom") { setRangeMode("custom"); setShowAllDays(false); }
             else { setRangeMode("days"); setDaysBack(parseInt(v.replace("days-", ""), 10)); }
           }}
         >
@@ -218,6 +265,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
             <SelectItem value="days-20">Last 20 days</SelectItem>
             <SelectItem value="days-30">Last 30 days</SelectItem>
             <SelectItem value="days-50">Last 50 days</SelectItem>
+            <SelectItem value="custom">Custom dates</SelectItem>
           </SelectContent>
         </Select>
         {rangeMode === "month" && (
@@ -232,7 +280,39 @@ export function BudgetView({ newTick }: { newTick: number }) {
           </div>
         )}
         {rangeMode === "days" && <span className="text-xs text-muted-foreground">{rangeLabel}</span>}
+        {rangeMode === "custom" && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 rounded-xl border border-border bg-card px-2 h-9">
+              <CalendarRange className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <Input
+                type="date"
+                value={fromDate}
+                max={toDate || undefined}
+                onChange={e => { setFromDate(e.target.value); setShowAllDays(false); }}
+                aria-label="Start date"
+                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[124px]"
+              />
+              <span className="text-xs text-muted-foreground">→</span>
+              <Input
+                type="date"
+                value={toDate}
+                min={fromDate || undefined}
+                onChange={e => { setToDate(e.target.value); setShowAllDays(false); }}
+                aria-label="End date"
+                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[124px]"
+              />
+            </div>
+            <div className="flex items-center gap-1 flex-wrap">
+              {RANGE_PRESETS.map(p => (
+                <Button key={p.label} variant="outline" size="sm" onClick={() => { setFromDate(p.from()); setToDate(p.to()); setShowAllDays(false); }} className="h-7 rounded-lg px-2.5 text-[11px]">
+                  {p.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
+
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
@@ -276,7 +356,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
 
       <div className="flex gap-2 flex-wrap">
         <Button onClick={openNew} className="rounded-xl">+ Add entry</Button>
-        <Button variant="outline" onClick={() => { setMb(String(budget.monthlyBudget || "")); setSg(String(budget.savingsGoal || "")); setCur(budget.currency ?? "₹"); setSettingsOpen(true); }} className="rounded-xl">Settings</Button>
+        <Button variant="outline" onClick={() => { setMb(String(budget.monthlyBudget || "")); setSg(String(budget.savingsGoal || "")); setCur(normalizeCurrency(budget.currency)); setSettingsOpen(true); }} className="rounded-xl">Settings</Button>
       </div>
 
       <Tabs defaultValue="entries" className="w-full">
@@ -290,7 +370,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
             <div className="mt-4"><EmptyState variant="notes" /></div>
           ) : (
             <div className="space-y-4 mt-4">
-              {Object.entries(grouped).slice(0, 30).map(([d, list]) => {
+              {(showAllDays ? Object.entries(grouped) : Object.entries(grouped).slice(0, 30)).map(([d, list]) => {
                 const dayTotal = list.filter(e => e.kind === "expense").reduce((s, e) => s + e.amount, 0);
                 return (
                   <div key={d} className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -337,7 +417,17 @@ export function BudgetView({ newTick }: { newTick: number }) {
                   </div>
                 );
               })}
+              {Object.keys(grouped).length > 30 && (
+                <Button
+                  variant={showAllDays ? "ghost" : "outline"}
+                  onClick={() => setShowAllDays(v => !v)}
+                  className={cn("rounded-xl w-full", showAllDays && "text-xs text-muted-foreground")}
+                >
+                  {showAllDays ? "Show less" : `Show all ${Object.keys(grouped).length} days`}
+                </Button>
+              )}
             </div>
+
           )}
         </TabsContent>
         <TabsContent value="categories">
@@ -433,7 +523,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
                 </button>
               ))}
             </div>
-            <Input type="number" inputMode="decimal" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} className="rounded-xl text-lg" autoFocus />
+            <Input type="number" inputMode="decimal" placeholder={`Amount (${cur$})`} value={amount} onChange={e => setAmount(e.target.value)} className="rounded-xl text-lg" autoFocus />
             {isLoan ? (
               <Input placeholder={kind === "borrowed" ? "Who did you borrow from?" : "Who borrowed from you?"} value={counterparty} onChange={e => setCounterparty(e.target.value)} className="rounded-xl" />
             ) : (
@@ -490,8 +580,15 @@ export function BudgetView({ newTick }: { newTick: number }) {
           <div className="space-y-3">
             <div>
               <label className="text-xs text-muted-foreground">Currency symbol</label>
-              <Input value={cur} onChange={e => setCur(e.target.value)} maxLength={3} className="rounded-xl" />
+              <div className="flex gap-1.5 mt-1.5">
+                {["₹", "$", "€", "£", "¥"].map(s => (
+                  <Button key={s} type="button" variant={normalizeCurrency(cur) === s ? "default" : "outline"} size="icon" onClick={() => setCur(s)} className="h-9 w-9 rounded-xl">{s}</Button>
+                ))}
+              </div>
+              <Input value={cur} onChange={e => setCur(e.target.value)} maxLength={3} placeholder="₹" className="rounded-xl mt-2" />
+              <p className="text-[11px] text-muted-foreground mt-1">Pick a symbol or type your own — "Rup", "Rs" and "INR" all show as ₹.</p>
             </div>
+
             <div>
               <label className="text-xs text-muted-foreground">Monthly budget</label>
               <Input type="number" value={mb} onChange={e => setMb(e.target.value)} className="rounded-xl" />
