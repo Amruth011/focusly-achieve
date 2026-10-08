@@ -54,14 +54,18 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mb, setMb] = useState(String(budget.monthlyBudget || ""));
   const [sg, setSg] = useState(String(budget.savingsGoal || ""));
-  const [cur, setCur] = useState(budget.currency ?? "₹");
+  const [cur, setCur] = useState(normalizeCurrency(budget.currency));
   const [catOpen, setCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatEmoji, setNewCatEmoji] = useState("🏷️");
-  // Time range filter: "month" (a specific month) or "days" (last N days)
-  const [rangeMode, setRangeMode] = useState<"month" | "days">("month");
+  // Time range filter: a specific month, last N days, or a custom start→end range
+  const [rangeMode, setRangeMode] = useState<"month" | "days" | "custom">("month");
   const [daysBack, setDaysBack] = useState(30);
   const [viewMonth, setViewMonth] = useState(monthKey(todayStr()));
+  const [fromDate, setFromDate] = useState(() => `${monthKey(todayStr())}-01`);
+  const [toDate, setToDate] = useState(todayStr());
+  const [showAllDays, setShowAllDays] = useState(false);
+
 
   const emojis = budget.categoryEmojis ?? {};
   const emojiOf = (c: string) => emojis[c] ?? "🏷️";
@@ -123,7 +127,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
   };
 
   const saveSettings = () => {
-    setBudget(b => ({ ...b, monthlyBudget: parseFloat(mb) || 0, savingsGoal: parseFloat(sg) || 0, currency: cur || "₹" }));
+    setBudget(b => ({ ...b, monthlyBudget: parseFloat(mb) || 0, savingsGoal: parseFloat(sg) || 0, currency: normalizeCurrency(cur) }));
     setSettingsOpen(false);
   };
 
@@ -155,18 +159,42 @@ export function BudgetView({ newTick }: { newTick: number }) {
     if (rangeMode === "month") {
       return budget.entries.filter(e => monthKey(e.date) === viewMonth);
     }
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - (daysBack - 1));
-    const cutoffStr = cutoff.toISOString().slice(0, 10);
-    return budget.entries.filter(e => e.date >= cutoffStr && e.date <= todayStr());
-  }, [budget.entries, rangeMode, viewMonth, daysBack]);
+    if (rangeMode === "days") {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - (daysBack - 1));
+      const cutoffStr = localDate(cutoff);
+      return budget.entries.filter(e => e.date >= cutoffStr && e.date <= todayStr());
+    }
+    const [f, t] = sortedRange(fromDate, toDate);
+    return budget.entries.filter(e => (!f || e.date >= f) && (!t || e.date <= t));
+  }, [budget.entries, rangeMode, viewMonth, daysBack, fromDate, toDate]);
+
+  // Oldest entry date — used so "All time" can still show a real range label
+  const earliest = useMemo(
+    () => budget.entries.reduce((min, e) => (!min || e.date < min ? e.date : min), ""),
+    [budget.entries],
+  );
 
   const rangeLabel = useMemo(() => {
     if (rangeMode === "days") return `Last ${daysBack} days`;
+    if (rangeMode === "custom") {
+      const [f, t] = sortedRange(fromDate, toDate);
+      if (!f && !t) return "All time";
+      return `${fmtDay(f || earliest || todayStr())} → ${fmtDay(t || todayStr())}`;
+    }
     const [y, m] = viewMonth.split("-").map(Number);
     const name = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     return viewMonth === currentMonth ? `This month (${name})` : name;
-  }, [rangeMode, daysBack, viewMonth, currentMonth]);
+  }, [rangeMode, daysBack, viewMonth, currentMonth, fromDate, toDate, earliest]);
+
+  // Compact label for the stat cards
+  const rangeChip = useMemo(() => {
+    if (rangeMode !== "custom") return rangeLabel;
+    const [f, t] = sortedRange(fromDate, toDate);
+    if (!f && !t) return "all time";
+    return `${fmtDay(f || earliest || todayStr(), false)} → ${fmtDay(t || todayStr(), false)}`;
+  }, [rangeMode, rangeLabel, fromDate, toDate, earliest]);
+
 
   const shiftMonth = (delta: number) => {
     const [y, m] = viewMonth.split("-").map(Number);
@@ -190,18 +218,19 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const currentMonthSpent = useMemo(() => budget.entries.filter(e => monthKey(e.date) === currentMonth && e.kind === "expense").reduce((s, e) => s + e.amount, 0), [budget.entries, currentMonth]);
   const currentMonthSaved = useMemo(() => budget.entries.filter(e => monthKey(e.date) === currentMonth && e.kind === "savings").reduce((s, e) => s + e.amount, 0), [budget.entries, currentMonth]);
 
-  const cur$ = budget.currency ?? "₹";
+  const cur$ = normalizeCurrency(budget.currency);
   const budgetPct = budget.monthlyBudget > 0 ? Math.min(100, Math.round((currentMonthSpent / budget.monthlyBudget) * 100)) : 0;
   const savingsPct = budget.savingsGoal > 0 ? Math.min(100, Math.round((currentMonthSaved / budget.savingsGoal) * 100)) : 0;
 
   const cards = [
-    { icon: TrendingDown, label: `Spent · ${rangeLabel}`, value: `${cur$}${stats.spent.toFixed(0)}`, tint: "bg-destructive/10 text-destructive" },
-    { icon: TrendingUp, label: `Income · ${rangeLabel}`, value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
-    { icon: PiggyBank, label: `Saved · ${rangeLabel}`, value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
+    { icon: TrendingDown, label: `Spent · ${rangeChip}`, value: `${cur$}${stats.spent.toFixed(0)}`, tint: "bg-destructive/10 text-destructive" },
+    { icon: TrendingUp, label: `Income · ${rangeChip}`, value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
+    { icon: PiggyBank, label: `Saved · ${rangeChip}`, value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
     { icon: Wallet, label: "Today's expenses", value: `${cur$}${stats.today.toFixed(0)}`, tint: "bg-secondary/25 text-foreground" },
     { icon: ArrowDownLeft, label: "I owe (borrowed)", value: `${cur$}${stats.owe.toFixed(0)}`, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
     { icon: ArrowUpRight, label: "Owed to me (lent)", value: `${cur$}${stats.owed.toFixed(0)}`, tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
   ];
+
 
   const grouped = useMemo(() => {
     const g: Record<string, BudgetEntry[]> = {};
