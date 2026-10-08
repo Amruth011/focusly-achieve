@@ -9,12 +9,29 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight } from "lucide-react";
+import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
 import { playDing, playSwipe, unlockAudio } from "@/lib/sounds";
-import { cn } from "@/lib/utils";
+import { cn, normalizeCurrency } from "@/lib/utils";
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+
+const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayStr = () => localDate(new Date());
 const monthKey = (d: string) => d.slice(0, 7);
+const firstOfMonth = (offset = 0) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset); return localDate(d); };
+const lastDayOfMonth = (offset = 0) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset + 1); d.setDate(0); return localDate(d); };
+// Accepts either order, so a range typed backwards still works.
+const sortedRange = (from: string, to: string): [string, string] => (from && to && from > to ? [to, from] : [from, to]);
+const fmtDay = (d: string, withYear = true) => d
+  ? new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) })
+  : "";
+const RANGE_PRESETS: { label: string; from: () => string; to: () => string }[] = [
+  { label: "This month", from: () => firstOfMonth(0), to: () => todayStr() },
+  { label: "Last month", from: () => firstOfMonth(-1), to: () => lastDayOfMonth(-1) },
+  { label: "Last 3 months", from: () => firstOfMonth(-2), to: () => todayStr() },
+  { label: "This year", from: () => `${new Date().getFullYear()}-01-01`, to: () => todayStr() },
+  { label: "All time", from: () => "", to: () => "" },
+];
+
 
 const KIND_META: Record<BudgetKind, { label: string; emoji: string; color: string }> = {
   expense: { label: "Expense", emoji: "💸", color: "bg-destructive" },
