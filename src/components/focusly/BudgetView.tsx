@@ -370,7 +370,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
             <div className="mt-4"><EmptyState variant="notes" /></div>
           ) : (
             <div className="space-y-4 mt-4">
-              {Object.entries(grouped).slice(0, 30).map(([d, list]) => {
+              {(showAllDays ? Object.entries(grouped) : Object.entries(grouped).slice(0, 30)).map(([d, list]) => {
                 const dayTotal = list.filter(e => e.kind === "expense").reduce((s, e) => s + e.amount, 0);
                 return (
                   <div key={d} className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -417,7 +417,17 @@ export function BudgetView({ newTick }: { newTick: number }) {
                   </div>
                 );
               })}
+              {Object.keys(grouped).length > 30 && (
+                <Button
+                  variant={showAllDays ? "ghost" : "outline"}
+                  onClick={() => setShowAllDays(v => !v)}
+                  className={cn("rounded-xl w-full", showAllDays && "text-xs text-muted-foreground")}
+                >
+                  {showAllDays ? "Show less" : `Show all ${Object.keys(grouped).length} days`}
+                </Button>
+              )}
             </div>
+
           )}
         </TabsContent>
         <TabsContent value="categories">
