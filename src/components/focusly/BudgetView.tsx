@@ -223,17 +223,17 @@ export function BudgetView({ newTick }: { newTick: number }) {
         <div className="rounded-2xl border border-border p-4 bg-card">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium">Monthly budget</span>
-            <span className="text-xs text-muted-foreground">{cur$}{stats.spent.toFixed(0)} / {cur$}{budget.monthlyBudget || 0}</span>
+            <span className="text-xs text-muted-foreground">{cur$}{currentMonthSpent.toFixed(0)} / {cur$}{budget.monthlyBudget || 0}</span>
           </div>
           <Progress value={budgetPct} className={cn("h-2", budgetPct >= 90 && "[&>div]:bg-destructive")} />
           <p className="text-[11px] text-muted-foreground mt-2">
-            {budget.monthlyBudget > 0 ? (stats.spent > budget.monthlyBudget ? `Over by ${cur$}${(stats.spent - budget.monthlyBudget).toFixed(0)}` : `${cur$}${(budget.monthlyBudget - stats.spent).toFixed(0)} left`) : "Set a monthly budget in settings"}
+            {budget.monthlyBudget > 0 ? (currentMonthSpent > budget.monthlyBudget ? `Over by ${cur$}${(currentMonthSpent - budget.monthlyBudget).toFixed(0)}` : `${cur$}${(budget.monthlyBudget - currentMonthSpent).toFixed(0)} left`) : "Set a monthly budget in settings"}
           </p>
         </div>
         <div className="rounded-2xl border border-border p-4 bg-card">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium">Savings goal</span>
-            <span className="text-xs text-muted-foreground">{cur$}{stats.saved.toFixed(0)} / {cur$}{budget.savingsGoal || 0}</span>
+            <span className="text-xs text-muted-foreground">{cur$}{currentMonthSaved.toFixed(0)} / {cur$}{budget.savingsGoal || 0}</span>
           </div>
           <Progress value={savingsPct} className="h-2" />
           <p className="text-[11px] text-muted-foreground mt-2">
