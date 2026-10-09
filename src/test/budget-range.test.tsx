@@ -34,8 +34,6 @@ beforeEach(() => {
   (Element.prototype as any).releasePointerCapture = vi.fn();
 });
 
-const mouse = { button: 0, ctrlKey: false, pointerId: 1, pointerType: "mouse" } as const;
-void mouse;
 
 
 const openCustomRange = () => {
