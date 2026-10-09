@@ -13,7 +13,13 @@ const CURRENCY_ALIASES: Record<string, string> = {
   eur: "€", euro: "€", euros: "€",
   gbp: "£", pound: "£", pounds: "£",
   jpy: "¥", yen: "¥",
+  pkr: "₨", bdt: "৳", php: "₱", idr: "Rp", myr: "RM", thb: "฿",
+  rub: "₽", zar: "R", try: "₺", brl: "R$", cad: "C$", aud: "A$",
+  sgd: "S$", ils: "₪", ngn: "₦", vnd: "₫", pln: "zł", sek: "kr",
+  nok: "kr", dkk: "kr", chf: "Fr", kes: "KSh", sar: "﷼", aed: "AED",
+  mxn: "$", ars: "$", cop: "$", clp: "$",
 };
+
 
 export function normalizeCurrency(raw?: string | null): string {
   const value = (raw ?? "").trim();
