@@ -41,15 +41,10 @@ void mouse;
 const openCustomRange = () => {
   const trigger = screen.getByRole("combobox");
   fireEvent.keyDown(trigger, { key: "Enter" });
-  const listbox = screen.queryByRole("listbox");
-  console.log("opened:", !!listbox, "| active:", document.activeElement?.tagName, JSON.stringify(document.activeElement?.textContent?.slice(0, 20)));
-  for (let i = 0; i < 5; i++) {
-    fireEvent.keyDown(document.activeElement as Element, { key: "ArrowDown" });
-  }
-  console.log("highlighted:", JSON.stringify(document.activeElement?.textContent?.slice(0, 24)));
-  fireEvent.keyDown(document.activeElement as Element, { key: "Enter" });
-  console.log("after select, date inputs:", document.querySelectorAll('input[type="date"]').length);
+  const option = screen.getByRole("option", { name: "Custom dates" });
+  fireEvent.keyDown(option, { key: "Enter" });
 };
+
 
 
 const dateInputs = () =>
