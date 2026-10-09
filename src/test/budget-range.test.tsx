@@ -10,8 +10,9 @@ const store = vi.hoisted(() => ({
       { id: "c", date: "2026-06-01", kind: "expense", amount: 250, category: "Bills", createdAt: 3 },
       { id: "d", date: "2026-10-07", kind: "expense", amount: 400, category: "Food", createdAt: 4 },
       { id: "e", date: "2026-10-08", kind: "expense", amount: 900, category: "Food", createdAt: 5 },
+      { id: "f", date: "2026-03-20", kind: "income", amount: 3000, category: "Salary", createdAt: 6 },
     ],
-    categories: ["Food", "Bills"],
+    categories: ["Food", "Bills", "Salary"],
     categoryEmojis: { Food: "🍔", Bills: "🧾" },
     monthlyBudget: 0,
     savingsGoal: 0,
@@ -27,14 +28,13 @@ import { BudgetView } from "@/components/focusly/BudgetView";
 
 beforeEach(() => {
   cleanup();
+  store.setBudget.mockClear();
   // Radix needs these in jsdom
   Element.prototype.scrollIntoView = vi.fn();
   (Element.prototype as any).hasPointerCapture = vi.fn(() => false);
   (Element.prototype as any).setPointerCapture = vi.fn();
   (Element.prototype as any).releasePointerCapture = vi.fn();
 });
-
-
 
 const openCustomRange = () => {
   const trigger = screen.getByRole("combobox");
@@ -43,10 +43,10 @@ const openCustomRange = () => {
   fireEvent.keyDown(option, { key: "Enter" });
 };
 
+const dateInputs = () => screen.getAllByLabelText(/start date|end date/i) as HTMLInputElement[];
 
-
-const dateInputs = () =>
-  screen.getAllByLabelText(/start date|end date/i) as HTMLInputElement[];
+const cardValue = (label: RegExp) =>
+  screen.getByText(label).parentElement?.textContent ?? "";
 
 describe("Budget time range", () => {
   it("shows the ₹ symbol even when the saved currency is the word 'Rup'", () => {
@@ -66,7 +66,7 @@ describe("Budget time range", () => {
     fireEvent.change(inputs[0], { target: { value: "2026-03-15" } });
     fireEvent.change(inputs[1], { target: { value: "2026-10-07" } });
 
-    const spent = screen.getByText(/^Spent ·/).parentElement?.textContent ?? "";
+    const spent = cardValue(/^Spent ·/);
     expect(spent).toContain("₹750");
     expect(spent).not.toContain("₹1700");
   });
@@ -76,5 +76,50 @@ describe("Budget time range", () => {
     openCustomRange();
     expect(screen.getByText("All time")).toBeTruthy();
     expect(screen.getByText("Last month")).toBeTruthy();
+  });
+});
+
+describe("Budget money left", () => {
+  it("shows income minus expenses as its own card", () => {
+    render(<BudgetView newTick={0} />);
+    // All-time: income 3000 - spent 1700 = 1300
+    expect(cardValue(/^Money left ·/)).toContain("₹1300");
+  });
+
+  it("turns red and negative when spending beats income", () => {
+    store.budget.entries = store.budget.entries.filter(e => e.kind !== "income");
+    render(<BudgetView newTick={0} />);
+    expect(cardValue(/^Money left ·/)).toContain("-₹1700");
+    store.budget.entries.push({ id: "f", date: "2026-03-20", kind: "income", amount: 3000, category: "Salary", createdAt: 6 });
+  });
+});
+
+describe("Budget currency settings", () => {
+  it("offers named currency symbols and saves the picked one", () => {
+    render(<BudgetView newTick={0} />);
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    // A handful of the defaults must be tappable
+    for (const code of ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "AED"]) {
+      expect(screen.getByRole("button", { name: new RegExp(code) })).toBeTruthy();
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: /USD/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const updater = store.setBudget.mock.calls.at(-1)?.[0];
+    const next = typeof updater === "function" ? updater(store.budget) : updater;
+    expect(next.currency).toBe("$");
+  });
+
+  it("still accepts a symbol typed by hand", () => {
+    render(<BudgetView newTick={0} />);
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.change(screen.getByLabelText("Custom currency symbol"), { target: { value: "KSh" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const updater = store.setBudget.mock.calls.at(-1)?.[0];
+    const next = typeof updater === "function" ? updater(store.budget) : updater;
+    expect(next.currency).toBe("KSh");
   });
 });
