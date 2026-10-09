@@ -34,13 +34,18 @@ beforeEach(() => {
   (Element.prototype as any).releasePointerCapture = vi.fn();
 });
 
+const mouse = { button: 0, ctrlKey: false, pointerId: 1, pointerType: "mouse" } as const;
+
 const openCustomRange = () => {
   const trigger = screen.getByRole("combobox");
-  fireEvent.keyDown(trigger, { key: "Enter" });
-  const listbox = screen.getByRole("listbox");
-  fireEvent.keyDown(listbox, { key: "End" });
-  fireEvent.keyDown(listbox, { key: "Enter" });
+  fireEvent.pointerDown(trigger, mouse);
+  const option = screen.getByRole("option", { name: "Custom dates" });
+  fireEvent.pointerDown(option, mouse);
+  fireEvent.pointerUp(option, mouse);
 };
+
+const dateInputs = () =>
+  screen.getAllByLabelText(/start date|end date/i) as HTMLInputElement[];
 
 describe("Budget time range", () => {
   it("shows the ₹ symbol even when the saved currency is the word 'Rup'", () => {
@@ -53,12 +58,9 @@ describe("Budget time range", () => {
     render(<BudgetView newTick={0} />);
     openCustomRange();
 
-    const dates = screen.getAllByRole("spinbutton").filter(
-      (el) => el.closest('input[type="date"]') || el.getAttribute("type") === "date" || (el as HTMLInputElement).type === "date",
-    );
-    const inputs = screen.getAllByLabelText(/start date|end date/i) as HTMLInputElement[];
+    const inputs = dateInputs();
     expect(inputs.length).toBe(2);
-    expect(dates.length).toBe(2);
+    expect(document.querySelectorAll('input[type="date"]').length).toBe(2);
 
     fireEvent.change(inputs[0], { target: { value: "2026-03-15" } });
     fireEvent.change(inputs[1], { target: { value: "2026-10-07" } });
