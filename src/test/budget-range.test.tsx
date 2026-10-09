@@ -80,19 +80,22 @@ describe("Budget time range", () => {
 });
 
 describe("Budget money left", () => {
-  it("shows income minus expenses as its own card", () => {
+  it("is income minus expenses for the shown range", () => {
     render(<BudgetView newTick={0} />);
-    // All-time: income 3000 - spent 1700 = 1300
-    expect(cardValue(/^Money left ·/)).toContain("₹1300");
+    // Default range is this month (October): spent 1300, no income in it yet.
+    expect(cardValue(/^Money left ·/)).toContain("-₹1300");
   });
 
-  it("turns red and negative when spending beats income", () => {
-    store.budget.entries = store.budget.entries.filter(e => e.kind !== "income");
+  it("goes positive when the range includes the salary", () => {
     render(<BudgetView newTick={0} />);
-    expect(cardValue(/^Money left ·/)).toContain("-₹1700");
-    store.budget.entries.push({ id: "f", date: "2026-03-20", kind: "income", amount: 3000, category: "Salary", createdAt: 6 });
+    openCustomRange();
+    fireEvent.click(screen.getByRole("button", { name: "All time" }));
+    // income 3000 - spent 1700 = 1300
+    expect(cardValue(/^Money left ·/)).toContain("₹1300");
+    expect(cardValue(/^Money left ·/)).not.toContain("-₹");
   });
 });
+
 
 describe("Budget currency settings", () => {
   it("offers named currency symbols and saves the picked one", () => {
@@ -100,7 +103,7 @@ describe("Budget currency settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 
     // A handful of the defaults must be tappable
-    for (const code of ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "AED"]) {
+    for (const code of ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "SAR", "KES"]) {
       expect(screen.getByRole("button", { name: new RegExp(code) })).toBeTruthy();
     }
 
