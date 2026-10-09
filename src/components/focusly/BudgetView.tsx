@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
+import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, Banknote, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
 import { playDing, playSwipe, unlockAudio } from "@/lib/sounds";
 import { cn, normalizeCurrency } from "@/lib/utils";
 
@@ -40,6 +40,38 @@ const KIND_META: Record<BudgetKind, { label: string; emoji: string; color: strin
   borrowed: { label: "Borrowed (I owe)", emoji: "🤝", color: "bg-amber-500" },
   lent: { label: "Lent (they owe)", emoji: "📤", color: "bg-blue-500" },
 };
+
+// Symbols offered in Budget → Settings. `symbol` is what gets stored and
+// printed; `code` is the short name shown under it.
+const CURRENCY_PRESETS: { symbol: string; code: string; name: string }[] = [
+  { symbol: "₹", code: "INR", name: "Indian Rupee" },
+  { symbol: "$", code: "USD", name: "US Dollar" },
+  { symbol: "€", code: "EUR", name: "Euro" },
+  { symbol: "£", code: "GBP", name: "British Pound" },
+  { symbol: "¥", code: "JPY", name: "Japanese Yen" },
+  { symbol: "₨", code: "PKR", name: "Pakistani Rupee" },
+  { symbol: "৳", code: "BDT", name: "Bangladeshi Taka" },
+  { symbol: "₱", code: "PHP", name: "Philippine Peso" },
+  { symbol: "Rp", code: "IDR", name: "Indonesian Rupiah" },
+  { symbol: "RM", code: "MYR", name: "Malaysian Ringgit" },
+  { symbol: "฿", code: "THB", name: "Thai Baht" },
+  { symbol: "₽", code: "RUB", name: "Russian Ruble" },
+  { symbol: "R", code: "ZAR", name: "South African Rand" },
+  { symbol: "₺", code: "TRY", name: "Turkish Lira" },
+  { symbol: "R$", code: "BRL", name: "Brazilian Real" },
+  { symbol: "C$", code: "CAD", name: "Canadian Dollar" },
+  { symbol: "A$", code: "AUD", name: "Australian Dollar" },
+  { symbol: "S$", code: "SGD", name: "Singapore Dollar" },
+  { symbol: "₪", code: "ILS", name: "Israeli Shekel" },
+  { symbol: "₦", code: "NGN", name: "Nigerian Naira" },
+  { symbol: "₫", code: "VND", name: "Vietnamese Dong" },
+  { symbol: "zł", code: "PLN", name: "Polish Zloty" },
+  { symbol: "kr", code: "SEK", name: "Swedish Krona" },
+  { symbol: "Fr", code: "CHF", name: "Swiss Franc" },
+  { symbol: "KSh", code: "KES", name: "Kenyan Shilling" },
+  { symbol: "﷼", code: "SAR", name: "Saudi Riyal" },
+];
+
 
 export function BudgetView({ newTick }: { newTick: number }) {
   const { budget, setBudget } = useStore();
@@ -222,14 +254,20 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const budgetPct = budget.monthlyBudget > 0 ? Math.min(100, Math.round((currentMonthSpent / budget.monthlyBudget) * 100)) : 0;
   const savingsPct = budget.savingsGoal > 0 ? Math.min(100, Math.round((currentMonthSaved / budget.savingsGoal) * 100)) : 0;
 
+  const money = (v: number) => `${v < 0 ? "-" : ""}${cur$}${Math.abs(v).toFixed(0)}`;
+  // What's still yours after the range's spending: income minus expenses.
+  const moneyLeft = stats.income - stats.spent;
+
   const cards = [
-    { icon: TrendingDown, label: `Spent · ${rangeChip}`, value: `${cur$}${stats.spent.toFixed(0)}`, tint: "bg-destructive/10 text-destructive" },
-    { icon: TrendingUp, label: `Income · ${rangeChip}`, value: `${cur$}${stats.income.toFixed(0)}`, tint: "bg-priority-low/20 text-foreground" },
-    { icon: PiggyBank, label: `Saved · ${rangeChip}`, value: `${cur$}${stats.saved.toFixed(0)}`, tint: "bg-accent text-foreground" },
-    { icon: Wallet, label: "Today's expenses", value: `${cur$}${stats.today.toFixed(0)}`, tint: "bg-secondary/25 text-foreground" },
-    { icon: ArrowDownLeft, label: "I owe (borrowed)", value: `${cur$}${stats.owe.toFixed(0)}`, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-    { icon: ArrowUpRight, label: "Owed to me (lent)", value: `${cur$}${stats.owed.toFixed(0)}`, tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
+    { icon: TrendingDown, label: `Spent · ${rangeChip}`, value: money(stats.spent), tint: "bg-destructive/10 text-destructive" },
+    { icon: TrendingUp, label: `Income · ${rangeChip}`, value: money(stats.income), tint: "bg-priority-low/20 text-foreground" },
+    { icon: Banknote, label: `Money left · ${rangeChip}`, value: money(moneyLeft), tint: moneyLeft >= 0 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-destructive/15 text-destructive" },
+    { icon: PiggyBank, label: `Saved · ${rangeChip}`, value: money(stats.saved), tint: "bg-accent text-foreground" },
+    { icon: Wallet, label: "Today's expenses", value: money(stats.today), tint: "bg-secondary/25 text-foreground" },
+    { icon: ArrowDownLeft, label: "I owe (borrowed)", value: money(stats.owe), tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+    { icon: ArrowUpRight, label: "Owed to me (lent)", value: money(stats.owed), tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
   ];
+
 
 
   const grouped = useMemo(() => {
@@ -315,7 +353,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
 
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
         {cards.map((c, i) => {
           const Icon = c.icon;
           return (
@@ -580,13 +618,28 @@ export function BudgetView({ newTick }: { newTick: number }) {
           <div className="space-y-3">
             <div>
               <label className="text-xs text-muted-foreground">Currency symbol</label>
-              <div className="flex gap-1.5 mt-1.5">
-                {["₹", "$", "€", "£", "¥"].map(s => (
-                  <Button key={s} type="button" variant={normalizeCurrency(cur) === s ? "default" : "outline"} size="icon" onClick={() => setCur(s)} className="h-9 w-9 rounded-xl">{s}</Button>
-                ))}
+              <div className="grid grid-cols-4 gap-1.5 mt-1.5 max-h-[176px] overflow-y-auto pr-1">
+                {CURRENCY_PRESETS.map(p => {
+                  const active = normalizeCurrency(cur) === p.symbol;
+                  return (
+                    <Button
+                      key={p.code}
+                      type="button"
+                      variant={active ? "default" : "outline"}
+                      onClick={() => setCur(p.symbol)}
+                      aria-pressed={active}
+                      title={p.name}
+                      className="h-12 rounded-xl flex-col gap-0.5 px-1"
+                    >
+                      <span className="text-sm leading-none">{p.symbol}</span>
+                      <span className="text-[9px] leading-none opacity-70">{p.code}</span>
+                    </Button>
+                  );
+                })}
               </div>
-              <Input value={cur} onChange={e => setCur(e.target.value)} maxLength={3} placeholder="₹" className="rounded-xl mt-2" />
-              <p className="text-[11px] text-muted-foreground mt-1">Pick a symbol or type your own — "Rup", "Rs" and "INR" all show as ₹.</p>
+              <Input value={cur} onChange={e => setCur(e.target.value)} maxLength={3} placeholder="₹" aria-label="Custom currency symbol" className="rounded-xl mt-2" />
+              <p className="text-[11px] text-muted-foreground mt-1">Tap a symbol, or type your own (up to 3 characters) — "Rup", "Rs" and "INR" all show as ₹.</p>
+
             </div>
 
             <div>
