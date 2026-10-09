@@ -35,6 +35,8 @@ beforeEach(() => {
 });
 
 const mouse = { button: 0, ctrlKey: false, pointerId: 1, pointerType: "mouse" } as const;
+void mouse;
+
 
 const openCustomRange = () => {
   const trigger = screen.getByRole("combobox");
