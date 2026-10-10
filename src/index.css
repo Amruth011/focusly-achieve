@@ -2,40 +2,56 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap');
+
 
 @layer base {
   :root {
-    /* Focusly pastel palette - all HSL */
-    --background: 60 20% 98%;          /* #FAFAF8 */
-    --foreground: 60 4% 17%;           /* #2C2C2A */
+    /* Focusly semantic palette — all HSL */
+    --background: 210 20% 97%;
+    --foreground: 160 12% 13%;
 
     --card: 0 0% 100%;
-    --card-foreground: 60 4% 17%;
+    --card-foreground: 160 12% 13%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 60 4% 17%;
+    --popover-foreground: 160 12% 13%;
 
-    --primary: 138 24% 59%;            /* sage #7DAF8A */
+    --primary: 158 46% 32%;            /* sage #7DAF8A */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 345 47% 67%;          /* rose #D4849A */
+    --secondary: 345 42% 43%;          /* rose #D4849A */
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 60 10% 94%;
-    --muted-foreground: 60 4% 40%;
+    --muted: 210 16% 93%;
+    --muted-foreground: 210 9% 40%;
 
-    --accent: 138 30% 92%;
-    --accent-foreground: 138 24% 30%;
+    --accent: 155 28% 93%;
+    --accent-foreground: 158 46% 26%;
 
-    --destructive: 0 60% 70%;
+    --destructive: 0 65% 44%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 60 10% 90%;
-    --input: 60 10% 92%;
-    --ring: 138 24% 59%;
+    --border: 210 14% 87%;
+    --input: 210 14% 85%;
+    --ring: 158 46% 32%;
 
-    --radius: 1rem;
+    --radius: 0.5rem;
+
+    --success: 158 46% 32%;
+    --success-foreground: 158 46% 26%;
+    --warning: 35 80% 46%;
+    --warning-foreground: 30 65% 32%;
+    --info: 210 70% 48%;
+    --info-foreground: 210 65% 35%;
+    --overlay: 160 12% 8%;
+    --shadow-soft: 0 2px 4px hsl(var(--foreground) / 0.025), 0 8px 24px -12px hsl(var(--foreground) / 0.12);
+    --shadow-dialog: 0 24px 80px -20px hsl(var(--overlay) / 0.3);
+    --note-1: var(--swatch-1);
+    --note-2: var(--swatch-2);
+    --note-3: var(--swatch-3);
+    --note-4: var(--swatch-4);
+    --note-5: var(--swatch-5);
+    --note-6: var(--swatch-6);
 
     /* Priority */
     --priority-low: 200 50% 85%;
@@ -53,18 +69,18 @@
     --swatch-5: 280 40% 92%;  /* lavender */
     --swatch-6: 25 70% 90%;   /* peach */
 
-    --sidebar-background: 60 20% 96%;
-    --sidebar-foreground: 60 4% 17%;
-    --sidebar-primary: 138 24% 59%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 160 12% 13%;
+    --sidebar-primary: 158 46% 32%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 138 30% 92%;
-    --sidebar-accent-foreground: 138 24% 30%;
-    --sidebar-border: 60 10% 88%;
-    --sidebar-ring: 138 24% 59%;
+    --sidebar-accent: 155 28% 93%;
+    --sidebar-accent-foreground: 158 46% 26%;
+    --sidebar-border: 210 14% 88%;
+    --sidebar-ring: 158 46% 32%;
 
     /* Sidebar active pill */
-    --nav-active-bg: 138 30% 92%;
-    --nav-active-fg: 145 41% 30%;
+    --nav-active-bg: 155 28% 93%;
+    --nav-active-fg: 158 46% 26%;
 
     /* Task urgency */
     --overdue: 358 75% 76%;
@@ -74,25 +90,32 @@
   }
 
   .dark {
-    --background: 60 6% 9%;            /* #1C1C1A */
-    --foreground: 45 16% 89%;          /* #E8E6DF */
-    --card: 60 6% 13%;                 /* #2A2A28 */
-    --card-foreground: 45 16% 89%;
-    --popover: 60 6% 13%;
-    --popover-foreground: 45 16% 89%;
-    --primary: 138 22% 48%;
+    --success: 155 38% 62%;
+    --success-foreground: 155 40% 79%;
+    --warning: 38 80% 62%;
+    --warning-foreground: 38 85% 76%;
+    --info: 210 70% 65%;
+    --info-foreground: 210 75% 78%;
+    --shadow-soft: 0 2px 6px hsl(var(--overlay) / 0.15), 0 8px 24px -12px hsl(var(--overlay) / 0.3);
+    --background: 160 8% 8%;
+    --foreground: 160 5% 94%;
+    --card: 160 7% 12%;
+    --card-foreground: 160 5% 94%;
+    --popover: 160 7% 12%;
+    --popover-foreground: 160 5% 94%;
+    --primary: 155 38% 62%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 345 38% 56%;
+    --secondary: 345 46% 68%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 60 4% 18%;
-    --muted-foreground: 45 8% 65%;
-    --accent: 138 18% 22%;
-    --accent-foreground: 138 28% 78%;
-    --destructive: 0 55% 50%;
+    --muted: 160 6% 17%;
+    --muted-foreground: 160 5% 69%;
+    --accent: 155 18% 19%;
+    --accent-foreground: 155 40% 79%;
+    --destructive: 0 70% 66%;
     --destructive-foreground: 0 0% 100%;
-    --border: 60 4% 22%;
-    --input: 60 4% 22%;
-    --ring: 138 22% 48%;
+    --border: 160 6% 23%;
+    --input: 160 6% 23%;
+    --ring: 155 38% 62%;
 
     --priority-low: 200 35% 35%;
     --priority-low-fg: 200 50% 88%;
@@ -108,14 +131,14 @@
     --swatch-5: 280 18% 32%;
     --swatch-6: 25 30% 30%;
 
-    --sidebar-background: 60 6% 11%;
-    --sidebar-foreground: 45 16% 89%;
-    --sidebar-primary: 138 22% 48%;
+    --sidebar-background: 160 7% 10%;
+    --sidebar-foreground: 160 5% 94%;
+    --sidebar-primary: 155 38% 62%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 138 18% 22%;
-    --sidebar-accent-foreground: 138 28% 78%;
-    --sidebar-border: 60 4% 18%;
-    --sidebar-ring: 138 22% 48%;
+    --sidebar-accent: 155 18% 19%;
+    --sidebar-accent-foreground: 155 40% 79%;
+    --sidebar-border: 160 6% 17%;
+    --sidebar-ring: 155 38% 62%;
 
     --nav-active-bg: 138 22% 22%;
     --nav-active-fg: 138 35% 80%;
@@ -131,16 +154,21 @@
   * { @apply border-border; }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3, h4 {
-    font-family: 'Lora', Georgia, serif;
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0;
   }
 }
 
 @layer utilities {
-  .font-serif { font-family: 'Lora', Georgia, serif; }
+  .font-serif { font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0; }
   .transition-soft { transition: all 200ms ease; }
   .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; }
@@ -149,16 +177,33 @@
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
-  .gradient-hero {
-    background:
-      radial-gradient(60% 80% at 20% 0%, hsl(var(--primary) / 0.18), transparent 60%),
-      radial-gradient(50% 70% at 100% 10%, hsl(var(--secondary) / 0.18), transparent 60%);
-  }
-  .shadow-soft { box-shadow: 0 6px 24px -12px hsl(var(--foreground) / 0.18); }
+  .gradient-hero { background: hsl(var(--card)); }
+  .shadow-soft { box-shadow: var(--shadow-soft); }
   .ring-focus { box-shadow: 0 0 0 3px hsl(var(--ring) / 0.25); }
 }
 
 @layer base {
   html { scroll-behavior: smooth; }
   ::selection { background: hsl(var(--primary) / 0.25); }
+}
+
+@layer base {
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; }
+  button, input, textarea, select { letter-spacing: 0; }
+  h1, h2, h3, h4, p { overflow-wrap: anywhere; }
+  :focus-visible { outline-color: hsl(var(--ring)); }
+}
+@layer utilities {
+  .shadow-dialog { box-shadow: var(--shadow-dialog); }
+  .workspace-content { min-width: 0; }
+  .workspace-content .grid > * { min-width: 0; }
+  .workspace-content .rounded-2xl { border-radius: 12px; }
+  .workspace-content .rounded-xl { border-radius: 8px; }
+  .workspace-content .bg-card { box-shadow: var(--shadow-soft); }
+  .workspace-content [role="tablist"] { max-width: 100%; overflow-x: auto; justify-content: flex-start; }
+  .workspace-content [role="tab"] { flex-shrink: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
 }

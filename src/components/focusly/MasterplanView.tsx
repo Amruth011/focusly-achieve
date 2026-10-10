@@ -665,7 +665,7 @@ export function MasterplanView({ newTick = 0 }: Props) {
         <TabsContent value="stats" className="space-y-4">
           <Card className="rounded-3xl border-border/60 bg-card/65 p-6 backdrop-blur">
             <h3 className="font-serif text-2xl">Consistency map</h3>
-            <div className="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-10 lg:grid-cols-15 xl:grid-cols-30">
+            <div className="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-10 xl:grid-cols-[repeat(15,minmax(0,1fr))]">
               {stats.totalsByDate.map((day) => {
                 const intensity = Math.min(1, day.logged / Math.max(masterplan.settings.dailyTargetHours, 0.25));
                 return (

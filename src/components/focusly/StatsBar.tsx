@@ -16,18 +16,18 @@ export function StatsBar() {
   ];
 
   return (
-    <div className="mb-6 rounded-2xl border border-border glass shadow-soft p-4 md:p-5 gradient-hero">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className="mb-5 border-y border-border py-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
         {items.map((it, i) => {
           const Icon = it.icon;
           return (
-            <div key={i} className="flex items-center gap-3 rounded-xl bg-card/70 border border-border/60 p-3 transition-soft hover:-translate-y-0.5 hover:shadow-soft">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${it.tint}`}>
+            <div key={i} className="flex items-center gap-3 sm:gap-5 rounded-xl bg-card/70 border border-border/60 p-3 transition-soft hover:-translate-y-0.5 hover:shadow-soft">
+              <div className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${it.tint}`}>
                 <Icon className="w-4 h-4 text-foreground/70" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] text-muted-foreground truncate">{it.label}</p>
-                <p className="font-serif text-xl leading-tight">{it.value}</p>
+                <p className="text-[11px] text-muted-foreground">{it.label}</p>
+                <p className="font-serif tabular-nums text-xl leading-tight">{it.value}</p>
               </div>
             </div>
           );
