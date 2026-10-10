@@ -37,8 +37,8 @@ const KIND_META: Record<BudgetKind, { label: string; emoji: string; color: strin
   expense: { label: "Expense", emoji: "💸", color: "bg-destructive" },
   income: { label: "Income", emoji: "💰", color: "bg-priority-low" },
   savings: { label: "Savings", emoji: "🐷", color: "bg-primary" },
-  borrowed: { label: "Borrowed (I owe)", emoji: "🤝", color: "bg-amber-500" },
-  lent: { label: "Lent (they owe)", emoji: "📤", color: "bg-blue-500" },
+  borrowed: { label: "Borrowed (I owe)", emoji: "🤝", color: "bg-warning" },
+  lent: { label: "Lent (they owe)", emoji: "📤", color: "bg-info" },
 };
 
 // Symbols offered in Budget → Settings. `symbol` is what gets stored and
@@ -261,11 +261,11 @@ export function BudgetView({ newTick }: { newTick: number }) {
   const cards = [
     { icon: TrendingDown, label: `Spent · ${rangeChip}`, value: money(stats.spent), tint: "bg-destructive/10 text-destructive" },
     { icon: TrendingUp, label: `Income · ${rangeChip}`, value: money(stats.income), tint: "bg-priority-low/20 text-foreground" },
-    { icon: Banknote, label: `Money left · ${rangeChip}`, value: money(moneyLeft), tint: moneyLeft >= 0 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-destructive/15 text-destructive" },
+    { icon: Banknote, label: `Money left · ${rangeChip}`, value: money(moneyLeft), tint: moneyLeft >= 0 ? "bg-success/10 text-success-foreground" : "bg-destructive/15 text-destructive" },
     { icon: PiggyBank, label: `Saved · ${rangeChip}`, value: money(stats.saved), tint: "bg-accent text-foreground" },
     { icon: Wallet, label: "Today's expenses", value: money(stats.today), tint: "bg-secondary/25 text-foreground" },
-    { icon: ArrowDownLeft, label: "I owe (borrowed)", value: money(stats.owe), tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-    { icon: ArrowUpRight, label: "Owed to me (lent)", value: money(stats.owed), tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
+    { icon: ArrowDownLeft, label: "I owe (borrowed)", value: money(stats.owe), tint: "bg-warning/15 text-warning-foreground" },
+    { icon: ArrowUpRight, label: "Owed to me (lent)", value: money(stats.owed), tint: "bg-info/15 text-info-foreground" },
   ];
 
 
@@ -311,7 +311,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
             <Button variant="outline" size="icon" onClick={() => shiftMonth(-1)} className="h-9 w-9 rounded-xl" aria-label="Previous month">
               <ChevronLeft className="w-4 h-4" />
             </Button>
-            <span className="text-sm font-medium min-w-[130px] text-center">{rangeLabel}</span>
+            <span className="text-sm font-medium max-w-[190px] text-center leading-snug">{rangeLabel}</span>
             <Button variant="outline" size="icon" onClick={() => shiftMonth(1)} disabled={viewMonth >= currentMonth} className="h-9 w-9 rounded-xl" aria-label="Next month">
               <ChevronRight className="w-4 h-4" />
             </Button>
@@ -320,7 +320,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
         {rangeMode === "days" && <span className="text-xs text-muted-foreground">{rangeLabel}</span>}
         {rangeMode === "custom" && (
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1 rounded-xl border border-border bg-card px-2 h-9">
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-card px-2 h-10 max-w-full">
               <CalendarRange className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <Input
                 type="date"
@@ -328,7 +328,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
                 max={toDate || undefined}
                 onChange={e => { setFromDate(e.target.value); setShowAllDays(false); }}
                 aria-label="Start date"
-                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[124px]"
+                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[115px] min-w-0 sm:w-[140px]"
               />
               <span className="text-xs text-muted-foreground">→</span>
               <Input
@@ -337,7 +337,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
                 min={fromDate || undefined}
                 onChange={e => { setToDate(e.target.value); setShowAllDays(false); }}
                 aria-label="End date"
-                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[124px]"
+                className="border-0 bg-transparent h-7 px-1 text-xs rounded-none focus-visible:ring-0 w-[115px] min-w-0 sm:w-[140px]"
               />
             </div>
             <div className="flex items-center gap-1 flex-wrap">
@@ -353,16 +353,16 @@ export function BudgetView({ newTick }: { newTick: number }) {
 
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {cards.map((c, i) => {
           const Icon = c.icon;
           return (
-            <div key={i} className="rounded-2xl border border-border p-4 bg-card">
+            <div key={i} className="rounded-2xl border border-border p-4 sm:p-5 bg-card">
               <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center mb-2", c.tint)}>
                 <Icon className="w-4 h-4" />
               </div>
-              <p className="text-[11px] text-muted-foreground">{c.label}</p>
-              <p className="font-serif text-xl mt-0.5">{c.value}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{c.label}</p>
+              <p className="font-serif text-2xl mt-2 tabular-nums break-all">{c.value}</p>
             </div>
           );
         })}
@@ -370,8 +370,8 @@ export function BudgetView({ newTick }: { newTick: number }) {
 
       {/* Goals */}
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-border p-4 bg-card">
-          <div className="flex items-center justify-between mb-2">
+        <div className="rounded-2xl border border-border p-4 sm:p-5 bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span className="text-sm font-medium">Monthly budget</span>
             <span className="text-xs text-muted-foreground">{cur$}{currentMonthSpent.toFixed(0)} / {cur$}{budget.monthlyBudget || 0}</span>
           </div>
@@ -380,8 +380,8 @@ export function BudgetView({ newTick }: { newTick: number }) {
             {budget.monthlyBudget > 0 ? (currentMonthSpent > budget.monthlyBudget ? `Over by ${cur$}${(currentMonthSpent - budget.monthlyBudget).toFixed(0)}` : `${cur$}${(budget.monthlyBudget - currentMonthSpent).toFixed(0)} left`) : "Set a monthly budget in settings"}
           </p>
         </div>
-        <div className="rounded-2xl border border-border p-4 bg-card">
-          <div className="flex items-center justify-between mb-2">
+        <div className="rounded-2xl border border-border p-4 sm:p-5 bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span className="text-sm font-medium">Savings goal</span>
             <span className="text-xs text-muted-foreground">{cur$}{currentMonthSaved.toFixed(0)} / {cur$}{budget.savingsGoal || 0}</span>
           </div>
@@ -398,7 +398,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
       </div>
 
       <Tabs defaultValue="entries" className="w-full">
-        <TabsList className="rounded-2xl">
+        <TabsList className="rounded-lg h-auto flex-wrap gap-1">
           <TabsTrigger value="entries" className="rounded-xl">Entries</TabsTrigger>
           <TabsTrigger value="categories" className="rounded-xl">By Category</TabsTrigger>
           <TabsTrigger value="loans" className="rounded-xl">Loans {stats.owe + stats.owed > 0 ? `(${cur$}${(stats.owe + stats.owed).toFixed(0)})` : ""}</TabsTrigger>
@@ -422,10 +422,10 @@ export function BudgetView({ newTick }: { newTick: number }) {
                         const isExpense = e.kind === "expense" || e.kind === "borrowed";
                         const catEmoji = (e.kind === "expense" || e.kind === "income" || e.kind === "savings") ? emojiOf(e.category) : meta.emoji;
                         return (
-                          <div key={e.id} className="group flex items-center gap-3 px-4 py-3">
+                          <div key={e.id} className="group flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3">
                             <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center text-base shrink-0">{catEmoji}</div>
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm truncate">
+                              <div className="text-sm break-words">
                                 {e.counterparty ? <span className="font-medium">{e.counterparty}</span> : e.category}
                                 {e.note ? <span className="text-muted-foreground"> · {e.note}</span> : null}
                               </div>
@@ -434,7 +434,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
                                 {meta.label}{e.settled ? " · settled" : ""}
                               </div>
                             </div>
-                            <div className={cn("font-medium tabular-nums", isExpense ? "text-destructive" : "text-foreground", e.settled && "line-through opacity-60")}>
+                            <div className={cn("font-medium tabular-nums ml-auto break-all", isExpense ? "text-destructive" : "text-foreground", e.settled && "line-through opacity-60")}>
                               {isExpense ? "-" : "+"}{cur$}{e.amount.toFixed(0)}
                             </div>
                             {(e.kind === "borrowed" || e.kind === "lent") && (
@@ -445,9 +445,9 @@ export function BudgetView({ newTick }: { newTick: number }) {
                             <Button variant="ghost" size="icon" onClick={() => openEdit(e)} className="h-7 w-7 text-muted-foreground hover:text-foreground" aria-label={`Edit ${e.counterparty || e.category} entry`}>
                               <Pencil className="w-3.5 h-3.5" />
                             </Button>
-                            <button onClick={() => remove(e.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-soft">
+                            <Button variant="ghost" size="icon" onClick={() => remove(e.id)} aria-label={`Delete ${e.counterparty || e.category} entry`} className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive transition-soft">
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </Button>
                           </div>
                         );
                       })}
@@ -508,11 +508,11 @@ export function BudgetView({ newTick }: { newTick: number }) {
         <TabsContent value="loans">
           <div className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-border p-4 bg-card">
+              <div className="rounded-2xl border border-border p-4 sm:p-5 bg-card">
                 <p className="text-[11px] text-muted-foreground">You owe (debit)</p>
                 <p className="font-serif text-2xl text-amber-600 dark:text-amber-400">{cur$}{stats.owe.toFixed(0)}</p>
               </div>
-              <div className="rounded-2xl border border-border p-4 bg-card">
+              <div className="rounded-2xl border border-border p-4 sm:p-5 bg-card">
                 <p className="text-[11px] text-muted-foreground">Owed to you (credit)</p>
                 <p className="font-serif text-2xl text-blue-600 dark:text-blue-400">{cur$}{stats.owed.toFixed(0)}</p>
               </div>
@@ -524,13 +524,13 @@ export function BudgetView({ newTick }: { newTick: number }) {
                 {loans.map(e => {
                   const meta = KIND_META[e.kind];
                   return (
-                    <div key={e.id} className="group flex items-center gap-3 px-4 py-3">
+                    <div key={e.id} className="group flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3">
                       <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center text-base shrink-0">{meta.emoji}</div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm truncate"><span className="font-medium">{e.counterparty || "—"}</span>{e.note ? <span className="text-muted-foreground"> · {e.note}</span> : null}</div>
+                        <div className="text-sm break-words"><span className="font-medium">{e.counterparty || "—"}</span>{e.note ? <span className="text-muted-foreground"> · {e.note}</span> : null}</div>
                         <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{meta.label} · {new Date(e.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{e.settled ? ` · settled ${e.settledDate ?? ""}` : ""}</div>
                       </div>
-                      <div className={cn("font-medium tabular-nums", e.settled && "line-through opacity-60", e.kind === "borrowed" ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400")}>{cur$}{e.amount.toFixed(0)}</div>
+                      <div className={cn("font-medium tabular-nums ml-auto break-all", e.settled && "line-through opacity-60", e.kind === "borrowed" ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400")}>{cur$}{e.amount.toFixed(0)}</div>
                       <button onClick={() => toggleSettled(e.id)} className={cn("text-[11px] px-2.5 py-1 rounded-lg transition-soft", e.settled ? "bg-priority-low/30" : "bg-muted hover:bg-muted/70")}>{e.settled ? "Reopen" : "Mark paid"}</button>
                       <Button variant="ghost" size="icon" onClick={() => openEdit(e)} className="h-7 w-7 text-muted-foreground hover:text-foreground" aria-label={`Edit ${e.counterparty || "loan"} entry`}>
                         <Pencil className="w-3.5 h-3.5" />

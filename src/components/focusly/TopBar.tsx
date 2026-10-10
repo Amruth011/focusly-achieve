@@ -24,38 +24,38 @@ export function TopBar({ title, onNew, onSearch, extra }: Props) {
   const greet = hour < 5 ? "Still up" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : hour < 21 ? "Good evening" : "Good night";
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return (
-    <header className="flex items-end justify-between gap-3 mb-8 flex-wrap">
+    <header className="flex items-center justify-between gap-4 mb-7 border-b border-border pb-6 flex-wrap">
       <div className="min-w-0">
-        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground/80 mb-1">{today}</p>
-        <h2 className="font-serif text-3xl md:text-4xl text-foreground">{title}</h2>
+        <p className="text-xs tracking-normal text-muted-foreground mb-1">{today}</p>
+        <h2 className="font-serif text-3xl text-foreground">{title}</h2>
         <p className="text-sm text-muted-foreground mt-1">{greet}, <span className="text-foreground/80">{firstName}</span> — let's make it count.</p>
       </div>
-      <div className="flex items-center gap-2">
-        <button
+      <div className="flex items-center gap-2 max-w-full flex-wrap">
+        <Button variant="outline"
           onClick={onSearch}
           aria-label="Search tasks, notes and projects"
-          className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-card border border-border text-sm text-muted-foreground hover:text-foreground transition-soft"
+          className="hidden sm:flex h-10 items-center gap-2 px-3 text-sm text-muted-foreground hover:text-foreground"
         >
           <Search className="w-4 h-4" />
           <span>Search…</span>
           <kbd className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-muted">⌘K</kbd>
-        </button>
-        <button onClick={onSearch} aria-label="Search" className="sm:hidden p-2 rounded-xl bg-card border border-border">
+        </Button>
+        <Button variant="outline" size="icon" onClick={onSearch} aria-label="Search" className="sm:hidden p-2 rounded-xl bg-card border border-border">
           <Search className="w-4 h-4" />
-        </button>
+        </Button>
         {extra}
-        <Button onClick={onNew} className="rounded-xl gap-1.5">
+        <Button onClick={onNew} className="rounded-lg gap-1.5">
           <Plus className="w-4 h-4" /> New
         </Button>
         {user && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button aria-label="Open account menu" className="rounded-full ring-1 ring-border hover:ring-primary/40 transition-soft">
+              <Button variant="ghost" size="icon" aria-label="Open account menu" className="rounded-full ring-1 ring-border hover:ring-primary/40 transition-soft">
                 <Avatar className="h-9 w-9">
                   {avatar && <AvatarImage src={avatar} alt={name} />}
                   <AvatarFallback>{initial}</AvatarFallback>
                 </Avatar>
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rounded-xl">
               <DropdownMenuLabel className="font-normal">

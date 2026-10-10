@@ -109,23 +109,19 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
   ];
 
   return (
-    <div className="animate-fade-in space-y-6">
-      <div>
-        <h2 className="font-serif text-3xl">{greet}, {name}.</h2>
-        <p className="text-sm text-muted-foreground mt-1">Here's a calm look at your day.</p>
-      </div>
+    <div className="animate-fade-in space-y-7">
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {cards.map((c, i) => {
           const Icon = c.icon;
           return (
-            <div key={i} className="rounded-2xl border border-border bg-card p-5 shadow-soft flex items-center gap-4">
-              <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center", c.tint)}>
+            <div key={i} className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-soft flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className={cn("w-10 h-10 shrink-0 rounded-lg flex items-center justify-center", c.tint)}>
                 <Icon className="w-5 h-5 text-foreground/70" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">{c.label}</p>
-                <p className="font-serif text-3xl leading-tight">{c.value}</p>
+                <p className="font-serif text-3xl leading-tight tabular-nums">{c.value}</p>
               </div>
             </div>
           );
@@ -174,23 +170,23 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
         <HabitsRow trackers={trackers} setTrackers={setTrackers} onOpen={() => onJump("tracker")} />
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-2">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <div className="border-t border-border pt-5 xl:col-span-2">
           <h3 className="font-serif text-lg mb-3">Quick add task</h3>
           <div className="flex gap-2">
             <Input value={quick} onChange={e => setQuick(e.target.value)} onKeyDown={e => e.key === "Enter" && addQuick()} placeholder="What needs doing? Press Enter…" className="rounded-xl" />
             <Button onClick={addQuick} className="rounded-xl gap-1.5"><Plus className="w-4 h-4" />Add</Button>
           </div>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="border-t border-border pt-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-serif text-lg flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-primary" />This week</h3>
             <span className="text-xs text-muted-foreground">{completedThisWeek} done</span>
           </div>
-          <div className="flex items-end gap-1.5 h-16">
+          <div className="flex items-end gap-2 h-20">
             {last7.map(d => (
-              <div key={d.d} className="flex-1 flex flex-col items-center gap-1">
-                <div className="w-full bg-muted rounded-md relative" style={{ height: "100%" }}>
+              <div key={d.d} className="flex-1 h-full flex flex-col items-center gap-1">
+                <div className="w-full flex-1 bg-muted rounded-md relative" style={{ height: "100%" }}>
                   <div className="absolute bottom-0 left-0 right-0 bg-primary rounded-md transition-all duration-500"
                     style={{ height: `${(d.count / max7) * 100}%` }} />
                 </div>
@@ -201,8 +197,8 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <div className="border-t border-border pt-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-serif text-lg flex items-center gap-2"><CalendarDays className="w-4 h-4" />Upcoming</h3>
             <button onClick={() => onJump("tasks")} className="text-xs text-muted-foreground hover:text-foreground">All tasks</button>
@@ -232,7 +228,7 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
         </div>
 
         <div className="space-y-5">
-          <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="border-t border-border pt-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-serif text-lg">Recent notes</h3>
               <button onClick={() => onJump("notes")} className="text-xs text-muted-foreground hover:text-foreground">See all</button>
@@ -251,7 +247,7 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
             )}
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="border-t border-border pt-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-serif text-lg">Active projects</h3>
               <button onClick={() => onJump("projects")} className="text-xs text-muted-foreground hover:text-foreground">See all</button>
@@ -300,12 +296,12 @@ function HabitsRow({ trackers, setTrackers, onOpen }: {
     }));
   };
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="border-t border-border pt-5">
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-serif text-lg flex items-center gap-2"><Flame className="w-4 h-4 text-primary" />Today's habits</h3>
         <button onClick={onOpen} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">Open <ArrowRight className="w-3 h-3" /></button>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-2">
         {trackers.slice(0, 6).map(tr => {
           const e = tr.entries[today];
           if (tr.kind === "count") {
@@ -386,7 +382,7 @@ function MasterplanToday({ masterplan, setMasterplan, onOpen, onStartFocus }: {
   };
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="border-t border-border pt-5">
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-serif text-lg flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
@@ -400,7 +396,7 @@ function MasterplanToday({ masterplan, setMasterplan, onOpen, onStartFocus }: {
       {activeToday.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing scheduled in your masterplan today. <button onClick={onOpen} className="underline hover:text-foreground">Add a track →</button></p>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
           {activeToday.map(({ task, planned, logged }) => {
             const met = logged >= planned;
             const pct = Math.min(100, (logged / Math.max(planned, 0.25)) * 100);

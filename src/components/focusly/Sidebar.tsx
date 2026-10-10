@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useRef, useState } from "react";
 import { useVaultMove } from "@/lib/vaultMove";
 import { sections, moreSections, SectionId } from "@/lib/sections";
@@ -47,39 +48,40 @@ export function Sidebar({ active, onChange }: Props) {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-[220px] flex-col bg-sidebar border-r border-sidebar-border p-5 z-30">
-        <div className="flex items-center gap-2 mb-10 px-2">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-soft">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-[240px] flex-col bg-sidebar border-r border-sidebar-border p-4 z-30">
+        <div className="flex items-center gap-3 mb-6 px-2 shrink-0">
+          <div className="w-9 h-9 shrink-0 rounded-lg bg-primary flex items-center justify-center shadow-soft">
             <Sparkles className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="font-serif text-xl leading-none">Focusly Achieve</h1>
+            <h1 className="font-serif text-lg leading-tight">Focusly Achieve</h1>
             <p className="text-[11px] text-muted-foreground mt-0.5">your calm space</p>
           </div>
         </div>
-        <nav className="flex flex-col gap-1">
+        <nav aria-label="Main navigation" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto scrollbar-thin pr-1 pb-4">
           {sections.map((s) => {
             const Icon = s.icon;
             const isActive = active === s.id;
             const isVault = s.id === "vault";
             return (
-              <button
+              <Button variant="ghost"
                 key={s.id}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => navClick(s.id, onChange)}
                 onDragOver={isVault ? (e) => { e.preventDefault(); setDragOverVault(true); } : undefined}
                 onDragLeave={isVault ? () => setDragOverVault(false) : undefined}
                 onDrop={isVault ? (e) => { e.preventDefault(); setDragOverVault(false); dropPending(); } : undefined}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium duration-150 ease-in-out transition-all",
+                  "h-auto justify-start whitespace-normal flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium duration-150 ease-in-out transition-all",
                   isActive
-                    ? "bg-[hsl(var(--nav-active-bg))] text-[hsl(var(--nav-active-fg))]"
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
                   isVault && dragOverVault && "ring-2 ring-primary bg-sidebar-accent/60 text-sidebar-foreground",
                 )}
               >
                 <Icon className="w-4 h-4" />
                 {s.label}
-              </button>
+              </Button>
             );
           })}
 
@@ -94,56 +96,56 @@ export function Sidebar({ active, onChange }: Props) {
                 const Icon = s.icon;
                 const isActive = active === s.id;
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={s.id}
                     onClick={() => navClick(s.id, onChange)}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium duration-150 ease-in-out transition-all",
+                      "h-auto justify-start whitespace-normal flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium duration-150 ease-in-out transition-all",
                       isActive
-                        ? "bg-[hsl(var(--nav-active-bg))] text-[hsl(var(--nav-active-fg))]"
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
                         : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
                     )}
                   >
                     <Icon className="w-4 h-4" />
                     {s.label}
-                  </button>
+                  </Button>
                 );
               })}
             </CollapsibleContent>
           </Collapsible>
         </nav>
-        <div className="mt-auto space-y-2">
+        <div className="shrink-0 space-y-2 pt-3 border-t border-sidebar-border">
           <div className="flex items-center gap-1 px-1">
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={() => { unlockAudio(); playTick(); toggle(); }} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Toggle theme">
+                <Button variant="ghost" onClick={() => { unlockAudio(); playTick(); toggle(); }} size="icon" className="h-9 w-9 p-2 rounded-lg hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Toggle theme">
                   {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top">{theme === "dark" ? "Light mode" : "Dark mode"}</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={() => { unlockAudio(); playTick(); exportAll(); }} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Export backup">
+                <Button variant="ghost" onClick={() => { unlockAudio(); playTick(); exportAll(); }} size="icon" className="h-9 w-9 p-2 rounded-lg hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Export backup">
                   <Download className="w-4 h-4" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top">Export full backup (.json)</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={() => { unlockAudio(); playTick(); onImportClick(); }} className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Import backup">
+                <Button variant="ghost" onClick={() => { unlockAudio(); playTick(); onImportClick(); }} size="icon" className="h-9 w-9 p-2 rounded-lg hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Import backup">
                   <Upload className="w-4 h-4" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top">Restore from backup</TooltipContent>
             </Tooltip>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
             <Tooltip>
               <TooltipTrigger asChild>
-                <button className="p-2 rounded-xl hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Shortcuts">
+                <Button variant="ghost" size="icon" className="h-9 w-9 p-2 rounded-lg hover:bg-sidebar-accent/60 transition-all duration-150 text-sidebar-foreground/80" aria-label="Shortcuts">
                   <Keyboard className="w-4 h-4" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" className="text-xs">
                 <div className="space-y-1">
@@ -164,22 +166,23 @@ export function Sidebar({ active, onChange }: Props) {
       </aside>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-sidebar border-t border-sidebar-border z-30 flex justify-around py-2 px-1">
-        {sections.map((s) => {
+      <nav aria-label="Main navigation" className="md:hidden fixed bottom-0 inset-x-0 bg-sidebar border-t border-sidebar-border z-30 flex gap-1 overflow-x-auto scrollbar-thin pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2">
+        {[...sections, ...moreSections].map((s) => {
           const Icon = s.icon;
           const isActive = active === s.id;
           return (
-            <button
+            <Button variant="ghost"
               key={s.id}
+              aria-current={isActive ? "page" : undefined}
               onClick={() => navClick(s.id, onChange)}
               className={cn(
-                "flex flex-col items-center gap-0.5 flex-1 py-1.5 rounded-xl transition-all duration-150",
+                "h-auto min-w-[64px] shrink-0 px-2 flex flex-col items-center gap-1 py-2 rounded-lg transition-all duration-150",
                 isActive ? "text-primary" : "text-muted-foreground"
               )}
             >
               <Icon className="w-5 h-5" />
               <span className="text-[10px] font-medium">{s.label}</span>
-            </button>
+            </Button>
           );
         })}
       </nav>
