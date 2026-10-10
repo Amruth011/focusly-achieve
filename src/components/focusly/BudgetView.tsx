@@ -510,11 +510,11 @@ export function BudgetView({ newTick }: { newTick: number }) {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-border p-4 sm:p-5 bg-card">
                 <p className="text-[11px] text-muted-foreground">You owe (debit)</p>
-                <p className="font-serif text-2xl text-amber-600 dark:text-amber-400">{cur$}{stats.owe.toFixed(0)}</p>
+                <p className="font-serif text-2xl text-warning-foreground break-all tabular-nums">{cur$}{stats.owe.toFixed(0)}</p>
               </div>
               <div className="rounded-2xl border border-border p-4 sm:p-5 bg-card">
                 <p className="text-[11px] text-muted-foreground">Owed to you (credit)</p>
-                <p className="font-serif text-2xl text-blue-600 dark:text-blue-400">{cur$}{stats.owed.toFixed(0)}</p>
+                <p className="font-serif text-2xl text-info-foreground break-all tabular-nums">{cur$}{stats.owed.toFixed(0)}</p>
               </div>
             </div>
             {loans.length === 0 ? (
@@ -530,12 +530,12 @@ export function BudgetView({ newTick }: { newTick: number }) {
                         <div className="text-sm break-words"><span className="font-medium">{e.counterparty || "—"}</span>{e.note ? <span className="text-muted-foreground"> · {e.note}</span> : null}</div>
                         <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{meta.label} · {new Date(e.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{e.settled ? ` · settled ${e.settledDate ?? ""}` : ""}</div>
                       </div>
-                      <div className={cn("font-medium tabular-nums ml-auto break-all", e.settled && "line-through opacity-60", e.kind === "borrowed" ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400")}>{cur$}{e.amount.toFixed(0)}</div>
+                      <div className={cn("font-medium tabular-nums ml-auto break-all", e.settled && "line-through opacity-60", e.kind === "borrowed" ? "text-warning-foreground" : "text-info-foreground")}>{cur$}{e.amount.toFixed(0)}</div>
                       <button onClick={() => toggleSettled(e.id)} className={cn("text-[11px] px-2.5 py-1 rounded-lg transition-soft", e.settled ? "bg-priority-low/30" : "bg-muted hover:bg-muted/70")}>{e.settled ? "Reopen" : "Mark paid"}</button>
                       <Button variant="ghost" size="icon" onClick={() => openEdit(e)} className="h-7 w-7 text-muted-foreground hover:text-foreground" aria-label={`Edit ${e.counterparty || "loan"} entry`}>
                         <Pencil className="w-3.5 h-3.5" />
                       </Button>
-                      <button onClick={() => remove(e.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button>
+                      <Button variant="ghost" size="icon" onClick={() => remove(e.id)} aria-label={`Delete ${e.counterparty || "loan"} entry`} className="h-7 w-7 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   );
                 })}
@@ -550,7 +550,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
         <DialogContent className="rounded-2xl">
           <DialogHeader><DialogTitle className="font-serif">{editingId ? "Edit entry" : "New entry"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
               {(Object.keys(KIND_META) as BudgetKind[]).map(k => (
                 <button key={k} onClick={() => setKind(k)} className={cn(
                   "px-1 py-2 rounded-xl text-[11px] border transition-soft flex flex-col items-center gap-0.5",

@@ -419,7 +419,8 @@ function TrackerCard({
       {/* 14-day strip */}
       <div className="mt-4">
         <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Last 14 days</div>
-        <div className="grid gap-1.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}>
+        <div className="overflow-x-auto scrollbar-thin pb-2">
+        <div className="grid min-w-[460px] gap-1.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}>
           {last14.map((d) => {
             const entry = tracker.entries[d.date];
             const fullLabel = new Date(d.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -491,6 +492,7 @@ function TrackerCard({
               </Popover>
             );
           })}
+        </div>
         </div>
       </div>
     </div>
