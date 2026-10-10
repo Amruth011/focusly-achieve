@@ -28,6 +28,7 @@ import { VaultView } from "@/components/focusly/VaultView";
 import { WidgetsView } from "@/components/focusly/WidgetsView";
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { playPop, unlockAudio } from "@/lib/sounds";
 
@@ -101,8 +102,8 @@ const Index = () => {
       <VaultProvider>
       <div className="min-h-screen bg-background text-foreground">
         <Sidebar active={section} onChange={setSection} />
-        <main className="md:pl-[220px] pb-24 md:pb-8">
-          <div className="max-w-7xl mx-auto px-5 md:px-10 pt-8">
+        <main className="md:pl-[240px] pb-32 md:pb-12">
+          <div className="workspace-content max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 lg:pt-9">
             <TopBar title={sectionTitles[section]} onNew={handleNew} onSearch={() => setSearchOpen(true)} extra={<NotificationBell />} />
             {section !== "home" && <StatsBar />}
             {section !== "home" && <QuoteBanner />}
@@ -137,14 +138,15 @@ const Index = () => {
           </div>
         </main>
         {section !== "home" && section !== "focus" && section !== "widgets" && (
-          <button
+          <Button
+            size="icon"
             onClick={() => { unlockAudio(); playPop(); handleNew(); }}
             aria-label={`New in ${sectionTitles[section]}`}
             title={`New in ${sectionTitles[section]} (N)`}
             className="fixed bottom-44 md:bottom-24 right-5 z-40 w-14 h-14 rounded-full bg-foreground text-background shadow-soft hover:shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center"
           >
             <Plus className="w-6 h-6" />
-          </button>
+          </Button>
         )}
         <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} onJump={setSection} />
         <QuickCapture open={quickOpen} onOpenChange={setQuickOpen} />

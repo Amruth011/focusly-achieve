@@ -27,13 +27,13 @@ export function EmptyState({ message, variant = "generic", hint }: Props) {
   const sub = hint ?? preset.hint;
 
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center animate-fade-in">
+    <div className="flex flex-col items-center justify-center py-12 text-center animate-fade-in">
       <div
-        className="relative w-24 h-24 mb-5 rounded-3xl flex items-center justify-center shadow-soft"
+        className="relative w-16 h-16 mb-4 rounded-xl flex items-center justify-center"
         style={{ background: `linear-gradient(135deg, ${preset.tint}, hsl(var(--accent) / 0.6))` }}
       >
-        <Icon className="w-10 h-10 text-foreground/70" strokeWidth={1.5} />
-        <Sparkles className="absolute -top-1.5 -right-1.5 w-4 h-4 text-foreground/40 animate-pulse" />
+        <Icon className="w-7 h-7 text-foreground/70" strokeWidth={1.5} />
+        <Sparkles className="absolute -top-1.5 -right-1.5 w-4 h-4 text-foreground/40 " />
       </div>
       <p className="font-serif text-lg text-foreground/90">{title}</p>
       <p className="text-sm text-muted-foreground mt-1 max-w-xs">{sub}</p>
