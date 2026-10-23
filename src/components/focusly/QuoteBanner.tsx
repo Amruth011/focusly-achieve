@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Quote } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const quotes: { text: string; author: string }[] = [
   { text: "The best way to predict the future is to invent it.", author: "Alan Kay" },
@@ -37,20 +38,20 @@ export function QuoteBanner() {
   const q = quotes[i];
 
   return (
-    <button
+    <Button variant="ghost"
       onClick={() => setI((prev) => (prev + 1) % quotes.length)}
-      className="group w-full text-left mb-8 rounded-2xl border border-border bg-gradient-to-br from-accent/40 via-card to-secondary/40 p-5 md:p-6 transition-soft hover:shadow-md"
+      className="group h-auto w-full justify-start whitespace-normal text-left mb-6 rounded-lg border-l-2 border-primary bg-accent/40 p-4 md:p-5 transition-soft"
       aria-label="Next quote"
     >
       <div key={i} className="flex gap-4 items-start animate-fade-in">
         <Quote className="w-6 h-6 shrink-0 text-primary mt-1" />
         <div>
-          <p className="font-serif text-lg md:text-xl leading-snug text-foreground">
+          <p className="font-serif text-base leading-relaxed text-foreground">
             “{q.text}”
           </p>
           <p className="mt-2 text-sm text-muted-foreground">— {q.author}</p>
         </div>
       </div>
-    </button>
+    </Button>
   );
 }

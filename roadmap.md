@@ -1,4 +1,4 @@
 # UI polish
-- [ ] Refine shared colors, typography, cards, and dialogs.
-- [ ] Improve navigation, screen spacing, and budget card visibility.
-- [ ] Verify presentation and existing budget controls.
+- [x] Refine shared colors, typography, cards, and dialogs.
+- [x] Improve navigation, screen spacing, and budget card visibility.
+- [x] Verify presentation with sample data in both themes and run existing budget tests (7 passed).
