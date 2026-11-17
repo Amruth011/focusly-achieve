@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { renderMarkdown } from "@/lib/markdown";
+import { toast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 const CATS: { id: DailyLogCategory; label: string; chip: string }[] = [
@@ -60,7 +62,12 @@ export function DailyLogView({ newTick }: { newTick: number }) {
     }
     setOpen(false);
   };
-  const remove = (id: string) => { unlockAudio(); playSwipe(); setDailyLogs(dailyLogs.filter(d => d.id !== id)); };
+  const remove = (id: string) => {
+    unlockAudio(); playSwipe();
+    const item = dailyLogs.find(d => d.id === id);
+    setDailyLogs(dailyLogs.filter(d => d.id !== id));
+    if (item) toast({ title: "Entry deleted", action: <ToastAction altText="Undo" onClick={() => setDailyLogs(ls => [item, ...ls.filter(l => l.id !== id)])}>Undo</ToastAction> });
+  };
   const edit = (d: DailyLog) => {
     setEditId(d.id); setDDate(d.date); setDCat(d.category);
     setDTitle(d.title); setDBody(d.body); setDTags((d.tags || []).join(", "));
