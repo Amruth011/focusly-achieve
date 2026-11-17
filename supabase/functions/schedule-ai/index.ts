@@ -27,6 +27,8 @@ Deno.serve(async (req) => {
       masterplanDate,
       dateLabel,
       currentSection,
+      budgetCategories = [],
+      todayISO,
     } = await req.json();
 
     if (typeof prompt !== "string" || !prompt.trim()) {
@@ -95,6 +97,12 @@ NOTES:
 GOALS (long-term aspirations with a target + deadline):
 - "add_goal"         → required: name. optional: target (string e.g. "42km", "12 books"), deadline (YYYY-MM-DD), why (motivation), category, link, priority (boolean)
 - "delete_goal"      → required: id
+BUDGET (money):
+- "add_budget_entry" → required: amount (number), entryKind ("expense"|"income"|"savings"|"borrowed"|"lent"), category, date (YYYY-MM-DD). optional: note (what it was for, e.g. "snacks"), counterparty (person name for borrowed/lent)
+  Pick category from Budget categories list (closest match: snacks/lunch/chai→Food, petrol/bus/auto/travel→Transport). Default entryKind=expense. "received/got/salary"→income.
+  One spoken sentence with several amounts MUST produce one add_budget_entry per amount. A date said once applies to every amount after it until another date is said.
+NAVIGATION:
+- "navigate" → required: section, one of: home, tasks, focus, daily, trackers, schedule, tracker, notes, projects, wishlist, keynotes, budget, widgets. Use when user says open/go to/show/take me to. Can be combined with other actions.
 KEY NOTES:
 - "add_keynote"      → required: title, text
 - "delete_keynote"   → required: id
@@ -115,7 +123,9 @@ Rules:
 - Do not repeat an existing task/project/tracker with the same title; prefer dedupe or no-op.
 ${sectionHint}
 
-Current date: ${dateLabel ?? "today"}.
+Current date: ${dateLabel ?? "today"} (ISO ${todayISO ?? "unknown"}). Resolve "17th", "yesterday", "17 November" to exact YYYY-MM-DD in the current year unless a year is said.
+
+Budget categories: ${(budgetCategories as string[]).join(", ") || "Food, Transport, Bills, Shopping, Entertainment, Health, Other"}
 
 Schedule today:
 ${existing}
@@ -181,6 +191,7 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                       "add_note","delete_note",
                       "add_goal","delete_goal",
                       "add_keynote","delete_keynote",
+                      "add_budget_entry","navigate",
                     ] },
                     id: { type: "string" },
                     projectId: { type: "string" },
@@ -228,6 +239,10 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                     date: { type: "string" },
                     scheduled: { type: "number" },
                     confirmDeleteProject: { type: "boolean" },
+                    amount: { type: "number" },
+                    entryKind: { type: "string", enum: ["expense","income","savings","borrowed","lent"] },
+                    counterparty: { type: "string" },
+                    section: { type: "string" },
                   },
                   required: ["action"],
                 },
