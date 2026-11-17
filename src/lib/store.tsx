@@ -5,6 +5,7 @@ import { normalizeCurrency } from "./utils";
 import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, ScheduleStore, MasterplanState, BudgetState, VaultItem } from "./types";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
+import { toast } from "@/hooks/use-toast";
 
 interface Store {
   tasks: Task[]; setTasks: (t: Task[]) => void;
@@ -186,6 +187,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saving = useRef(false);
   const saveQueued = useRef(false);
+  const failCount = useRef(0);
   // Last state that we know is on the server. Diffs against this decide what
   // actually gets uploaded, so untouched columns are never overwritten.
   const savedRef = useRef<Record<SyncColumn, any>>({
@@ -288,7 +290,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       if (error) {
         console.error("Save failed", error);
+        failCount.current++;
+        if (failCount.current === 1 || failCount.current % 5 === 0) {
+          toast({ title: "Couldn't save your changes", description: "Retrying automatically — keep this tab open." });
+        }
+        setTimeout(() => setVault((v) => [...v]), Math.min(30_000, 2000 * failCount.current));
       } else {
+        if (failCount.current > 0) toast({ title: "All changes saved" });
+        failCount.current = 0;
         Object.assign(savedRef.current, snapshot);
       }
       if (saveQueued.current) {
@@ -375,6 +384,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearInterval(poll);
     };
   }, [user?.id]);
+
+  // Warn before closing the tab while changes are still unsaved.
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!hydrated.current) return;
+      const dirty = SYNC_COLUMNS.some((c) => !jsonEqual(stateRef.current[c], savedRef.current[c]));
+      if (dirty) { e.preventDefault(); e.returnValue = ""; }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
 
   return (
     <Ctx.Provider value={{ tasks, setTasks, notes, setNotes, projects, setProjects, wishes, setWishes, keyNotes, setKeyNotes, dailyLogs, setDailyLogs, trackers, setTrackers, schedule, setSchedule, masterplan, setMasterplan, budget, setBudget, vault, setVault, loading }}>

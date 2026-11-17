@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { playDing, playTick, playSwipe, unlockAudio } from "@/lib/sounds";
 
 const statusBadge: Record<ProjectStatus, string> = {
@@ -48,6 +50,13 @@ export function ProjectsView({ newTick }: { newTick: number }) {
 
   const remove = (id: string) => {
     unlockAudio(); playSwipe();
+    const proj = projects.find(p => p.id === id);
+    const removedTasks = tasks.filter(t => t.projectId === id);
+    if (proj) toast({
+      title: `Deleted "${proj.title}"`,
+      description: removedTasks.length ? `${removedTasks.length} task(s) removed with it.` : undefined,
+      action: <ToastAction altText="Undo" onClick={() => { setProjects(ps => [proj, ...ps.filter(p => p.id !== id)]); setTasks(ts => [...removedTasks, ...ts]); }}>Undo</ToastAction>,
+    });
     setProjects(projects.filter(p => p.id !== id));
     setTasks(tasks.filter(t => t.projectId !== id));
     if (activeProject === id) setActiveProject(null);
@@ -139,7 +148,7 @@ export function ProjectsView({ newTick }: { newTick: number }) {
               <div className="flex justify-end items-center gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-soft">
                 <button onClick={e => { e.stopPropagation(); edit(p); }} aria-label={`Edit project ${p.title}`} className="text-xs text-muted-foreground hover:text-foreground">Edit</button>
                 <MoveToVaultButton draft={{ kind: "project", title: p.title, body: p.description }} remove={() => remove(p.id)} />
-                <button onClick={e => { e.stopPropagation(); remove(p.id); }} aria-label={`Delete project ${p.title}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={e => { e.stopPropagation(); const n = projectTasks(p.id).length; if (n === 0 || window.confirm(`Delete "${p.title}" and its ${n} task(s)?`)) remove(p.id); }} aria-label={`Delete project ${p.title}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}
