@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Wand2, Loader2, Send, X, Sparkles, ArrowRight } from "lucide-react";
+import { Wand2, Loader2, Send, Mic, MicOff, X, Sparkles, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { uid } from "@/lib/storage";
 import {
   ScheduleItem, ScheduleCategory, ScheduleRepeat, Priority,
-  DailyLog, DailyLogCategory, BinaryStatus,
+  DailyLog, DailyLogCategory, BinaryStatus, BudgetEntry, BudgetKind,
   Project, ProjectStatus, Note, WishItem, KeyNote, MasterplanTask, TrackerKind, Subtask,
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
@@ -55,6 +55,7 @@ const ACTION_TO_SECTION: Record<string, SectionId> = {
   add_note: "notes", delete_note: "notes",
   add_goal: "wishlist", delete_goal: "wishlist",
   add_keynote: "keynotes", delete_keynote: "keynotes",
+  add_budget_entry: "budget",
 };
 
 interface Props {
@@ -93,8 +94,10 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     dailyLogs, setDailyLogs, trackers, setTrackers,
     projects, setProjects, notes, setNotes,
     wishes, setWishes, keyNotes, setKeyNotes,
-    masterplan, setMasterplan,
+    masterplan, setMasterplan, budget, setBudget,
   } = useStore();
+  const [listening, setListening] = useState(false);
+  const recogRef = useRef<any>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -615,6 +618,32 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       });
     }
 
+    // budget
+    let budgetOps = 0;
+    let navTo: SectionId | undefined;
+    const newEntries: BudgetEntry[] = [];
+    for (const a of actions) {
+      if (a.action === "navigate" && a.section && a.section in SECTION_LABEL && a.section !== "vault") navTo = a.section as SectionId;
+      if (a.action !== "add_budget_entry") continue;
+      const amount = Number(a.amount ?? a.value);
+      if (!Number.isFinite(amount) || amount <= 0) continue;
+      const kinds: BudgetKind[] = ["expense", "income", "savings", "borrowed", "lent"];
+      const kind = (kinds.includes(a.entryKind) ? a.entryKind : "expense") as BudgetKind;
+      const want = String(a.category ?? "Other").trim();
+      const category = budget.categories.find(c => c.toLowerCase() === want.toLowerCase()) ?? (want || "Other");
+      const date = typeof a.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : dk;
+      newEntries.push({ id: uid(), date, kind, amount, category, note: a.note ?? a.notes ?? a.title, counterparty: a.counterparty, createdAt: Date.now() });
+      budgetOps++;
+    }
+    if (newEntries.length) {
+      setBudget(b => ({
+        ...b,
+        entries: [...newEntries, ...b.entries],
+        categories: Array.from(new Set([...b.categories, ...newEntries.map(e => e.category)])),
+      }));
+    }
+    if (navTo) onJump?.(navTo);
+
     // Determine primary section for jump button (first action's section)
     const firstAppliedAction = actions.find(a => ACTION_TO_SECTION[a.action]);
     const jumpTo = firstAppliedAction ? ACTION_TO_SECTION[firstAppliedAction.action] : undefined;
@@ -632,7 +661,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       if (t) { nextContext.lastTaskId = t.id; nextContext.lastTaskTitle = t.title; }
     }
 
-    return { added, updated, removed, taskOps, logOps, trackerOps, masterplanOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo, context: nextContext };
+    return { addedBudgetIds: newEntries.map(e => e.id), budgetOps, navTo, added, updated, removed, taskOps, logOps, trackerOps, masterplanOps, projectOps, noteOps, goalOps, keynoteOps, jumpTo, context: nextContext };
   };
 
   const parseSlash = (raw: string): { scope?: SectionId; rest: string } => {
@@ -644,7 +673,35 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     return { scope, rest: m[2] };
   };
 
+  const toggleVoice = () => {
+    if (listening) { recogRef.current?.stop(); return; }
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { toast({ title: "Voice not supported", description: "Try Chrome or Edge, or type your command." }); return; }
+    const r = new SR();
+    r.lang = navigator.language?.startsWith("en") ? navigator.language : "en-IN";
+    r.interimResults = true; r.continuous = true;
+    const base = prompt ? prompt.trim() + " " : "";
+    r.onresult = (e: any) => {
+      let t = "";
+      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      setPrompt(base + t);
+    };
+    r.onerror = (e: any) => { if (e.error !== "no-speech" && e.error !== "aborted") toast({ title: "Microphone problem", description: e.error === "not-allowed" ? "Allow microphone access to use voice." : String(e.error) }); };
+    r.onend = () => setListening(false);
+    recogRef.current = r;
+    unlockAudio(); r.start(); setListening(true);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && (e.key === "v" || e.key === "V")) { e.preventDefault(); setOpen(true); toggleVoice(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const ask = async () => {
+    if (listening) recogRef.current?.stop();
     const raw = prompt.trim();
     if (!raw) return;
     const { scope, rest } = parseSlash(raw);
@@ -695,6 +752,8 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
             ...(inferredProject ? { lastProjectId: inferredProject.id, lastProjectName: inferredProject.title } : {}),
           },
           masterplanDate: dk,
+          budgetCategories: budget.categories,
+          todayISO: dk,
           dateLabel: new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
         },
       });
@@ -706,8 +765,9 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       // Snapshot state BEFORE applying so we can offer a one-click Undo.
       const snapshot = {
         tasks, projects, notes, wishes, keyNotes,
-        dailyLogs, trackers, schedule, masterplan,
+        dailyLogs, trackers, schedule, masterplan, budget,
       };
+      let result: ReturnType<typeof applyActions>;
       const restore = () => {
         setTasks(snapshot.tasks);
         setProjects(snapshot.projects);
@@ -718,14 +778,16 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         setTrackers(snapshot.trackers);
         setSchedule(snapshot.schedule);
         setMasterplan(snapshot.masterplan);
+        const added = new Set((result.addedBudgetIds ?? []) as string[]);
+        setBudget(b => ({ ...b, entries: b.entries.filter(e => !added.has(e.id)) }));
       };
 
-      const result = applyActions(actions);
+      result = applyActions(actions);
       if (result.context?.lastProjectId || result.context?.lastTaskId) {
         setAgentContext(prev => ({ ...prev, ...result.context }));
       }
       const totalApplied = result.added + result.updated + result.removed + result.taskOps + result.logOps + result.trackerOps + result.masterplanOps
-        + result.projectOps + result.noteOps + result.goalOps + result.keynoteOps;
+        + result.projectOps + result.noteOps + result.goalOps + result.keynoteOps + result.budgetOps + (result.navTo ? 1 : 0);
       const parts = [
         result.added && `+${result.added} scheduled`,
         result.updated && `${result.updated} updated`,
@@ -738,6 +800,8 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
         result.logOps && `${result.logOps} log ops`,
         result.trackerOps && `${result.trackerOps} tracker ops`,
         result.masterplanOps && `${result.masterplanOps} masterplan ops`,
+        result.budgetOps && `${result.budgetOps} budget entries`,
+        result.navTo && `opened ${SECTION_LABEL[result.navTo]}`,
       ].filter(Boolean).join(" · ");
       const summary = totalApplied === 0
         ? (actions.length > 0
@@ -894,11 +958,21 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           <Textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
-            placeholder="Try /masterplan, /tasks, /projects, /notes, /goals…"
+            placeholder={listening ? "Listening… speak, then press send" : "Type or tap the mic: “spent 100 on food, 80 on travel on 17th”"}
             rows={2}
             className="rounded-xl resize-none min-h-[42px]"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }}
           />
+          <Button
+            size="icon"
+            variant={listening ? "destructive" : "outline"}
+            className={cn("rounded-xl shrink-0", listening && "animate-pulse")}
+            onClick={toggleVoice}
+            aria-label={listening ? "Stop voice input" : "Speak a command (Alt+V)"}
+            title={listening ? "Stop listening" : "Speak (Alt+V)"}
+          >
+            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </Button>
           <Button size="icon" className="rounded-xl shrink-0" onClick={ask} disabled={loading || !prompt.trim()}>
             <Send className="w-4 h-4" />
           </Button>
