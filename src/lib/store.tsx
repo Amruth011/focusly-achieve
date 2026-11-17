@@ -8,12 +8,12 @@ import { useAuth } from "./auth";
 import { toast } from "@/hooks/use-toast";
 
 interface Store {
-  tasks: Task[]; setTasks: (t: Task[]) => void;
+  tasks: Task[]; setTasks: (t: Task[] | ((p: Task[]) => Task[])) => void;
   notes: Note[]; setNotes: (n: Note[]) => void;
-  projects: Project[]; setProjects: (p: Project[]) => void;
+  projects: Project[]; setProjects: (p: Project[] | ((x: Project[]) => Project[])) => void;
   wishes: WishItem[]; setWishes: (w: WishItem[]) => void;
   keyNotes: KeyNote[]; setKeyNotes: (k: KeyNote[]) => void;
-  dailyLogs: DailyLog[]; setDailyLogs: (d: DailyLog[]) => void;
+  dailyLogs: DailyLog[]; setDailyLogs: (d: DailyLog[] | ((p: DailyLog[]) => DailyLog[])) => void;
   trackers: Tracker[]; setTrackers: (t: Tracker[]) => void;
   schedule: ScheduleStore; setSchedule: (s: ScheduleStore | ((p: ScheduleStore) => ScheduleStore)) => void;
   masterplan: MasterplanState; setMasterplan: (m: MasterplanState | ((p: MasterplanState) => MasterplanState)) => void;
