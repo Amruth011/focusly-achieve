@@ -107,8 +107,10 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       }
       if (e.key === "Escape" && open) setOpen(false);
     };
+    const onVoice = () => { setOpen(true); toggleVoice(); };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("focusly:voice", onVoice);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("focusly:voice", onVoice); };
   }, [open]);
 
   useEffect(() => {

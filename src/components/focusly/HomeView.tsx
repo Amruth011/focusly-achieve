@@ -5,7 +5,7 @@ import { SectionId } from "@/lib/sections";
 import { useAuth } from "@/lib/auth";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ListTodo, AlertTriangle, FolderKanban, Plus, Flame, CalendarDays, CheckCircle2, ArrowRight, Check, Circle, CircleDashed, Minus, Play, Sparkles } from "lucide-react";
+import { ListTodo, AlertTriangle, FolderKanban, Plus, Flame, CalendarDays, CheckCircle2, ArrowRight, Check, Circle, CircleDashed, Minus, Play, Sparkles, Mic, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { setFocusTarget } from "@/lib/focusTarget";
@@ -28,7 +28,7 @@ function computeStreak(completedDays: Set<string>): number {
 }
 
 export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
-  const { tasks, setTasks, notes, projects, trackers, setTrackers, masterplan, setMasterplan } = useStore();
+  const { tasks, setTasks, notes, projects, trackers, setTrackers, masterplan, setMasterplan, budget, setBudget } = useStore();
   const { user } = useAuth();
   const [quick, setQuick] = useState("");
 
@@ -108,8 +108,66 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
     { icon: Flame, label: "Day streak", value: streak, tint: "bg-secondary/30" },
   ];
 
+  const cur = budget.currency || "₹";
+  const chips = [
+    { label: "Chai / Coffee", amount: 20, category: "Food", emoji: "☕" },
+    { label: "Auto / Travel", amount: 50, category: "Transport", emoji: "🛺" },
+    { label: "Lunch", amount: 120, category: "Food", emoji: "🍱" },
+    { label: "Groceries", amount: 500, category: "Shopping", emoji: "🛒" },
+  ];
+  const logChip = (c: typeof chips[number]) => {
+    const entry = { id: uid(), date: t, kind: "expense" as const, amount: c.amount, category: c.category, note: c.label, createdAt: Date.now() };
+    setBudget(prev => ({ ...prev, entries: [entry, ...prev.entries] }));
+    toast.success(`Added ${cur}${c.amount} · ${c.label}`, {
+      action: { label: "Undo", onClick: () => setBudget(prev => ({ ...prev, entries: prev.entries.filter(e => e.id !== entry.id) })) },
+    });
+  };
+  const rank = (x: typeof tasks[number]) => (x.dueDate && x.dueDate < t ? 0 : 3) + (x.dueDate === t ? 1 : 2) + (x.priority === "high" ? 0 : x.priority === "medium" ? 1 : 2);
+  const nextTask = [...pending].filter(x => !x.projectId || true).sort((a, b) => rank(a) - rank(b))[0];
+
   return (
     <div className="animate-fade-in space-y-7">
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-soft space-y-3">
+          <div className="flex items-center gap-3">
+            <Button size="icon" className="rounded-full w-12 h-12 shrink-0" aria-label="Speak a brain dump" onClick={() => window.dispatchEvent(new CustomEvent("focusly:voice"))}>
+              <Mic className="w-5 h-5" />
+            </Button>
+            <div className="min-w-0">
+              <p className="font-medium">Brain dump</p>
+              <p className="text-xs text-muted-foreground">Tap and say everything — expenses, tasks, reminders. The assistant files it all.</p>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground mb-2">One-tap expenses for today</p>
+            <div className="flex flex-wrap gap-2">
+              {chips.map(c => (
+                <Button key={c.label} size="sm" variant="outline" className="rounded-full" onClick={() => logChip(c)}>
+                  {c.emoji} {cur}{c.amount} {c.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-soft flex flex-col gap-3">
+          <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Target className="w-3.5 h-3.5 text-primary" /> Your #1 priority right now</p>
+          {nextTask ? (
+            <>
+              <p className="font-serif text-xl leading-snug break-words">{nextTask.title}</p>
+              <p className="text-xs text-muted-foreground">{nextTask.dueDate ? (nextTask.dueDate < t ? "Overdue" : nextTask.dueDate === t ? "Due today" : `Due ${nextTask.dueDate}`) : "No due date"} · {nextTask.priority} priority</p>
+              <div className="flex gap-2 mt-auto">
+                <Button size="sm" className="rounded-xl" onClick={() => { setFocusTarget({ title: nextTask.title, minutes: 25, source: "task", refId: nextTask.id } as any); onJump("focus" as SectionId); }}>
+                  <Play className="w-4 h-4" /> Start focus (25m)
+                </Button>
+                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => { setTasks(tasks.map(x => x.id === nextTask.id ? { ...x, status: "done", completedAt: Date.now() } : x)); toast.success("Nice — done!"); }}>
+                  <Check className="w-4 h-4" /> Done
+                </Button>
+              </div>
+            </>
+          ) : <p className="text-sm text-muted-foreground">All clear — nothing pending. Use the brain dump to add something.</p>}
+        </div>
+      </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {cards.map((c, i) => {
