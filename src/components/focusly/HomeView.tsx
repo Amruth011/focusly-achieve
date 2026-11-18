@@ -109,12 +109,16 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
   ];
 
   const cur = budget.currency || "₹";
-  const chips = [
+  const DEFAULT_CHIPS = [
     { label: "Chai / Coffee", amount: 20, category: "Food", emoji: "☕" },
     { label: "Auto / Travel", amount: 50, category: "Transport", emoji: "🛺" },
     { label: "Lunch", amount: 120, category: "Food", emoji: "🍱" },
     { label: "Groceries", amount: 500, category: "Shopping", emoji: "🛒" },
   ];
+  const [chips, setChipsState] = useState<typeof DEFAULT_CHIPS>(() => { try { const v = JSON.parse(localStorage.getItem("focusly:chips") || "null"); return Array.isArray(v) && v.length ? v : DEFAULT_CHIPS; } catch { return DEFAULT_CHIPS; } });
+  const setChips = (c: typeof DEFAULT_CHIPS) => { setChipsState(c); localStorage.setItem("focusly:chips", JSON.stringify(c)); };
+  const [editChips, setEditChips] = useState(false);
+  const catOptions = Array.from(new Set([...(budget.categories || []).map((x: any) => typeof x === "string" ? x : x.name), ...chips.map(c => c.category)])).filter(Boolean);
   const logChip = (c: typeof chips[number]) => {
     const entry = { id: uid(), date: t, kind: "expense" as const, amount: c.amount, category: c.category, note: c.label, createdAt: Date.now() };
     setBudget(prev => ({ ...prev, entries: [entry, ...prev.entries] }));
@@ -140,14 +144,36 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
             </div>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground mb-2">One-tap expenses for today</p>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs text-muted-foreground">One-tap expenses for today</p>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditChips(v => !v)}>{editChips ? "Done" : "Edit"}</Button>
+            </div>
+            {editChips ? (
+              <div className="space-y-2">
+                {chips.map((c, i) => (
+                  <div key={i} className="flex flex-wrap gap-1.5 items-center">
+                    <input className="w-10 rounded-md border border-input bg-background px-1 py-1 text-sm text-center" value={c.emoji} onChange={e => setChips(chips.map((x, j) => j === i ? { ...x, emoji: e.target.value } : x))} aria-label="Emoji" />
+                    <input className="flex-1 min-w-[90px] rounded-md border border-input bg-background px-2 py-1 text-sm" value={c.label} onChange={e => setChips(chips.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} aria-label="Label" />
+                    <input type="number" min={1} className="w-20 rounded-md border border-input bg-background px-2 py-1 text-sm" value={c.amount} onChange={e => setChips(chips.map((x, j) => j === i ? { ...x, amount: Math.max(0, Number(e.target.value) || 0) } : x))} aria-label="Amount" />
+                    <input list="chip-cats" className="w-28 rounded-md border border-input bg-background px-2 py-1 text-sm" value={c.category} onChange={e => setChips(chips.map((x, j) => j === i ? { ...x, category: e.target.value } : x))} aria-label="Category" />
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setChips(chips.filter((_, j) => j !== i))}>Remove</Button>
+                  </div>
+                ))}
+                <datalist id="chip-cats">{catOptions.map(o => <option key={o} value={o} />)}</datalist>
+                <div className="flex gap-2">
+                  {chips.length < 8 && <Button size="sm" variant="outline" className="rounded-full" onClick={() => setChips([...chips, { label: "New", amount: 10, category: catOptions[0] || "Food", emoji: "💸" }])}>+ Add chip</Button>}
+                  <Button size="sm" variant="ghost" className="rounded-full text-xs" onClick={() => setChips(DEFAULT_CHIPS)}>Reset</Button>
+                </div>
+              </div>
+            ) : (
             <div className="flex flex-wrap gap-2">
-              {chips.map(c => (
-                <Button key={c.label} size="sm" variant="outline" className="rounded-full" onClick={() => logChip(c)}>
+              {chips.filter(c => c.amount > 0 && c.label.trim()).map((c, i) => (
+                <Button key={i} size="sm" variant="outline" className="rounded-full" onClick={() => logChip(c)}>
                   {c.emoji} {cur}{c.amount} {c.label}
                 </Button>
               ))}
             </div>
+            )}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-soft flex flex-col gap-3">
