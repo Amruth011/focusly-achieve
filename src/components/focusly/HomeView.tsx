@@ -129,8 +129,39 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
   const rank = (x: typeof tasks[number]) => (x.dueDate && x.dueDate < t ? 0 : 3) + (x.dueDate === t ? 1 : 2) + (x.priority === "high" ? 0 : x.priority === "medium" ? 1 : 2);
   const nextTask = [...pending].filter(x => !x.projectId || true).sort((a, b) => rank(a) - rank(b))[0];
 
+  const [reviewClosed, setReviewClosed] = useState(() => localStorage.getItem("focusly:review") === t);
+  const showReview = new Date().getHours() >= 18 && !reviewClosed;
+  const todayOpen = pending.filter(x => x.dueDate && x.dueDate <= t);
+  const doneToday = tasks.filter(x => x.status === "done" && x.completedAt && new Date(x.completedAt).toDateString() === new Date().toDateString()).length;
+  const spentToday = budget.entries.filter(e => e.date === t && e.kind === "expense").reduce((a, e) => a + e.amount, 0);
+  const closeDay = (move: boolean) => {
+    if (move && todayOpen.length) {
+      const d = new Date(); d.setDate(d.getDate() + 1);
+      const tm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const ids = new Set(todayOpen.map(x => x.id));
+      setTasks(tasks.map(x => ids.has(x.id) ? { ...x, dueDate: tm } : x));
+    }
+    localStorage.setItem("focusly:review", t); setReviewClosed(true);
+    toast.success(move && todayOpen.length ? `Day closed · ${todayOpen.length} moved to tomorrow` : "Day closed — rest well");
+  };
+
   return (
     <div className="animate-fade-in space-y-7">
+      {showReview && (
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-soft space-y-3">
+          <p className="font-medium">🌙 60-second evening review</p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-muted/50 p-2"><p className="font-serif text-xl">{doneToday}</p><p className="text-[11px] text-muted-foreground">Done today</p></div>
+            <div className="rounded-xl bg-muted/50 p-2"><p className="font-serif text-xl">{todayOpen.length}</p><p className="text-[11px] text-muted-foreground">Still open</p></div>
+            <div className="rounded-xl bg-muted/50 p-2"><p className="font-serif text-xl">{cur}{spentToday}</p><p className="text-[11px] text-muted-foreground">Spent today</p></div>
+          </div>
+          {todayOpen.length > 0 && <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-0.5">{todayOpen.slice(0, 4).map(x => <li key={x.id} className="break-words">{x.title}</li>)}{todayOpen.length > 4 && <li>+{todayOpen.length - 4} more</li>}</ul>}
+          <div className="flex flex-wrap gap-2">
+            {todayOpen.length > 0 && <Button size="sm" className="rounded-xl" onClick={() => closeDay(true)}>Move open to tomorrow & close day</Button>}
+            <Button size="sm" variant="outline" className="rounded-xl" onClick={() => closeDay(false)}>Close the day</Button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-soft space-y-3">
