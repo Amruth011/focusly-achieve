@@ -632,7 +632,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
       const want = String(a.category ?? "Other").trim();
       const category = budget.categories.find(c => c.toLowerCase() === want.toLowerCase()) ?? (want || "Other");
       const date = typeof a.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : dk;
-      newEntries.push({ id: uid(), date, kind, amount, category, note: a.note ?? a.notes ?? a.title, counterparty: a.counterparty, createdAt: Date.now() });
+      newEntries.push({ id: uid(), date, kind, amount, category, note: (a.note ?? a.notes ?? a.description ?? a.title ?? "").toString().trim() || undefined, counterparty: a.counterparty, createdAt: Date.now() });
       budgetOps++;
     }
     if (newEntries.length) {

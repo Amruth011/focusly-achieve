@@ -101,6 +101,20 @@ BUDGET (money):
 - "add_budget_entry" → required: amount (number), entryKind ("expense"|"income"|"savings"|"borrowed"|"lent"), category, date (YYYY-MM-DD). optional: note (what it was for, e.g. "snacks"), counterparty (person name for borrowed/lent)
   Pick category from Budget categories list (closest match: snacks/lunch/chai→Food, petrol/bus/auto/travel→Transport). Default entryKind=expense. "received/got/salary"→income.
   One spoken sentence with several amounts MUST produce one add_budget_entry per amount. A date said once applies to every amount after it until another date is said.
+  BUDGET EXTRACTION RULES (follow strictly):
+  1. amount: the number only (no currency). "1.5k"=1500, "2 lakh"=200000.
+  2. category: the CLOSEST existing budget category. Only invent a new one if nothing fits.
+  3. date: YYYY-MM-DD. "today"/no date = today; "yesterday", "last Monday", "15th" resolved from current date.
+  4. note: ALWAYS fill it with the specific item/purpose the user said, in their words (e.g. "snacks", "Uber to airport", "chai with Ravi", "electricity bill"). Never leave note empty when the user described what it was for. Never just repeat the category name if a more specific detail was given. Include extra details (place, person, payment method like UPI/cash/card) in the note.
+  5. entryKind: spent/paid/bought→expense; received/got/salary/refund/credited→income; saved/put aside/invested→savings; "borrowed from X"/"X gave me loan"→borrowed with counterparty X; "lent/gave X loan"/"X borrowed from me"→lent with counterparty X. "returned borrowed money to X" → expense with note "Loan repaid to X".
+  6. Never merge two amounts into one entry; never drop an amount.
+  Examples:
+  "On 17th November spent 100 on food, 15 on snacks and 80 for travelling by auto" →
+    {amount:100,category:"Food",date:"<yr>-11-17",note:"Food"}, {amount:15,category:"Food",date:"<yr>-11-17",note:"Snacks"}, {amount:80,category:"Transport",date:"<yr>-11-17",note:"Travelling by auto"}
+  "yesterday got 25000 salary and paid 1200 electricity bill via UPI" →
+    {amount:25000,entryKind:"income",category:"Salary" or closest,note:"Salary"}, {amount:1200,category:"Bills",note:"Electricity bill (UPI)"}
+  "borrowed 500 from Aman for petrol" → {amount:500,entryKind:"borrowed",counterparty:"Aman",category:"Transport",note:"Petrol"}
+  For budget actions, the message MUST list every entry like "✓ ₹100 · Food · 17 Nov · Snacks" one per line.
 NAVIGATION:
 - "navigate" → required: section, one of: home, tasks, focus, daily, trackers, schedule, tracker, notes, projects, wishlist, keynotes, budget, widgets. Use when user says open/go to/show/take me to. Can be combined with other actions.
 KEY NOTES:
@@ -231,7 +245,7 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                     unit: { type: "string" },
                     status: { type: "string" },
                     notes: { type: "string" },
-                    note: { type: "string" },
+                    note: { type: "string", description: "Specific detail/purpose in the user's words. Required for budget entries when user described the item." },
                     target: { type: "string" },
                     deadline: { type: "string" },
                     why: { type: "string" },
@@ -247,7 +261,7 @@ Masterplan default date for logs/cells: ${masterplanDate ?? "today"}`;
                   required: ["action"],
                 },
               },
-              message: { type: "string", description: "Short friendly confirmation." },
+              message: { type: "string", description: "Confirmation that itemizes every action with its key details (amount, category, date, note for budget)." },
             },
             required: ["actions", "message"],
           },
