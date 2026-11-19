@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/storage";
 import { SectionId } from "@/lib/sections";
@@ -13,6 +13,7 @@ import type { Tracker, TrackerEntry, MasterplanState, MasterplanTask } from "@/l
 
 const dayStr = (d: Date) => d.toISOString().slice(0, 10);
 const todayStr = () => dayStr(new Date());
+const localDayStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
 function computeStreak(completedDays: Set<string>): number {
@@ -31,6 +32,13 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
   const { tasks, setTasks, notes, projects, trackers, setTrackers, masterplan, setMasterplan, budget, setBudget } = useStore();
   const { user } = useAuth();
   const [quick, setQuick] = useState("");
+  const [clockNow, setClockNow] = useState(() => new Date());
+  const [reviewClosedFor, setReviewClosedFor] = useState(() => localStorage.getItem("focusly:review"));
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const t = todayStr();
   const pending = tasks.filter(x => x.status !== "done");
@@ -129,19 +137,19 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
   const rank = (x: typeof tasks[number]) => (x.dueDate && x.dueDate < t ? 0 : 3) + (x.dueDate === t ? 1 : 2) + (x.priority === "high" ? 0 : x.priority === "medium" ? 1 : 2);
   const nextTask = [...pending].filter(x => !x.projectId || true).sort((a, b) => rank(a) - rank(b))[0];
 
-  const [reviewClosed, setReviewClosed] = useState(() => localStorage.getItem("focusly:review") === t);
-  const showReview = new Date().getHours() >= 18 && !reviewClosed;
-  const todayOpen = pending.filter(x => x.dueDate && x.dueDate <= t);
-  const doneToday = tasks.filter(x => x.status === "done" && x.completedAt && new Date(x.completedAt).toDateString() === new Date().toDateString()).length;
-  const spentToday = budget.entries.filter(e => e.date === t && e.kind === "expense").reduce((a, e) => a + e.amount, 0);
+  const reviewDate = localDayStr(clockNow);
+  const showReview = clockNow.getHours() >= 18 && reviewClosedFor !== reviewDate;
+  const todayOpen = pending.filter(x => x.dueDate && x.dueDate <= reviewDate);
+  const doneToday = tasks.filter(x => x.status === "done" && x.completedAt && localDayStr(new Date(x.completedAt)) === reviewDate).length;
+  const spentToday = budget.entries.filter(e => e.date === reviewDate && e.kind === "expense").reduce((a, e) => a + e.amount, 0);
   const closeDay = (move: boolean) => {
     if (move && todayOpen.length) {
-      const d = new Date(); d.setDate(d.getDate() + 1);
-      const tm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const tm = localDayStr(addDays(clockNow, 1));
       const ids = new Set(todayOpen.map(x => x.id));
       setTasks(tasks.map(x => ids.has(x.id) ? { ...x, dueDate: tm } : x));
     }
-    localStorage.setItem("focusly:review", t); setReviewClosed(true);
+    localStorage.setItem("focusly:review", reviewDate);
+    setReviewClosedFor(reviewDate);
     toast.success(move && todayOpen.length ? `Day closed · ${todayOpen.length} moved to tomorrow` : "Day closed — rest well");
   };
 

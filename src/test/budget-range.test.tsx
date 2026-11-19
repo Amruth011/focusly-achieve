@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 
 const store = vi.hoisted(() => ({
@@ -34,6 +34,11 @@ beforeEach(() => {
   (Element.prototype as any).hasPointerCapture = vi.fn(() => false);
   (Element.prototype as any).setPointerCapture = vi.fn();
   (Element.prototype as any).releasePointerCapture = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
 });
 
 const openCustomRange = () => {
@@ -81,6 +86,8 @@ describe("Budget time range", () => {
 
 describe("Budget money left", () => {
   it("is income minus expenses for the shown range", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-15T12:00:00"));
     render(<BudgetView newTick={0} />);
     // Default range is this month (October): spent 1300, no income in it yet.
     expect(cardValue(/^Money left ·/)).toContain("-₹1300");
