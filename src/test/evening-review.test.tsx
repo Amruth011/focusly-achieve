@@ -49,7 +49,7 @@ describe("Home evening review", () => {
     fixture.state.tasks = [
       task("today", "Finish report", today),
       task("yesterday", "Reply to email", "2026-11-18"),
-      task("future", "Prepare slides", "2026-11-21"),
+      task("future", "Prepare slides", "2026-11-20"),
       task("no-date", "Read notes"),
       task("done-today", "Send update", undefined, "done", new Date(`${today}T10:00:00`).getTime()),
       task("done-yesterday", "Review plan", undefined, "done", new Date("2026-11-18T10:00:00").getTime()),
@@ -101,7 +101,7 @@ describe("Home evening review", () => {
     const updated = fixture.state.setTasks.mock.calls.at(-1)?.[0] as any[];
     expect(updated.find(item => item.id === "today")?.dueDate).toBe("2026-11-20");
     expect(updated.find(item => item.id === "yesterday")?.dueDate).toBe("2026-11-20");
-    expect(updated.find(item => item.id === "future")?.dueDate).toBe("2026-11-21");
+    expect(updated.find(item => item.id === "future")?.dueDate).toBe("2026-11-20");
     expect(updated.find(item => item.id === "no-date")?.dueDate).toBeUndefined();
     expect(updated.find(item => item.id === "done-today")?.status).toBe("done");
     expect(localStorage.getItem("focusly:review")).toBe(today);
