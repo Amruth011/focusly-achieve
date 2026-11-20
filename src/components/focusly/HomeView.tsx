@@ -9,6 +9,7 @@ import { ListTodo, AlertTriangle, FolderKanban, Plus, Flame, CalendarDays, Check
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { setFocusTarget } from "@/lib/focusTarget";
+import { completeWithRepeat } from "@/lib/recurrence";
 import type { Tracker, TrackerEntry, MasterplanState, MasterplanTask } from "@/lib/types";
 
 const dayStr = (d: Date) => d.toISOString().slice(0, 10);
@@ -219,13 +220,13 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
           <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Target className="w-3.5 h-3.5 text-primary" /> Your #1 priority right now</p>
           {nextTask ? (
             <>
-              <p className="font-serif text-xl leading-snug break-words">{nextTask.title}</p>
+              <p className="font-serif text-xl leading-snug break-words">{nextTask.title}{nextTask.repeat && (nextTask.streak || 0) > 0 && <span className="ml-2 align-middle rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary font-sans">🔥 {nextTask.streak}</span>}</p>
               <p className="text-xs text-muted-foreground">{nextTask.dueDate ? (nextTask.dueDate < t ? "Overdue" : nextTask.dueDate === t ? "Due today" : `Due ${nextTask.dueDate}`) : "No due date"} · {nextTask.priority} priority</p>
               <div className="flex gap-2 mt-auto">
                 <Button size="sm" className="rounded-xl" onClick={() => { setFocusTarget({ title: nextTask.title, minutes: 25, source: "task", refId: nextTask.id } as any); onJump("focus" as SectionId); }}>
                   <Play className="w-4 h-4" /> Start focus (25m)
                 </Button>
-                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => { setTasks(tasks.map(x => x.id === nextTask.id ? { ...x, status: "done", completedAt: Date.now() } : x)); toast.success("Nice — done!"); }}>
+                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => { const { tasks: next, created } = completeWithRepeat(tasks, nextTask.id, uid); setTasks(next); toast.success(created ? `${(created.streak||0)>1?`🔥 ${created.streak}-day streak! `:""}Next "${created.title}" set for ${created.dueDate}` : "Nice — done!"); }}>
                   <Check className="w-4 h-4" /> Done
                 </Button>
               </div>
