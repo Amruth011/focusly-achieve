@@ -19,7 +19,10 @@ export interface Task {
   subtasks?: Subtask[];
   tags?: string[];
   completedAt?: number;
+  repeat?: Repeat;
 }
+
+export type Repeat = "daily" | "weekdays" | "weekly" | "monthly";
 
 export interface Note {
   id: string;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { Task, Priority, TaskStatus, Subtask } from "@/lib/types";
+import { Task, Priority, TaskStatus, Subtask, Repeat } from "@/lib/types";
+import { completeWithRepeat } from "@/lib/recurrence";
 import { uid } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { MoveToVaultButton, setVaultDrag, vaultDragProps } from "@/lib/vaultMove";
@@ -55,6 +56,7 @@ export function TasksView({ newTick }: { newTick: number }) {
   const [dPriority, setDPriority] = useState<Priority>("medium");
   const [dDue, setDDue] = useState("");
   const [dStatus, setDStatus] = useState<TaskStatus>("todo");
+  const [dRepeat, setDRepeat] = useState<Repeat | "none">("none");
   const [dSubs, setDSubs] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState("");
   const [dTags, setDTags] = useState<string[]>([]);
@@ -69,7 +71,7 @@ export function TasksView({ newTick }: { newTick: number }) {
 
   const openNew = () => {
     setEditId(null);
-    setDTitle(""); setDNote(""); setDPriority("medium"); setDDue(""); setDStatus("todo");
+    setDTitle(""); setDNote(""); setDPriority("medium"); setDDue(""); setDStatus("todo"); setDRepeat("none");
     setDSubs([]); setNewSub(""); setDTags([]); setNewTag("");
     setOpen(true);
   };
@@ -81,10 +83,10 @@ export function TasksView({ newTick }: { newTick: number }) {
     if (!title) return;
     unlockAudio();
     if (editId) {
-      setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined } : t));
+      setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, repeat: dRepeat === "none" ? undefined : dRepeat } : t));
       playTick();
     } else {
-      setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, createdAt: Date.now() }, ...tasks]);
+      setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, repeat: dRepeat === "none" ? undefined : dRepeat, createdAt: Date.now() }, ...tasks]);
       playDing();
     }
     setOpen(false);
@@ -99,7 +101,13 @@ export function TasksView({ newTick }: { newTick: number }) {
   };
   const toggleDone = (t: Task, ev?: React.MouseEvent) => {
     const nowDone = t.status !== "done";
-    setTasks(tasks.map(x => x.id === t.id ? { ...x, status: nowDone ? "done" : "todo", completedAt: nowDone ? Date.now() : undefined } : x));
+    if (nowDone) {
+      const { tasks: next, created } = completeWithRepeat(tasks, t.id, uid);
+      setTasks(next);
+      if (created) toast(`Next "${created.title}" scheduled for ${created.dueDate}`);
+    } else {
+      setTasks(tasks.map(x => x.id === t.id ? { ...x, status: "todo", completedAt: undefined } : x));
+    }
     if (nowDone) {
       unlockAudio();
       playDing();
@@ -117,14 +125,20 @@ export function TasksView({ newTick }: { newTick: number }) {
     if (!dragId) return;
     const t = tasks.find(x => x.id === dragId);
     const becameDone = t && t.status !== "done" && status === "done";
-    setTasks(tasks.map(t => t.id === dragId ? { ...t, status, completedAt: status === "done" ? Date.now() : undefined } : t));
+    if (becameDone) {
+      const { tasks: next, created } = completeWithRepeat(tasks, dragId, uid);
+      setTasks(next);
+      if (created) toast(`Next "${created.title}" scheduled for ${created.dueDate}`);
+    } else {
+      setTasks(tasks.map(t => t.id === dragId ? { ...t, status, completedAt: status === "done" ? Date.now() : undefined } : t));
+    }
     setDragId(null);
     if (becameDone) celebrate();
   };
 
   const editTask = (t: Task) => {
     setEditId(t.id);
-    setDTitle(t.title); setDNote(t.note || ""); setDPriority(t.priority); setDDue(t.dueDate || ""); setDStatus(t.status);
+    setDTitle(t.title); setDNote(t.note || ""); setDPriority(t.priority); setDDue(t.dueDate || ""); setDStatus(t.status); setDRepeat(t.repeat || "none");
     setDSubs(t.subtasks ? [...t.subtasks] : []); setNewSub("");
     setDTags(t.tags ? [...t.tags] : []); setNewTag("");
     setOpen(true);
@@ -209,7 +223,19 @@ export function TasksView({ newTick }: { newTick: number }) {
                 <SelectContent><SelectItem value="todo">Todo</SelectItem><SelectItem value="in-progress">In progress</SelectItem><SelectItem value="done">Done</SelectItem></SelectContent>
               </Select>
             </div>
-            <Input type="date" value={dDue} onChange={e => setDDue(e.target.value)} className="rounded-xl" />
+            <div className="grid grid-cols-2 gap-2">
+              <Input type="date" value={dDue} onChange={e => setDDue(e.target.value)} className="rounded-xl" aria-label="Due date" />
+              <Select value={dRepeat} onValueChange={(v: Repeat | "none") => setDRepeat(v)}>
+                <SelectTrigger className="rounded-xl" aria-label="Repeat"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Does not repeat</SelectItem>
+                  <SelectItem value="daily">Repeats daily</SelectItem>
+                  <SelectItem value="weekdays">Every weekday</SelectItem>
+                  <SelectItem value="weekly">Repeats weekly</SelectItem>
+                  <SelectItem value="monthly">Repeats monthly</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
             <div className="rounded-xl border border-border p-3">
               <div className="flex items-center justify-between mb-2">
