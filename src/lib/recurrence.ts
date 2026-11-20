@@ -31,8 +31,11 @@ export function completeWithRepeat(tasks: Task[], id: string, makeId: () => stri
   const done = tasks.map(x => x.id === id ? { ...x, status: "done" as const, completedAt: now.getTime() } : x);
   if (!t || !t.repeat) return { tasks: done, created: undefined };
   const today = iso(now);
+  // Streak continues if done on/before its due date; resets if it was overdue.
+  const onTime = !t.dueDate || t.dueDate >= today;
+  const streak = onTime ? (t.streak || 0) + 1 : 1;
   const created: Task = {
-    ...t, id: makeId(), status: "todo", completedAt: undefined, createdAt: now.getTime(),
+    ...t, id: makeId(), status: "todo", streak, completedAt: undefined, createdAt: now.getTime(),
     dueDate: nextDueDate(t.dueDate || today, t.repeat, today),
     subtasks: t.subtasks?.map(s => ({ ...s, done: false })),
   };

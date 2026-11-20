@@ -20,6 +20,7 @@ export interface Task {
   tags?: string[];
   completedAt?: number;
   repeat?: Repeat;
+  streak?: number;
 }
 
 export type Repeat = "daily" | "weekdays" | "weekly" | "monthly";

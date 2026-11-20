@@ -19,3 +19,15 @@ describe("recurring tasks", () => {
     expect(r.created).toBeUndefined();
   });
 });
+
+describe("habit streak", () => {
+  const base = { id: "a", title: "Gym", priority: "medium", status: "todo", createdAt: 0, repeat: "daily" } as any;
+  it("grows when done on time", () => {
+    const r = completeWithRepeat([{ ...base, dueDate: "2026-11-20", streak: 2 }], "a", () => "b", new Date(2026, 10, 20));
+    expect(r.created?.streak).toBe(3);
+  });
+  it("resets to 1 when done late", () => {
+    const r = completeWithRepeat([{ ...base, dueDate: "2026-11-18", streak: 5 }], "a", () => "b", new Date(2026, 10, 20));
+    expect(r.created?.streak).toBe(1);
+  });
+});

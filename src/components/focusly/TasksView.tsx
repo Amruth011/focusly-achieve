@@ -104,7 +104,7 @@ export function TasksView({ newTick }: { newTick: number }) {
     if (nowDone) {
       const { tasks: next, created } = completeWithRepeat(tasks, t.id, uid);
       setTasks(next);
-      if (created) toast(`Next "${created.title}" scheduled for ${created.dueDate}`);
+      if (created) toast(`${(created.streak||0)>1?`🔥 ${created.streak}-day streak! `:""}Next "${created.title}" scheduled for ${created.dueDate}`);
     } else {
       setTasks(tasks.map(x => x.id === t.id ? { ...x, status: "todo", completedAt: undefined } : x));
     }
@@ -128,7 +128,7 @@ export function TasksView({ newTick }: { newTick: number }) {
     if (becameDone) {
       const { tasks: next, created } = completeWithRepeat(tasks, dragId, uid);
       setTasks(next);
-      if (created) toast(`Next "${created.title}" scheduled for ${created.dueDate}`);
+      if (created) toast(`${(created.streak||0)>1?`🔥 ${created.streak}-day streak! `:""}Next "${created.title}" scheduled for ${created.dueDate}`);
     } else {
       setTasks(tasks.map(t => t.id === dragId ? { ...t, status, completedAt: status === "done" ? Date.now() : undefined } : t));
     }
@@ -358,6 +358,9 @@ function TaskCard({
               isDone && "text-muted-foreground",
             )}>
               {task.title}
+              {task.repeat && (task.streak || 0) > 0 && (
+                <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary" title={`${task.streak} in a row`}>🔥 {task.streak}</span>
+              )}
               {/* animated strikethrough line */}
               <span
                 aria-hidden
