@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, Banknote, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
+import { Trash2, TrendingDown, TrendingUp, PiggyBank, Wallet, Banknote, ArrowDownLeft, ArrowUpRight, Check, Plus, Pencil, ChevronLeft, ChevronRight, CalendarRange, Download } from "lucide-react";
 import { playDing, playSwipe, unlockAudio } from "@/lib/sounds";
 import { cn, normalizeCurrency } from "@/lib/utils";
 
@@ -396,7 +396,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
       <div className="flex gap-2 flex-wrap">
         <Button onClick={openNew} className="rounded-xl">+ Add entry</Button>
         <Button variant="outline" onClick={() => { setMb(String(budget.monthlyBudget || "")); setSg(String(budget.savingsGoal || "")); setCur(normalizeCurrency(budget.currency)); setSettingsOpen(true); }} className="rounded-xl">Settings</Button>
-        <Button variant="outline" disabled={rangeEntries.length === 0} onClick={() => exportBudgetCsv(rangeEntries)} className="rounded-xl">Export CSV ({rangeEntries.length})</Button>
+        <Button variant="outline" disabled={rangeEntries.length === 0} onClick={() => exportBudgetCsv(rangeEntries)} className="rounded-xl"><Download className="h-4 w-4 mr-1" />Export CSV ({rangeEntries.length})</Button>
       </div>
 
       <Tabs defaultValue="entries" className="w-full">
