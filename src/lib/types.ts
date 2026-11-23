@@ -13,6 +13,7 @@ export interface Task {
   note?: string;
   priority: Priority;
   dueDate?: string;
+  dueTime?: string;
   status: TaskStatus;
   projectId?: string;
   createdAt: number;

@@ -55,6 +55,7 @@ export function TasksView({ newTick }: { newTick: number }) {
   const [dNote, setDNote] = useState("");
   const [dPriority, setDPriority] = useState<Priority>("medium");
   const [dDue, setDDue] = useState("");
+  const [dTime, setDTime] = useState("");
   const [dStatus, setDStatus] = useState<TaskStatus>("todo");
   const [dRepeat, setDRepeat] = useState<Repeat | "none">("none");
   const [dSubs, setDSubs] = useState<Subtask[]>([]);
@@ -71,7 +72,7 @@ export function TasksView({ newTick }: { newTick: number }) {
 
   const openNew = () => {
     setEditId(null);
-    setDTitle(""); setDNote(""); setDPriority("medium"); setDDue(""); setDStatus("todo"); setDRepeat("none");
+    setDTitle(""); setDNote(""); setDPriority("medium"); setDDue(""); setDTime(""); setDStatus("todo"); setDRepeat("none");
     setDSubs([]); setNewSub(""); setDTags([]); setNewTag("");
     setOpen(true);
   };
@@ -83,10 +84,10 @@ export function TasksView({ newTick }: { newTick: number }) {
     if (!title) return;
     unlockAudio();
     if (editId) {
-      setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, repeat: dRepeat === "none" ? undefined : dRepeat } : t));
+      setTasks(tasks.map(t => t.id === editId ? { ...t, title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, dueTime: dDue && dTime ? dTime : undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, repeat: dRepeat === "none" ? undefined : dRepeat } : t));
       playTick();
     } else {
-      setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, repeat: dRepeat === "none" ? undefined : dRepeat, createdAt: Date.now() }, ...tasks]);
+      setTasks([{ id: uid(), title, note: dNote.trim() || undefined, priority: dPriority, dueDate: dDue || undefined, dueTime: dDue && dTime ? dTime : undefined, status: dStatus, subtasks: dSubs, tags: dTags.length ? dTags : undefined, repeat: dRepeat === "none" ? undefined : dRepeat, createdAt: Date.now() }, ...tasks]);
       playDing();
     }
     setOpen(false);
@@ -138,7 +139,7 @@ export function TasksView({ newTick }: { newTick: number }) {
 
   const editTask = (t: Task) => {
     setEditId(t.id);
-    setDTitle(t.title); setDNote(t.note || ""); setDPriority(t.priority); setDDue(t.dueDate || ""); setDStatus(t.status); setDRepeat(t.repeat || "none");
+    setDTitle(t.title); setDNote(t.note || ""); setDPriority(t.priority); setDDue(t.dueDate || ""); setDTime(t.dueTime || ""); setDStatus(t.status); setDRepeat(t.repeat || "none");
     setDSubs(t.subtasks ? [...t.subtasks] : []); setNewSub("");
     setDTags(t.tags ? [...t.tags] : []); setNewTag("");
     setOpen(true);
@@ -225,6 +226,7 @@ export function TasksView({ newTick }: { newTick: number }) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Input type="date" value={dDue} onChange={e => setDDue(e.target.value)} className="rounded-xl" aria-label="Due date" />
+              {dDue && <Input type="time" value={dTime} onChange={e => setDTime(e.target.value)} className="rounded-xl" aria-label="Due time (optional)" />}
               <Select value={dRepeat} onValueChange={(v: Repeat | "none") => setDRepeat(v)}>
                 <SelectTrigger className="rounded-xl" aria-label="Repeat"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -383,7 +385,7 @@ function TaskCard({
               {subs.length > 0 && (
                 <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-accent text-accent-foreground">{subsDone}/{subs.length} done</span>
               )}
-              {task.dueDate && (<span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" />{task.dueDate}</span>)}
+              {task.dueDate && (<span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar className="w-3 h-3" />{task.dueDate}{task.dueTime ? ` · ${task.dueTime}` : ""}</span>)}
               {task.tags?.map(tg => (
                 <span key={tg} className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md">#{tg}</span>
               ))}

@@ -6,7 +6,7 @@ import { toast } from "@/hooks/use-toast";
 import { playChime, playDing, playAlert, unlockAudio } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const nowHM = () => {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -99,6 +99,17 @@ export function NotificationBell() {
             fired.add(key); changed = true;
             notify("Task due today", t.title);
           }
+        }
+      });
+
+      // 1b) Exact due-time alerts (catch up if the tab was asleep)
+      tasks.forEach((t) => {
+        if (t.status === "done" || !t.dueDate || !t.dueTime) return;
+        if (t.dueDate !== today || hm < t.dueTime) return;
+        const key = `task-time:${t.id}:${t.dueTime}`;
+        if (!fired.has(key)) {
+          fired.add(key); changed = true;
+          notify(`Due now: ${t.title}`, `Due at ${t.dueTime}`, true);
         }
       });
 
