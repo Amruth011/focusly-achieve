@@ -1,3 +1,4 @@
+import { exportBudgetCsv } from "@/lib/exportData";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { BudgetEntry, BudgetKind } from "@/lib/types";
@@ -395,6 +396,7 @@ export function BudgetView({ newTick }: { newTick: number }) {
       <div className="flex gap-2 flex-wrap">
         <Button onClick={openNew} className="rounded-xl">+ Add entry</Button>
         <Button variant="outline" onClick={() => { setMb(String(budget.monthlyBudget || "")); setSg(String(budget.savingsGoal || "")); setCur(normalizeCurrency(budget.currency)); setSettingsOpen(true); }} className="rounded-xl">Settings</Button>
+        <Button variant="outline" disabled={rangeEntries.length === 0} onClick={() => exportBudgetCsv(rangeEntries)} className="rounded-xl">Export CSV ({rangeEntries.length})</Button>
       </div>
 
       <Tabs defaultValue="entries" className="w-full">

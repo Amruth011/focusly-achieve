@@ -1,4 +1,4 @@
-import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, MasterplanState } from "./types";
+import { Task, Note, Project, WishItem, KeyNote, DailyLog, Tracker, MasterplanState, BudgetState, BudgetEntry } from "./types";
 
 function download(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -40,6 +40,7 @@ export interface BackupShape {
   dailyLogs?: DailyLog[];
   trackers?: Tracker[];
   masterplan?: MasterplanState;
+  budget?: BudgetState;
 }
 
 export function exportBackupJson(data: Omit<BackupShape, "app" | "version" | "exportedAt">) {
@@ -55,3 +56,17 @@ export function parseBackupJson(text: string): BackupShape | null {
   return null;
 }
 
+
+export function budgetCsv(entries: BudgetEntry[]) {
+  const rows = [["Date", "Type", "Category", "Amount", "Note", "Person", "Settled"]];
+  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  for (const e of sorted) {
+    const loan = e.kind === "borrowed" || e.kind === "lent";
+    rows.push([e.date, e.kind, e.category, String(e.amount), e.note || "", e.counterparty || "", loan ? (e.settled ? "yes" : "no") : ""]);
+  }
+  return "\uFEFF" + rows.map(r => r.map(csvEscape).join(",")).join("\n");
+}
+
+export function exportBudgetCsv(entries: BudgetEntry[]) {
+  download(`focusly-budget-${new Date().toISOString().slice(0, 10)}.csv`, budgetCsv(entries), "text/csv;charset=utf-8");
+}
