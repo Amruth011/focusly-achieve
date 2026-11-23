@@ -191,6 +191,7 @@ export interface BudgetState {
   monthlyBudget: number;
   savingsGoal: number;
   currency?: string;
+  quickChips?: { label: string; amount: number; category: string; emoji: string }[];
 }
 
 

@@ -124,8 +124,12 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
     { label: "Lunch", amount: 120, category: "Food", emoji: "🍱" },
     { label: "Groceries", amount: 500, category: "Shopping", emoji: "🛒" },
   ];
-  const [chips, setChipsState] = useState<typeof DEFAULT_CHIPS>(() => { try { const v = JSON.parse(localStorage.getItem("focusly:chips") || "null"); return Array.isArray(v) && v.length ? v : DEFAULT_CHIPS; } catch { return DEFAULT_CHIPS; } });
-  const setChips = (c: typeof DEFAULT_CHIPS) => { setChipsState(c); localStorage.setItem("focusly:chips", JSON.stringify(c)); };
+  const chips: typeof DEFAULT_CHIPS = (() => {
+    if (Array.isArray(budget.quickChips) && budget.quickChips.length) return budget.quickChips;
+    try { const v = JSON.parse(localStorage.getItem("focusly:chips") || "null"); if (Array.isArray(v) && v.length) return v; } catch {}
+    return DEFAULT_CHIPS;
+  })();
+  const setChips = (c: typeof DEFAULT_CHIPS) => { setBudget(prev => ({ ...prev, quickChips: c })); try { localStorage.setItem("focusly:chips", JSON.stringify(c)); } catch {} };
   const [editChips, setEditChips] = useState(false);
   const catOptions = Array.from(new Set([...(budget.categories || []).map((x: any) => typeof x === "string" ? x : x.name), ...chips.map(c => c.category)])).filter(Boolean);
   const logChip = (c: typeof chips[number]) => {
@@ -222,6 +226,21 @@ export function HomeView({ onJump }: { onJump: (s: SectionId) => void }) {
             <>
               <p className="font-serif text-xl leading-snug break-words">{nextTask.title}{nextTask.repeat && (nextTask.streak || 0) > 0 && <span className="ml-2 align-middle rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary font-sans">🔥 {nextTask.streak}</span>}</p>
               <p className="text-xs text-muted-foreground">{nextTask.dueDate ? (nextTask.dueDate < t ? "Overdue" : nextTask.dueDate === t ? "Due today" : `Due ${nextTask.dueDate}`) : "No due date"} · {nextTask.priority} priority</p>
+              {(nextTask.subtasks?.length || 0) > 0 && (
+                <ul className="space-y-1" aria-label="Steps">
+                  {nextTask.subtasks!.map(st => (
+                    <li key={st.id}>
+                      <button type="button" className="flex w-full items-center gap-2 rounded-lg px-1 py-0.5 text-left text-sm hover:bg-muted" onClick={() => {
+                        const subs = nextTask.subtasks!.map(x => x.id === st.id ? { ...x, done: !x.done } : x);
+                        setTasks(tasks.map(x => x.id === nextTask.id ? { ...x, subtasks: subs } : x));
+                      }}>
+                        {st.done ? <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" /> : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                        <span className={cn("break-words", st.done && "line-through text-muted-foreground")}>{st.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="flex gap-2 mt-auto">
                 <Button size="sm" className="rounded-xl" onClick={() => { setFocusTarget({ title: nextTask.title, minutes: 25, source: "task", refId: nextTask.id } as any); onJump("focus" as SectionId); }}>
                   <Play className="w-4 h-4" /> Start focus (25m)
