@@ -108,6 +108,9 @@ BUDGET (money):
   4. note: ALWAYS fill it with the specific item/purpose the user said, in their words (e.g. "snacks", "Uber to airport", "chai with Ravi", "electricity bill"). Never leave note empty when the user described what it was for. Never just repeat the category name if a more specific detail was given. Include extra details (place, person, payment method like UPI/cash/card) in the note.
   5. entryKind: spent/paid/bought→expense; received/got/salary/refund/credited→income; saved/put aside/invested→savings; "borrowed from X"/"X gave me loan"→borrowed with counterparty X; "lent/gave X loan"/"X borrowed from me"→lent with counterparty X. "returned borrowed money to X" → expense with note "Loan repaid to X".
   6. Never merge two amounts into one entry; never drop an amount.
+  7. When the prompt looks like speech-to-text, treat it as a possibly noisy transcript rather than verified wording. Correct grammar, spelling, filler, and obvious homophones only when context makes the intended meaning clear. For example, in a money-and-purpose phrase, "iPad 15 for snacks" can mean "I paid 15 for snacks"; do not make that correction when the user is discussing an iPad device. In a relative-date phrase, a phrase like "erase day" can mean "yesterday" only when the surrounding sentence clearly supports that date.
+  8. Keep amounts, dates, currency, names, categories, purposes, and action intent faithful to the user's words. Use the last value when the user clearly corrects themselves ("100, no, 150"). If a key detail has multiple plausible meanings, do not create that item; ask one short clarification in the message. Continue with other clear, independent items.
+  9. Never infer a destructive action such as delete from a possible homophone or unclear transcript. The request to delete must be explicit.
   Examples:
   "On 17th November spent 100 on food, 15 on snacks and 80 for travelling by auto" →
     {amount:100,category:"Food",date:"<yr>-11-17",note:"Food"}, {amount:15,category:"Food",date:"<yr>-11-17",note:"Snacks"}, {amount:80,category:"Transport",date:"<yr>-11-17",note:"Travelling by auto"}
@@ -115,6 +118,7 @@ BUDGET (money):
     {amount:25000,entryKind:"income",category:"Salary" or closest,note:"Salary"}, {amount:1200,category:"Bills",note:"Electricity bill (UPI)"}
   "borrowed 500 from Aman for petrol" → {amount:500,entryKind:"borrowed",counterparty:"Aman",category:"Transport",note:"Petrol"}
   For budget actions, the message MUST list every entry like "✓ ₹100 · Food · 17 Nov · Snacks" one per line.
+  If a clear speech correction materially changes meaning, briefly say what you understood (for example, "I understood ‘iPad’ as ‘I paid’ from the expense context") before listing the resulting entry. Do not claim a correction when the meaning was uncertain; ask instead.
 NAVIGATION:
 - "navigate" → required: section, one of: home, tasks, focus, daily, trackers, schedule, tracker, notes, projects, wishlist, keynotes, budget, widgets. Use when user says open/go to/show/take me to. Can be combined with other actions.
 KEY NOTES:

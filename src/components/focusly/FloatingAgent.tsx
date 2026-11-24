@@ -14,6 +14,7 @@ import {
 } from "@/lib/types";
 import { SectionId } from "@/lib/sections";
 import { playWhoosh, playSwoosh, playSuccess, playTick, unlockAudio } from "@/lib/sounds";
+import { composeSpeechTranscript } from "@/lib/speechTranscript";
 
 const CATEGORY_COLOR: Record<ScheduleCategory, 1 | 2 | 3 | 4 | 5 | 6> = {
   work: 1, study: 4, personal: 3, health: 2, other: 5,
@@ -680,13 +681,15 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) { toast({ title: "Voice not supported", description: "Try Chrome or Edge, or type your command." }); return; }
     const r = new SR();
-    r.lang = navigator.language?.startsWith("en") ? navigator.language : "en-IN";
+    r.lang = "en-IN";
     r.interimResults = true; r.continuous = true;
     const base = prompt ? prompt.trim() + " " : "";
     r.onresult = (e: any) => {
-      let t = "";
-      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      setPrompt(base + t);
+      const segments = Array.from(e.results, (result: any) => ({
+        transcript: result[0]?.transcript ?? "",
+        isFinal: Boolean(result.isFinal),
+      }));
+      setPrompt(composeSpeechTranscript(base, segments).text);
     };
     r.onerror = (e: any) => { if (e.error !== "no-speech" && e.error !== "aborted") toast({ title: "Microphone problem", description: e.error === "not-allowed" ? "Allow microphone access to use voice." : String(e.error) }); };
     r.onend = () => setListening(false);
@@ -960,9 +963,10 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           <Textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
-            placeholder={listening ? "Listening… speak, then press send" : "Type or tap the mic: “spent 100 on food, 80 on travel on 17th”"}
+            placeholder={listening ? "Listening in Indian English… stop to review your words" : "Type or tap the mic: “spent 100 on food, 80 on travel on 17th”"}
             rows={2}
             className="rounded-xl resize-none min-h-[42px]"
+            disabled={listening}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }}
           />
           <Button
@@ -975,7 +979,7 @@ export function FloatingAgent({ currentSection, onJump }: Props) {
           >
             {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </Button>
-          <Button size="icon" className="rounded-xl shrink-0" onClick={ask} disabled={loading || !prompt.trim()}>
+          <Button size="icon" className="rounded-xl shrink-0" onClick={ask} disabled={loading || listening || !prompt.trim()} aria-label="Send command">
             <Send className="w-4 h-4" />
           </Button>
         </div>
