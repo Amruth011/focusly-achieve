@@ -3,6 +3,13 @@
 - [x] Improve navigation, screen spacing, and budget card visibility.
 - [x] Verify presentation with sample data in both themes and run existing budget tests (7 passed).
 
+## Unified voice and budget accuracy pass (2026-12-09)
+- [ ] Replace browser dictation with captured audio and app-invoked high-accuracy transcription; preserve transcript review before execution.
+- [ ] Make budget categories easy to edit, rename, and delete from settings and entry selection; safely reassign historical entries.
+- [ ] Consolidate same-day matching expense rows with sum breakdown and targeted Undo; accept simple arithmetic in amount fields.
+- [ ] Restrict agent-created budget entries to existing categories unless the user explicitly creates one.
+- [ ] Add focused tests, verify build/runtime, deploy changed Edge Functions, and commit the complete pass.
+
 # Audit for improvement (2026-10-23)
 Findings from full UI + feature/data audit. Ranked by user impact.
 
