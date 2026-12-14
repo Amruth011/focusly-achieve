@@ -9,6 +9,13 @@ const normalized = (value: string) => value.trim().toLocaleLowerCase().replace(/
 const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const amountLabel = (value: number) => Number.isInteger(value) ? String(value) : String(roundMoney(value));
 
+/** Use only a category the user already has; unknown model output safely falls back. */
+export function resolveBudgetCategory(requested: string | undefined, categories: string[]): string {
+  const needle = normalized(requested ?? "");
+  return categories.find((category) => normalized(category) === needle) ??
+    categories.find((category) => normalized(category) === "other") ?? "Other";
+}
+
 function parseExistingBreakdown(entry: BudgetEntry): { purpose: string; amounts: number[] } {
   const note = entry.note?.trim() ?? "";
   const match = note.match(/^(.*?)\s*\(((?:\d+(?:\.\d+)?\s*\+\s*)+\d+(?:\.\d+)?)\)$/);
